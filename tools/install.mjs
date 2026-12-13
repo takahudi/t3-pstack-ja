@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // t3-pstack-ja installer / doctor / uninstaller CLI (Node.js >= 20, zero external dependencies).
+// Safely coexists with upstream t3-pstack across Antigravity, Claude Code, Codex, and Kiro.
+//
 // Commands:
 //   node tools/install.mjs install [--dry-run]
 //   node tools/install.mjs update  [--dry-run]
@@ -13,18 +15,21 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkSheet, parseSheet } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN_NAME = "t3-pstack-ja";
+const CLAUDE_PLUGIN_KEY = `${PLUGIN_NAME}@${PLUGIN_NAME}`;
 const PLUGIN_ITEMS = [
+  ".agents",
   ".antigravity-plugin",
   ".claude-plugin",
   ".codex-plugin",
@@ -46,11 +51,42 @@ function readPkgVersion() {
   return pkg.version;
 }
 
+function lstatExists(p) {
+  try {
+    lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isWithinDir(candidatePath, parentDir) {
+  const resolvedCandidate = resolve(candidatePath);
+  const resolvedParent = resolve(parentDir);
+  return resolvedCandidate === resolvedParent || resolvedCandidate.startsWith(resolvedParent + sep);
+}
+
+function readJsonOr(filePath, fallback) {
+  if (!existsSync(filePath)) return fallback;
+  try {
+    const raw = readFileSync(filePath, "utf8").trim();
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJsonAtomic(filePath, data) {
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
+}
+
 export function resolveHomes(env = process.env) {
   const home = env.HOME || env.USERPROFILE || homedir();
   const xdgConfig = env.XDG_CONFIG_HOME || join(home, ".config");
   const claudeHome = env.CLAUDE_CONFIG_DIR || join(home, ".claude");
   const codexHome = env.CODEX_HOME || join(home, ".codex");
+  const agentsHome = env.AGENTS_HOME || join(home, ".agents");
   const t3Home = env.T3CODE_HOME || join(home, ".t3");
   const kiroHome = env.KIRO_HOME || join(home, ".kiro");
 
@@ -75,37 +111,49 @@ export function resolveHomes(env = process.env) {
   if (existsSync(claudeHome)) {
     targets.push({
       kind: "claude",
-      label: "Claude Code cache",
+      label: "Claude Code",
+      claudeHome,
       dest: join(claudeHome, "plugins", "cache", PLUGIN_NAME, PLUGIN_NAME, version),
-      rootDir: join(claudeHome, "plugins", "cache", PLUGIN_NAME),
+      cacheRoot: join(claudeHome, "plugins", "cache", PLUGIN_NAME),
+      marketplaceDir: join(claudeHome, "plugins", "marketplaces", PLUGIN_NAME),
+      knownMarketplacesPath: join(claudeHome, "plugins", "known_marketplaces.json"),
+      installedPluginsPath: join(claudeHome, "plugins", "installed_plugins.json"),
+      settingsPath: join(claudeHome, "settings.json"),
     });
   }
   if (existsSync(codexHome)) {
     targets.push({
       kind: "codex",
-      label: "Codex cache",
+      label: "Codex",
+      codexHome,
       dest: join(codexHome, "plugins", "cache", PLUGIN_NAME, PLUGIN_NAME, version),
-      rootDir: join(codexHome, "plugins", "cache", PLUGIN_NAME),
+      cacheRoot: join(codexHome, "plugins", "cache", PLUGIN_NAME),
+      marketplaceDir: join(codexHome, "plugins", "marketplaces", PLUGIN_NAME),
+      agentsMarketplacePath: join(agentsHome, "plugins", "marketplace.json"),
+      configTomlPath: join(codexHome, "config.toml"),
     });
   }
   if (existsSync(kiroHome)) {
     targets.push({
       kind: "kiro",
       label: "Kiro",
+      kiroHome,
       dest: join(kiroHome, PLUGIN_NAME),
       skillsDir: join(kiroHome, "skills"),
+      hookPath: join(kiroHome, "hooks", `${PLUGIN_NAME}.json`),
     });
   }
 
   return {
     home,
+    version,
     sheetPath: join(xdgConfig, PLUGIN_NAME, "models.md"),
     legacySheetPath: join(xdgConfig, "t3-pstack", "models.md"),
     targets,
   };
 }
 
-function copyPluginTree(dest) {
+function copyPluginTree(dest, extraMeta = {}) {
   rmSync(dest, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
   for (const item of PLUGIN_ITEMS) {
@@ -115,60 +163,351 @@ function copyPluginTree(dest) {
     }
     cpSync(src, join(dest, item), { recursive: true });
   }
-  writeFileSync(
-    join(dest, ".t3-pstack-ja-install.json"),
-    JSON.stringify(
-      {
-        name: PLUGIN_NAME,
-        version: readPkgVersion(),
-        installedAt: new Date().toISOString(),
-        source: REPO_ROOT,
-      },
-      null,
-      2,
-    ) + "\n",
+  writeJsonAtomic(join(dest, ".t3-pstack-ja-install.json"), {
+    name: PLUGIN_NAME,
+    version: readPkgVersion(),
+    installedAt: new Date().toISOString(),
+    source: REPO_ROOT,
+    ...extraMeta,
+  });
+}
+
+// --- Claude Code Registration ---
+function registerClaude(t, version) {
+  copyPluginTree(t.marketplaceDir);
+  copyPluginTree(t.dest);
+  const now = new Date().toISOString();
+
+  const known = readJsonOr(t.knownMarketplacesPath, {});
+  known[PLUGIN_NAME] = {
+    source: {
+      source: "directory",
+      path: t.marketplaceDir,
+    },
+    installLocation: t.marketplaceDir,
+    lastUpdated: now,
+  };
+  writeJsonAtomic(t.knownMarketplacesPath, known);
+
+  const installed = readJsonOr(t.installedPluginsPath, { version: 2, plugins: {} });
+  if (!installed.version) installed.version = 2;
+  if (!installed.plugins || typeof installed.plugins !== "object") installed.plugins = {};
+  installed.plugins[CLAUDE_PLUGIN_KEY] = [
+    {
+      scope: "user",
+      installPath: t.dest,
+      version,
+      installedAt: now,
+      lastUpdated: now,
+    },
+  ];
+  writeJsonAtomic(t.installedPluginsPath, installed);
+
+  const settings = readJsonOr(t.settingsPath, {});
+  if (!settings.enabledPlugins || typeof settings.enabledPlugins !== "object") {
+    settings.enabledPlugins = {};
+  }
+  settings.enabledPlugins[CLAUDE_PLUGIN_KEY] = true;
+  writeJsonAtomic(t.settingsPath, settings);
+}
+
+function unregisterClaude(t) {
+  let touched = false;
+  if (existsSync(t.knownMarketplacesPath)) {
+    const known = readJsonOr(t.knownMarketplacesPath, {});
+    if (PLUGIN_NAME in known) {
+      delete known[PLUGIN_NAME];
+      writeJsonAtomic(t.knownMarketplacesPath, known);
+      touched = true;
+    }
+  }
+  if (existsSync(t.installedPluginsPath)) {
+    const installed = readJsonOr(t.installedPluginsPath, { version: 2, plugins: {} });
+    if (installed.plugins && CLAUDE_PLUGIN_KEY in installed.plugins) {
+      delete installed.plugins[CLAUDE_PLUGIN_KEY];
+      writeJsonAtomic(t.installedPluginsPath, installed);
+      touched = true;
+    }
+  }
+  if (existsSync(t.settingsPath)) {
+    const settings = readJsonOr(t.settingsPath, {});
+    if (settings.enabledPlugins && CLAUDE_PLUGIN_KEY in settings.enabledPlugins) {
+      delete settings.enabledPlugins[CLAUDE_PLUGIN_KEY];
+      writeJsonAtomic(t.settingsPath, settings);
+      touched = true;
+    }
+  }
+  for (const dir of [t.cacheRoot, t.marketplaceDir]) {
+    if (lstatExists(dir)) {
+      rmSync(dir, { recursive: true, force: true });
+      touched = true;
+    }
+  }
+  return touched;
+}
+
+function checkClaudeHealth(t) {
+  const problems = [];
+  if (!existsSync(join(t.dest, ".claude-plugin", "plugin.json"))) {
+    problems.push(`Claude キャッシュ未配置 (${t.dest})`);
+  }
+  if (!existsSync(join(t.marketplaceDir, ".claude-plugin", "marketplace.json"))) {
+    problems.push(`Claude ローカルマーケットプレイス未配置 (${t.marketplaceDir})`);
+  }
+  const known = readJsonOr(t.knownMarketplacesPath, {});
+  if (!known[PLUGIN_NAME]) {
+    problems.push(`known_marketplaces.json に ${PLUGIN_NAME} が未登録`);
+  }
+  const installed = readJsonOr(t.installedPluginsPath, {});
+  const entries = installed?.plugins?.[CLAUDE_PLUGIN_KEY];
+  if (!Array.isArray(entries) || entries.length === 0) {
+    problems.push(`installed_plugins.json に ${CLAUDE_PLUGIN_KEY} が未登録`);
+  }
+  const settings = readJsonOr(t.settingsPath, {});
+  if (settings?.enabledPlugins?.[CLAUDE_PLUGIN_KEY] !== true) {
+    problems.push(`settings.json の enabledPlugins["${CLAUDE_PLUGIN_KEY}"] が有効化されていない`);
+  }
+  return problems;
+}
+
+// --- Codex Registration ---
+const CODEX_TOML_BEGIN = `# BEGIN ${PLUGIN_NAME} managed block`;
+const CODEX_TOML_END = `# END ${PLUGIN_NAME} managed block`;
+
+function stripManagedTomlBlock(tomlText) {
+  const escapedBegin = CODEX_TOML_BEGIN.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapedEnd = CODEX_TOML_END.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`\\n?${escapedBegin}[\\s\\S]*?${escapedEnd}\\n?`, "g");
+  return tomlText.replace(re, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function registerCodex(t) {
+  copyPluginTree(t.marketplaceDir);
+  copyPluginTree(t.dest);
+
+  const mkt = readJsonOr(t.agentsMarketplacePath, {
+    name: "local-personal",
+    interface: { displayName: "Local Personal Plugins" },
+    plugins: [],
+  });
+  if (!mkt.name) mkt.name = "local-personal";
+  if (!Array.isArray(mkt.plugins)) mkt.plugins = [];
+
+  const entry = {
+    name: PLUGIN_NAME,
+    source: {
+      source: "local",
+      path: t.marketplaceDir,
+    },
+    policy: {
+      installation: "AVAILABLE",
+      authentication: "ON_INSTALL",
+    },
+  };
+  const idx = mkt.plugins.findIndex((p) => p?.name === PLUGIN_NAME);
+  if (idx >= 0) mkt.plugins[idx] = entry;
+  else mkt.plugins.push(entry);
+  writeJsonAtomic(t.agentsMarketplacePath, mkt);
+
+  const pluginKey = `${PLUGIN_NAME}@${mkt.name}`;
+  const existingToml = existsSync(t.configTomlPath) ? readFileSync(t.configTomlPath, "utf8") : "";
+  const cleaned = stripManagedTomlBlock(existingToml);
+  const block = `${CODEX_TOML_BEGIN}\n[plugins."${pluginKey}"]\nenabled = true\n${CODEX_TOML_END}`;
+  const nextToml = cleaned ? `${cleaned}\n\n${block}\n` : `${block}\n`;
+  mkdirSync(dirname(t.configTomlPath), { recursive: true });
+  writeFileSync(t.configTomlPath, nextToml, "utf8");
+}
+
+function unregisterCodex(t) {
+  let touched = false;
+  if (existsSync(t.agentsMarketplacePath)) {
+    const mkt = readJsonOr(t.agentsMarketplacePath, null);
+    if (mkt && Array.isArray(mkt.plugins)) {
+      const before = mkt.plugins.length;
+      mkt.plugins = mkt.plugins.filter((p) => p?.name !== PLUGIN_NAME);
+      if (mkt.plugins.length !== before) {
+        writeJsonAtomic(t.agentsMarketplacePath, mkt);
+        touched = true;
+      }
+    }
+  }
+  if (existsSync(t.configTomlPath)) {
+    const existing = readFileSync(t.configTomlPath, "utf8");
+    if (existing.includes(CODEX_TOML_BEGIN)) {
+      const cleaned = stripManagedTomlBlock(existing);
+      writeFileSync(t.configTomlPath, cleaned ? `${cleaned}\n` : "", "utf8");
+      touched = true;
+    }
+  }
+  for (const dir of [t.cacheRoot, t.marketplaceDir]) {
+    if (lstatExists(dir)) {
+      rmSync(dir, { recursive: true, force: true });
+      touched = true;
+    }
+  }
+  return touched;
+}
+
+function checkCodexHealth(t) {
+  const problems = [];
+  if (!existsSync(join(t.dest, ".codex-plugin", "plugin.json"))) {
+    problems.push(`Codex キャッシュ未配置 (${t.dest})`);
+  }
+  if (!existsSync(join(t.marketplaceDir, ".codex-plugin", "plugin.json"))) {
+    problems.push(`Codex ローカルマーケットプレイス未配置 (${t.marketplaceDir})`);
+  }
+  const mkt = readJsonOr(t.agentsMarketplacePath, null);
+  const entry = Array.isArray(mkt?.plugins) ? mkt.plugins.find((p) => p?.name === PLUGIN_NAME) : null;
+  if (!entry) {
+    problems.push(`${t.agentsMarketplacePath} に ${PLUGIN_NAME} が未登録`);
+  }
+  const mktName = mkt?.name || "local-personal";
+  const expectedSection = `[plugins."${PLUGIN_NAME}@${mktName}"]`;
+  const toml = existsSync(t.configTomlPath) ? readFileSync(t.configTomlPath, "utf8") : "";
+  if (!toml.includes(expectedSection) || !/enabled\s*=\s*true/.test(toml)) {
+    problems.push(`${t.configTomlPath} で ${expectedSection} が有効化されていない`);
+  }
+  return problems;
+}
+
+// --- Kiro Registration (Namespaced adapters + SessionStart hook, 100% coexistence-safe) ---
+function rewriteSkillFrontmatterName(markdown, namespacedName) {
+  return markdown.replace(
+    /^(---\r?\n[\s\S]*?^name:\s*)([^\r\n]+)(\r?\n[\s\S]*?^---\r?\n)/m,
+    `$1${namespacedName}$3`,
   );
 }
 
-function syncKiroSkillLinks(pluginDest, kiroSkillsDir) {
-  mkdirSync(kiroSkillsDir, { recursive: true });
-  const skillsRoot = join(pluginDest, "skills");
+function installKiro(t) {
+  copyPluginTree(t.dest);
+  mkdirSync(t.skillsDir, { recursive: true });
+
+  const ownedAdapters = [];
+  const skillsRoot = join(t.dest, "skills");
   for (const entry of readdirSync(skillsRoot, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const linkPath = join(kiroSkillsDir, entry.name);
-    const targetPath = join(skillsRoot, entry.name);
-    if (existsSync(linkPath)) {
-      const st = lstatSync(linkPath);
-      if (!st.isSymbolicLink()) continue;
-      rmSync(linkPath, { force: true });
-    }
-    symlinkSync(targetPath, linkPath, "dir");
-  }
-}
+    const adapterName = `${PLUGIN_NAME}-${entry.name}`;
+    const adapterDir = join(t.skillsDir, adapterName);
+    const sourceSkillDir = join(skillsRoot, entry.name);
 
-function removeKiroSkillLinks(pluginDest, kiroSkillsDir) {
-  if (!existsSync(kiroSkillsDir)) return;
-  const prefix = join(pluginDest, "skills");
-  for (const entry of readdirSync(kiroSkillsDir)) {
-    const linkPath = join(kiroSkillsDir, entry);
-    try {
-      const st = lstatSync(linkPath);
-      if (st.isSymbolicLink() && resolve(dirname(linkPath), readFileSyncLinkSafe(linkPath)).startsWith(prefix)) {
-        rmSync(linkPath, { force: true });
+    // Only replace if absent or already owned by t3-pstack-ja
+    if (lstatExists(adapterDir)) {
+      const marker = join(adapterDir, ".t3-pstack-ja-owned");
+      const st = lstatSync(adapterDir);
+      if (st.isSymbolicLink()) {
+        const target = resolve(dirname(adapterDir), readlinkSync(adapterDir));
+        if (!isWithinDir(target, skillsRoot)) {
+          throw new Error(`Kiro skill path collision on unowned symlink: ${adapterDir}`);
+        }
+        rmSync(adapterDir, { force: true });
+      } else if (existsSync(marker)) {
+        rmSync(adapterDir, { recursive: true, force: true });
+      } else {
+        throw new Error(`Kiro skill path collision on unowned directory: ${adapterDir}`);
       }
-    } catch {
-      // ignore broken links
+    }
+
+    mkdirSync(adapterDir, { recursive: true });
+    const rawSkill = readFileSync(join(sourceSkillDir, "SKILL.md"), "utf8");
+    writeFileSync(join(adapterDir, "SKILL.md"), rewriteSkillFrontmatterName(rawSkill, adapterName), "utf8");
+    writeFileSync(join(adapterDir, ".t3-pstack-ja-owned"), `${PLUGIN_NAME}\n`, "utf8");
+
+    // Link sibling subdirectories/files (references, scripts, playbooks, worker.md)
+    for (const sub of readdirSync(sourceSkillDir, { withFileTypes: true })) {
+      if (sub.name === "SKILL.md") continue;
+      const targetSub = join(sourceSkillDir, sub.name);
+      const linkSub = join(adapterDir, sub.name);
+      symlinkSync(targetSub, linkSub, sub.isDirectory() ? "dir" : "file");
+    }
+    ownedAdapters.push(adapterDir);
+  }
+
+  // Register Kiro v1 SessionStart hook
+  const hookCommand = `sh "${join(t.dest, "hooks", "session-start.sh")}" kiro "${t.dest}"`;
+  writeJsonAtomic(t.hookPath, {
+    version: "v1",
+    hooks: [
+      {
+        name: `${PLUGIN_NAME}-session-start`,
+        trigger: "SessionStart",
+        action: {
+          type: "command",
+          command: hookCommand,
+        },
+      },
+    ],
+  });
+
+  // Record owned paths in install receipt
+  writeJsonAtomic(join(t.dest, ".t3-pstack-ja-install.json"), {
+    name: PLUGIN_NAME,
+    version: readPkgVersion(),
+    installedAt: new Date().toISOString(),
+    source: REPO_ROOT,
+    ownedAdapters,
+    ownedHook: t.hookPath,
+  });
+}
+
+function uninstallKiro(t) {
+  let touched = false;
+  const receiptPath = join(t.dest, ".t3-pstack-ja-install.json");
+  const receipt = readJsonOr(receiptPath, {});
+
+  // Remove recorded adapters (and scan for any adapter with .t3-pstack-ja-owned marker)
+  const candidates = new Set(Array.isArray(receipt.ownedAdapters) ? receipt.ownedAdapters : []);
+  if (existsSync(t.skillsDir)) {
+    for (const name of readdirSync(t.skillsDir)) {
+      if (name.startsWith(`${PLUGIN_NAME}-`)) {
+        candidates.add(join(t.skillsDir, name));
+      }
     }
   }
+  for (const adapterDir of candidates) {
+    if (!lstatExists(adapterDir)) continue;
+    const st = lstatSync(adapterDir);
+    if (st.isSymbolicLink()) {
+      const target = resolve(dirname(adapterDir), readlinkSync(adapterDir));
+      if (isWithinDir(target, join(t.dest, "skills"))) {
+        rmSync(adapterDir, { force: true });
+        touched = true;
+      }
+    } else if (existsSync(join(adapterDir, ".t3-pstack-ja-owned"))) {
+      rmSync(adapterDir, { recursive: true, force: true });
+      touched = true;
+    }
+  }
+
+  if (lstatExists(t.hookPath)) {
+    rmSync(t.hookPath, { force: true });
+    touched = true;
+  }
+  if (lstatExists(t.dest)) {
+    rmSync(t.dest, { recursive: true, force: true });
+    touched = true;
+  }
+  return touched;
 }
 
-import { readlinkSync } from "node:fs";
-function readFileSyncLinkSafe(p) {
-  return readlinkSync(p);
+function checkKiroHealth(t) {
+  const problems = [];
+  if (!existsSync(join(t.dest, ".claude-plugin", "plugin.json"))) {
+    problems.push(`Kiro プラグイン本体未配置 (${t.dest})`);
+  }
+  if (!existsSync(join(t.skillsDir, `${PLUGIN_NAME}-poteto-mode`, "SKILL.md"))) {
+    problems.push(`Kiro 名前空間スキルアダプター未配置 (${join(t.skillsDir, `${PLUGIN_NAME}-poteto-mode`)})`);
+  }
+  const hook = readJsonOr(t.hookPath, null);
+  const hasStart = Array.isArray(hook?.hooks) && hook.hooks.some((h) => h?.trigger === "SessionStart");
+  if (!hasStart) {
+    problems.push(`Kiro SessionStart フック未登録 (${t.hookPath})`);
+  }
+  return problems;
 }
 
+// --- Public CLI Operations ---
 export function runInstall({ env = process.env, dryRun = false, log = console.log } = {}) {
-  const { targets, sheetPath, legacySheetPath } = resolveHomes(env);
+  const { targets, version, sheetPath, legacySheetPath } = resolveHomes(env);
   if (targets.length === 0) {
     log("検出された対象ホームがありません（~/.t3, ~/.claude, ~/.codex, ~/.kiro のいずれも未作成）。");
     return { installed: [], dryRun };
@@ -178,9 +517,14 @@ export function runInstall({ env = process.env, dryRun = false, log = console.lo
     if (dryRun) {
       log(`[dry-run] install (${t.label}): ${t.dest}`);
     } else {
-      copyPluginTree(t.dest);
-      if (t.kind === "kiro" && t.skillsDir) {
-        syncKiroSkillLinks(t.dest, t.skillsDir);
+      if (t.kind === "antigravity") {
+        copyPluginTree(t.dest);
+      } else if (t.kind === "claude") {
+        registerClaude(t, version);
+      } else if (t.kind === "codex") {
+        registerCodex(t);
+      } else if (t.kind === "kiro") {
+        installKiro(t);
       }
       log(`installed (${t.label}): ${t.dest}`);
     }
@@ -188,9 +532,13 @@ export function runInstall({ env = process.env, dryRun = false, log = console.lo
   }
   if (!existsSync(sheetPath)) {
     if (existsSync(legacySheetPath)) {
-      log(`ヒント: モデル設定シートが未作成です（${sheetPath}）。既存の ${legacySheetPath} から設定を引き継ぐには T3 Code で /t3-pstack-ja:setup-pstack を実行するか、ファイルをコピーしてください。`);
+      log(
+        `ヒント: モデル設定シートが未作成です（${sheetPath}）。既存の ${legacySheetPath} から設定を引き継ぐには T3 Code で /t3-pstack-ja:setup-pstack を実行してください。`,
+      );
     } else {
-      log(`ヒント: 初回利用時に T3 Code で /t3-pstack-ja:setup-pstack を実行するとモデル設定シート（${sheetPath}）を作成できます。`);
+      log(
+        `ヒント: 初回利用時に T3 Code で /t3-pstack-ja:setup-pstack を実行するとモデル設定シート（${sheetPath}）を作成できます。`,
+      );
     }
   }
   return { installed, dryRun };
@@ -200,21 +548,37 @@ export function runUninstall({ env = process.env, dryRun = false, log = console.
   const { targets } = resolveHomes(env);
   const removed = [];
   for (const t of targets) {
-    const dirToRemove = t.rootDir || t.dest;
-    if (!existsSync(dirToRemove)) continue;
     if (dryRun) {
-      log(`[dry-run] remove (${t.label}): ${dirToRemove}`);
-    } else {
-      if (t.kind === "kiro" && t.skillsDir) {
-        removeKiroSkillLinks(t.dest, t.skillsDir);
+      const checkDir = t.cacheRoot || t.dest;
+      if (lstatExists(checkDir) || (t.hookPath && lstatExists(t.hookPath))) {
+        log(`[dry-run] remove (${t.label}): ${checkDir}`);
+        removed.push(checkDir);
       }
-      rmSync(dirToRemove, { recursive: true, force: true });
-      log(`removed (${t.label}): ${dirToRemove}`);
+      continue;
     }
-    removed.push(dirToRemove);
+
+    let didRemove = false;
+    if (t.kind === "antigravity") {
+      if (lstatExists(t.dest)) {
+        rmSync(t.dest, { recursive: true, force: true });
+        didRemove = true;
+      }
+    } else if (t.kind === "claude") {
+      didRemove = unregisterClaude(t);
+    } else if (t.kind === "codex") {
+      didRemove = unregisterCodex(t);
+    } else if (t.kind === "kiro") {
+      didRemove = uninstallKiro(t);
+    }
+
+    if (didRemove) {
+      const labelPath = t.cacheRoot || t.dest;
+      log(`removed (${t.label}): ${labelPath}`);
+      removed.push(labelPath);
+    }
   }
   if (removed.length === 0) {
-    log("アンインストール対象の t3-pstack-ja コピーは見つかりませんでした。");
+    log("アンインストール対象の t3-pstack-ja 設定・コピーは見つかりませんでした。");
   }
   return { removed, dryRun };
 }
@@ -225,10 +589,28 @@ export function runDoctor({ env = process.env, log = console.log } = {}) {
   log(`=== ${PLUGIN_NAME} doctor (v${readPkgVersion()}) ===`);
   if (targets.length === 0) {
     log("対象ホーム: 検出なし");
+    issues.push("対象ホームが1つも検出されませんでした");
   } else {
     for (const t of targets) {
-      const ok = existsSync(join(t.dest, ".claude-plugin", "plugin.json"));
-      log(`- ${t.label}: ${ok ? "installed" : "not installed"} (${t.dest})`);
+      let problems = [];
+      if (t.kind === "antigravity") {
+        if (!existsSync(join(t.dest, ".antigravity-plugin", "plugin.json"))) {
+          problems.push(`Antigravity プラグイン未配置 (${t.dest})`);
+        }
+      } else if (t.kind === "claude") {
+        problems = checkClaudeHealth(t);
+      } else if (t.kind === "codex") {
+        problems = checkCodexHealth(t);
+      } else if (t.kind === "kiro") {
+        problems = checkKiroHealth(t);
+      }
+
+      if (problems.length === 0) {
+        log(`- ${t.label}: OK (${t.dest})`);
+      } else {
+        log(`- ${t.label}: NG (${problems.join("; ")})`);
+        issues.push(...problems);
+      }
     }
   }
 

@@ -248,6 +248,18 @@ export function validateRepository(root = ROOT) {
     if (!isAttributionFile && /\.config\/t3-pstack\/models\.md/.test(raw)) {
       errors.push(`${rpath}: stale "~/.config/t3-pstack/models.md" path (use "~/.config/${PLUGIN_NAME}/models.md")`);
     }
+
+    // Check for retired slash commands that no longer exist as skills in t3-pstack-ja
+    if (!isAttributionFile) {
+      const retiredSlashMatch = raw.match(
+        /(?:^|[\s"'`（(、，])\/(?:t3-pstack-ja:)?(bro|ketchup-video|create-verification-skill|maintain-verification-skill|create-formal-verification-skill|maintain-formal-verification-skill|no-comments|what-did-i-get-done|get-pr-comments|in-your-own-words|thermos|thermo-nuclear-review|thermo-nuclear-code-quality-review)(?=$|[\s"'`、。，．)）])/m,
+      );
+      if (retiredSlashMatch) {
+        errors.push(
+          `${rpath}: references retired slash command "/${retiredSlashMatch[1]}" (use the consolidated skill command instead)`,
+        );
+      }
+    }
   }
 
   return errors;

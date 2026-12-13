@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -47,7 +57,7 @@ session hook: on
   );
 });
 
-test("session-start.sh injects valid JSON on Antigravity T3 and stays silent when off or non-T3", () => {
+test("session-start.sh injects valid JSON on Antigravity T3, Kiro note on Kiro, and stays silent when off or non-T3", () => {
   const tmp = mkdtempSync(join(tmpdir(), "t3-pstack-ja-hook-"));
   try {
     const xdg = join(tmp, "config");
@@ -89,7 +99,19 @@ test("session-start.sh injects valid JSON on Antigravity T3 and stays silent whe
     assert.match(sysMsg, /feature, refactoring: claudeAgent\/claude-opus-5-5 effort=medium/);
     assert.doesNotMatch(sysMsg, /session hook: on/);
 
-    // 3. session hook: off -> returns {}
+    // 3. Kiro T3 session -> includes namespaced adapter guidance t3-pstack-ja-<name>
+    const kiroOut = execFileSync("sh", [hookScript, "kiro", ROOT], {
+      env: {
+        PATH: process.env.PATH,
+        HOME: tmp,
+        XDG_CONFIG_HOME: xdg,
+        T3CODE_THREAD_ID: "thread-1",
+      },
+      encoding: "utf8",
+    });
+    assert.match(kiroOut, /t3-pstack-ja-<name>/);
+
+    // 4. session hook: off -> returns {}
     writeFileSync(
       join(xdg, "t3-pstack-ja", "models.md"),
       "feature, refactoring: claudeAgent/claude-opus-5-5 effort=medium\nsession hook: off\n",
@@ -132,40 +154,114 @@ test("show-me-your-work log.sh writes TSV header and guards spreadsheet formula 
   }
 });
 
-test("tools/install.mjs installs, doctors, and uninstalls cleanly in isolated fake homes", () => {
+test("tools/install.mjs registers Claude/Codex/Kiro/Antigravity, coexists with t3-pstack, and uninstalls cleanly", () => {
   const tmp = mkdtempSync(join(tmpdir(), "t3-pstack-ja-install-"));
   try {
     const claudeDir = join(tmp, ".claude");
     const codexDir = join(tmp, ".codex");
+    const agentsDir = join(tmp, ".agents");
     const t3AgyConfig = join(tmp, ".t3", "userdata", "providers", "antigravity", "inst1", "config");
     const kiroDir = join(tmp, ".kiro");
-    mkdirSync(claudeDir, { recursive: true });
+
+    mkdirSync(join(claudeDir, "plugins"), { recursive: true });
     mkdirSync(codexDir, { recursive: true });
     mkdirSync(t3AgyConfig, { recursive: true });
-    mkdirSync(kiroDir, { recursive: true });
+    mkdirSync(join(kiroDir, "skills"), { recursive: true });
+
+    // Pre-populate existing t3-pstack & user settings across Claude, Codex, and Kiro
+    writeFileSync(
+      join(claudeDir, "settings.json"),
+      JSON.stringify({ theme: "dark", enabledPlugins: { "t3-pstack@t3-pstack": true } }, null, 2),
+    );
+    writeFileSync(
+      join(claudeDir, "plugins", "installed_plugins.json"),
+      JSON.stringify(
+        {
+          version: 2,
+          plugins: { "t3-pstack@t3-pstack": [{ scope: "user", installPath: "/existing/t3-pstack", version: "2.10.1" }] },
+        },
+        null,
+        2,
+      ),
+    );
+    writeFileSync(join(codexDir, "config.toml"), 'model = "gpt-6.1-sol"\n\n[plugins."t3-pstack@local-personal"]\nenabled = true\n');
+
+    // Kiro: existing t3-pstack bare symlink, a dangling symlink, and a prefix-trap symlink (skills-backup)
+    const fakeUpstreamSkill = join(kiroDir, "t3-pstack", "skills", "poteto-mode");
+    mkdirSync(fakeUpstreamSkill, { recursive: true });
+    symlinkSync(fakeUpstreamSkill, join(kiroDir, "skills", "poteto-mode"), "dir");
+    symlinkSync(join(tmp, "does-not-exist"), join(kiroDir, "skills", "dangling-skill"), "dir");
+    const prefixTrapTarget = join(kiroDir, "t3-pstack-ja", "skills-backup", "custom");
+    mkdirSync(prefixTrapTarget, { recursive: true });
+    symlinkSync(prefixTrapTarget, join(kiroDir, "skills", "t3-pstack-ja-custom-unowned"), "dir");
 
     const env = {
       HOME: tmp,
       XDG_CONFIG_HOME: join(tmp, ".config"),
       CLAUDE_CONFIG_DIR: claudeDir,
       CODEX_HOME: codexDir,
+      AGENTS_HOME: agentsDir,
       T3CODE_HOME: join(tmp, ".t3"),
       KIRO_HOME: kiroDir,
     };
-    const logs = [];
-    const res = runInstall({ env, log: (m) => logs.push(m) });
+
+    // Before install, doctor MUST detect unconfigured homes and return ok: false
+    const preDoc = runDoctor({ env, log: () => {} });
+    assert.equal(preDoc.ok, false);
+    assert.equal(preDoc.issues.length > 0, true);
+
+    // Run install
+    const res = runInstall({ env, log: () => {} });
     assert.equal(res.installed.length, 4);
-    for (const dest of res.installed) {
-      assert.equal(existsSync(join(dest, ".claude-plugin", "plugin.json")), true);
-    }
-    assert.equal(existsSync(join(kiroDir, "skills", "poteto-mode", "SKILL.md")), true);
 
-    const doc = runDoctor({ env, log: () => {} });
-    assert.equal(doc.ok, true);
+    // Doctor MUST pass now
+    const postDoc = runDoctor({ env, log: () => {} });
+    assert.deepEqual(postDoc.issues, []);
+    assert.equal(postDoc.ok, true);
 
+    // Verify Claude registration + t3-pstack coexistence
+    const claudeSettings = JSON.parse(readFileSync(join(claudeDir, "settings.json"), "utf8"));
+    assert.equal(claudeSettings.theme, "dark");
+    assert.equal(claudeSettings.enabledPlugins["t3-pstack@t3-pstack"], true);
+    assert.equal(claudeSettings.enabledPlugins["t3-pstack-ja@t3-pstack-ja"], true);
+    const claudeInstalled = JSON.parse(readFileSync(join(claudeDir, "plugins", "installed_plugins.json"), "utf8"));
+    assert.equal(Array.isArray(claudeInstalled.plugins["t3-pstack-ja@t3-pstack-ja"]), true);
+    assert.equal(Array.isArray(claudeInstalled.plugins["t3-pstack@t3-pstack"]), true);
+
+    // Verify Codex registration + coexistence
+    const codexToml = readFileSync(join(codexDir, "config.toml"), "utf8");
+    assert.match(codexToml, /model = "gpt-6\.1-sol"/);
+    assert.match(codexToml, /\[plugins\."t3-pstack@local-personal"\]/);
+    assert.match(codexToml, /\[plugins\."t3-pstack-ja@local-personal"\]/);
+    const agentsMkt = JSON.parse(readFileSync(join(agentsDir, "plugins", "marketplace.json"), "utf8"));
+    assert.equal(agentsMkt.plugins.some((p) => p.name === "t3-pstack-ja"), true);
+
+    // Verify Kiro coexistence, namespaced adapter frontmatter, and SessionStart hook
+    assert.equal(readlinkSync(join(kiroDir, "skills", "poteto-mode")), fakeUpstreamSkill);
+    assert.equal(lstatSync(join(kiroDir, "skills", "dangling-skill")).isSymbolicLink(), true);
+    const kiroAdapterMd = readFileSync(join(kiroDir, "skills", "t3-pstack-ja-poteto-mode", "SKILL.md"), "utf8");
+    assert.match(kiroAdapterMd, /^name: t3-pstack-ja-poteto-mode$/m);
+    const kiroHook = JSON.parse(readFileSync(join(kiroDir, "hooks", "t3-pstack-ja.json"), "utf8"));
+    assert.equal(kiroHook.version, "v1");
+    assert.equal(kiroHook.hooks[0].trigger, "SessionStart");
+
+    // Uninstall and verify every pre-existing t3-pstack / user file survived untouched
     const un = runUninstall({ env, log: () => {} });
     assert.equal(un.removed.length, 4);
     assert.equal(existsSync(join(t3AgyConfig, "plugins", "t3-pstack-ja")), false);
+    assert.equal(readlinkSync(join(kiroDir, "skills", "poteto-mode")), fakeUpstreamSkill);
+    assert.equal(lstatSync(join(kiroDir, "skills", "dangling-skill")).isSymbolicLink(), true);
+    assert.equal(lstatSync(join(kiroDir, "skills", "t3-pstack-ja-custom-unowned")).isSymbolicLink(), true);
+    assert.equal(existsSync(join(kiroDir, "skills", "t3-pstack-ja-poteto-mode")), false);
+    assert.equal(existsSync(join(kiroDir, "hooks", "t3-pstack-ja.json")), false);
+
+    const claudeSettingsAfter = JSON.parse(readFileSync(join(claudeDir, "settings.json"), "utf8"));
+    assert.equal(claudeSettingsAfter.enabledPlugins["t3-pstack@t3-pstack"], true);
+    assert.equal("t3-pstack-ja@t3-pstack-ja" in claudeSettingsAfter.enabledPlugins, false);
+
+    const codexTomlAfter = readFileSync(join(codexDir, "config.toml"), "utf8");
+    assert.match(codexTomlAfter, /\[plugins\."t3-pstack@local-personal"\]/);
+    assert.doesNotMatch(codexTomlAfter, /t3-pstack-ja/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

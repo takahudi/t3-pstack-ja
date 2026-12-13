@@ -48,7 +48,7 @@ disable-model-invocation: true
 
 - スラッシュコマンドで呼ぶと、そのメッセージにスキルが付く。会話が進むと薄れるので、新しいタスクごとに付け直す。
 - ハーネスが t3-pstack-ja のセッション開始フックを実行する環境では、新しいチャットごとに「どの規模のタスクで `poteto-mode` に入るか」が伝わる。シートで `session hook: off` にすると止まる。
-- スキル名の書き方はハーネスで違う。Claude Code は `/t3-pstack-ja:<name>`、Codex は `$t3-pstack-ja:<name>`、Kiro は `/<name>`。
+- スキル名の書き方はハーネスで違う。Claude Code は `/t3-pstack-ja:<name>`、Codex は `$t3-pstack-ja:<name>`、Kiro は共存用の名前空間付きアダプター `/t3-pstack-ja-<name>`。
 
 会話の途中で話題を変えるときは「新しいタスク」と言うと、直前の作業の続きとして扱われない。
 

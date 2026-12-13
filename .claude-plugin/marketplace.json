@@ -1,0 +1,16 @@
+{
+  "name": "t3-pstack-ja",
+  "version": "1.0.0",
+  "description": "T3 Code 向け日本語エンジニアリングスキル群（確定的契約と導出原理の分離版）",
+  "owner": {
+    "name": "TAKAFUJI Masaya"
+  },
+  "plugins": [
+    {
+      "name": "t3-pstack-ja",
+      "description": "確定的契約（ツール・スキーマ）と導出原理（上位の思想・考え方）を分離して日本語で再構築した T3 Code 向けエンジニアリングスキル群。",
+      "version": "1.0.0",
+      "source": "./"
+    }
+  ]
+}

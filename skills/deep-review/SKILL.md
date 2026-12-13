@@ -19,7 +19,7 @@ disable-model-invocation: true
 
 `delegate_task`・worktree・モデル解決の仕様は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 
-- モデルはモデルシートの `interrogate reviewers` 行から、**異なるモデルファミリの先頭2つ**を選ぶ（軸A と軸B に1つずつ）。2ファミリを確保できなければ、同一ファミリで走らせたことを報告に明記する。自分のレビューで片方を代替しない。
+- モデルはモデルシートの `interrogate reviewers` 行から、**異なるモデルファミリの先頭2つ**を選ぶ（軸A と軸B に1つずつ）。出荷前の必須独立レビューゲートとして実行している場合に実装者と独立したファミリを確保できなければ、自己レビューで代替せず [`poteto-mode`](../poteto-mode/SKILL.md) の契約どおり `BLOCKED: independent review` と報告する。探索的な参考レビューとしてのみ実行する場合に限り、同一ファミリで走らせた事実と参考扱いであることを明記して続行してよい。
 - 2つの `delegate_task` を1回の応答で起動する。`mode: "async"`、`role: "review"`。ブリーフの先頭行は [`poteto-mode`](../poteto-mode/SKILL.md) の契約どおり `worker.md` の読み込み指示にし、続けて `<plugin root>/agents/deep-reviewer.md` と `<plugin root>/skills/deep-review/SKILL.md` を読んで従うよう書く。`<plugin root>` は本プラグインの `skills/` と `agents/` を含むディレクトリの絶対パス。
 - レビュアーはファイルを変更しない。ブリーフに「読むだけで変更しない」と書く。親が編集しない間は親のチェックアウトを共有してよい。レビュー対象が親のチェックアウトと異なるコミット（PR の head など）なら、t3-dispatch の手順でそのコミットの worktree を与える。
 - 各ブリーフには、担当する軸、範囲（リポジトリの絶対パス・ベース・差分コマンド・PR 番号）、変更の意図、そして「優先度付きの所見を `file:line` と証拠つきで返すこと」を入れる。

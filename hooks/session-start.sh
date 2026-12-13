@@ -80,7 +80,7 @@ elif ! $off; then
   cat "$context"
   if [ "$1" = kiro ]; then
     printf '\n%s%s%s\n' \
-      "Kiro 環境では t3-pstack-ja のスキル名に名前空間が付かないため、\`t3-pstack-ja:<name>\` は \`<name>\`、\`/t3-pstack-ja:<name>\` は \`/<name>\` として呼び出します。\`<plugin root>\` は \`" \
+      "Kiro 環境ではスキル名にプラグイン名前空間がないため、共存用のアダプター名 \`t3-pstack-ja-<name>\` として登録されています。\`t3-pstack-ja:<name>\` は \`t3-pstack-ja-<name>\`、\`/t3-pstack-ja:<name>\` は \`/t3-pstack-ja-<name>\` として呼び出します。\`<plugin root>\` は \`" \
       "$2" \
       "\` です。T3 のツールは \`t3-code\` MCP サーバーから提供されるため、\`delegate_task\` 等の初回呼び出し前にツール読み込みを実行してください。"
   fi
