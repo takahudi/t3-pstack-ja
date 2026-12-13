@@ -1,47 +1,47 @@
-# Notes verification map
+# Notes 検証マップ
 
-This directory is the maintained source for verifying the user-facing behavior of Notes. Read the index before driving the app, then use the matching feature file as the recipe.
+このディレクトリは、Notes のユーザー向けの振る舞いを検証するための、保守された情報源である。アプリを操作する前にこの索引を読み、該当する機能ファイルを手順として使う。
 
-## Baseline preconditions
+## 基本の前提条件
 
-- Launch Notes at `http://127.0.0.1:4173` with a disposable data directory.
-- Set `NOTES_DATA_DIR=/tmp/notes-verify-$RUN_ID` so concurrent runs do not share state.
-- Seed notes titled `Quarterly plan` and `Grocery list`.
-- Put `control-notes` and the `notes` CLI on `PATH`.
-- Run `control-notes doctor` and require the expected URL, data directory, and build revision.
-- Never drive an instance that was not started by this verification run.
+- 使い捨てのデータディレクトリで、Notes を `http://127.0.0.1:4173` に起動する。
+- 並行する実行が状態を共有しないよう、`NOTES_DATA_DIR=/tmp/notes-verify-$RUN_ID` を設定する。
+- `Quarterly plan` と `Grocery list` という題のノートをシードする。
+- `control-notes` と `notes` CLI を `PATH` に置く。
+- `control-notes doctor` を実行し、期待する URL・データディレクトリ・ビルドリビジョンが報告されることを要求する。
+- この検証実行が起動していないインスタンスは操作しない。
 
-## Driving conventions
+## 操作の約束事
 
-- Start every recipe from the baseline state unless its preconditions say otherwise.
-- Prefer ARIA roles and accessible names over CSS selectors or DOM position.
-- Treat every command as literal. Keep quoted names and flags unchanged.
-- Run browser actions through `control-notes browser`.
-- Run terminal actions through `control-notes cli -- <command>`.
-- Restore seeded data after a mutation. Do not remove proof artifacts during cleanup.
+- 前提条件に別の指定がない限り、どの手順も基本の状態から始める。
+- CSS セレクタや DOM 上の位置より、ARIA ロールとアクセシブルネームを優先する。
+- コマンドはすべて書かれたとおりに扱う。引用符で囲んだ名前やフラグは変えない。
+- ブラウザ操作は `control-notes browser` を通して行う。
+- 端末操作は `control-notes cli -- <command>` を通して行う。
+- データを変更したら、シードしたデータを元に戻す。後片付けで証拠を消さない。
 
-## Proof and skip reporting
+## 証拠とスキップの報告
 
-- Capture the user action and the resulting state, not only the final screen.
-- UI proof includes an ARIA snapshot and a screenshot with the app identity visible.
-- CLI proof includes the command, stdout, stderr, and exit code.
-- Mutation proof includes a read-only second view of the stored value.
-- Record the feature ID and entry point used with every artifact.
-- Report an unreachable path with the attempted command and the unmet precondition.
-- Do not report a skipped entry point as verified through a different path.
+- 最終画面だけでなく、ユーザーの操作とその結果の状態を取得する。
+- UI の証拠には、ARIA スナップショットと、アプリの識別情報が見えるスクリーンショットを含める。
+- CLI の証拠には、コマンド・標準出力・標準エラー・終了コードを含める。
+- 変更の証拠には、保存された値を読み取り専用の別の画面で見たものを含める。
+- すべての成果物に、機能 ID と使った入口を記録する。
+- たどり着けない経路は、試したコマンドと満たされなかった前提条件を添えて報告する。
+- スキップした入口を、別の経路で通したことをもって検証済みと報告しない。
 
-## Feature entry contract
+## 機能ファイルの書式
 
-Each feature file starts with an H1 title and one paragraph describing the user-visible behavior. It then uses exactly four H2 sections in this order.
+各機能ファイルは H1 の題と、ユーザーに見える振る舞いを説明する1段落で始まる。続けて、次の4つの H2 をこの順でちょうど1回ずつ置く。
 
-1. `Sub-features` lists short IDs with one line for each behavior.
-2. `How to get to it (user POV)` lists every user entry point.
-3. `Driving it with <harness>` starts with `Preconditions:` and uses labeled bullets that pair each user action with an exact command and observable result.
-4. `Gotchas` lists traps that can waste or invalidate a verification run.
+1. `サブ機能` は短い ID と、振る舞い1つにつき1行の説明を並べる。
+2. `到達方法（ユーザー視点）` はユーザーの入口をすべて並べる。
+3. `<ハーネス名> での操作` は `前提条件:` で始め、ユーザーの操作ごとに、正確なコマンドと観測できる結果を対にしたラベル付きの箇条書きを並べる。
+4. `落とし穴` は、検証の実行を無駄にしたり無効にしたりしうる罠を並べる。
 
-Keep implementation details out of the map. Name only user paths, stable handles, required state, commands, and observable proof.
+実装の詳細はマップに書かない。書くのは、ユーザーの経路・安定した手がかり・必要な状態・コマンド・観測できる証拠だけである。
 
-## Features
+## 機能一覧
 
-- [Create a note](./create-note.md) covers browser and CLI creation, cancellation, persistence, and cleanup.
-- [Search notes](./search.md) covers toolbar, keyboard, and CLI search with matching, empty, and clear states.
+- [ノートを作成する](./create-note.md): ブラウザと CLI での作成、取り消し、永続化、後片付けを扱う。
+- [ノートを検索する](./search.md): ツールバー・キーボード・CLI からの検索と、一致・該当なし・クリアの各状態を扱う。
