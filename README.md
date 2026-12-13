@@ -32,7 +32,7 @@ Lauren Tan の [pstack](https://github.com/cursor/plugins/tree/main/pstack) お�
 ### 中核・設定・案内
 - [`poteto-mode`](skills/poteto-mode/SKILL.md): 5大導出原理・T3委譲契約・5つの領域別プレイブックを束ねる中核モード
 - [`setup-pstack`](skills/setup-pstack/SKILL.md): 利用可能な T3 モデルを検出し、`~/.config/t3-pstack-ja/models.md` を構成・検証する（既存 `t3-pstack` 設定の引き継ぎ対応）
-- [`poteto-help`](skills/poteto-mode/SKILL.md) / [`skills/poteto-help`](skills/poteto-help/SKILL.md): タスクに適したスキル選択・プロンプト設計・トラブルシュート案内
+- [`poteto-help`](skills/poteto-help/SKILL.md): タスクに適したスキル選択・プロンプト設計・トラブルシュート案内
 
 ### 設計・マルチモデル協調・レビュー
 - [`architect`](skills/architect/SKILL.md): コードを書く前にデータの形・状態の単一所有権・モジュール境界の複数案を比較する
