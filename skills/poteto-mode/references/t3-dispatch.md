@@ -1,0 +1,47 @@
+# T3 オーケストレーション・モデル解決の確定的契約
+
+本ファイルは `poteto-mode`・`arena`・`swarm`・`interrogate`・`deep-review`・`setup-pstack` が共通して従う T3 Code 上の委譲・worktree・モデル解決仕様の**単一情報源**である。
+
+## 1. モデル設定シートの解決順序と文法
+
+1. マシン共通の設定ファイル `~/.config/t3-pstack-ja/models.md`（`$XDG_CONFIG_HOME` 設定時は `$XDG_CONFIG_HOME/t3-pstack-ja/models.md`）を読む。セッション開始フックですでにシステムメッセージ末尾に `Model sheet` が注入されている場合は再読込不要。
+2. 上記が存在しない場合はホスト設定ディレクトリ内の `t3-pstack-ja-models.md`（Claude Code: `${CLAUDE_CONFIG_DIR:-~/.claude}`、Codex: `${CODEX_HOME:-~/.codex}`）を確認し、それもなければプラグインルートの [`models.json`](../../../models.json) に定義されたロール既定値を使用する。
+3. 各エントリの形式は `<providerInstanceId>/<modelId> [<optionId>=<value> ...]`、または親モデルを引き継ぐ `inherit-parent`（別名 `auto`）である。
+   - 最初の `/` の前が `delegate_task` の `target.providerInstanceId`、後ろ全体が `target.model`（OpenCode 等の `provider/model` 形式を含む）、キー値ペアが `target.options` に1対1対応する。
+   - `inherit-parent` または `auto` の場合は `delegate_task` の `target` を省略する。
+
+### ロール一覧（`models.json` と完全一致する小文字英語キー）
+
+- 単一ターゲットロール:
+  - `feature, refactoring`（機能実装・リファクタリング）
+  - `bug-fix`（バグ原因調査・修正）
+  - `perf-issue`（性能分析・改善）
+  - `hillclimb`（反復最適化ループ）
+  - `judgment and prose`（設計判断・文書推敲）
+  - `swarm workers`（並列スライス処理・定型検証ワーカー）
+- カンマ区切りリストロール（最低2つ以上の異なるモデルファミリを含むこと）:
+  - `arena runners`（並列競作ランナー。リスト要素数＝起動数）
+  - `arena cross-judge pool`（異ベンダ審査員候補リスト。親と異なるベンダの先頭1件を使用）
+  - `interrogate reviewers`（敵対的レビュー・深層監査パネル）
+
+### モデルファミリとベンダ判定
+
+- **ファミリ名**: モデル ID の最後の `/` 以降における先頭セグメント（`claude`, `gpt`, `gemini`, `grok` 等）。ただし `claude-fable-*` はパネル多様性判定において独立ファミリ `claude-fable` として扱う。
+- **異ベンダ審査の制約**: `arena` のクロスジャッジや `show-me-your-work` の監査では、親モデルと**同一ベンダ**のモデルを審査員に選ばない（このベンダ判定では `claude-fable-*` も Claude と同一ベンダとみなす）。
+- **ターゲット拒否時のフォールバック**: `delegate_task` が指定ターゲットを拒否した場合、同じ不正ターゲットを再送しない。`orchestrator_capabilities`（必要に応じて `search` 引数を使用）から同一ファミリの利用可能ターゲットへ切り替え、それでも無ければ `target` を省略し、フォールバックした事実を応答に明記する。
+
+## 2. `delegate_task` と Worktree 分離の契約
+
+- **基本パラメータ**:
+  - `mode: "async"` を基本とし、それぞれ一意でリトライ時に安定した `clientRequestId` を付与し、返却された `taskId` を保持する。
+  - 子タスク完了時はスレッドが自動で再開されるため、`task_status` や `sleep` によるポーリングは行わない。
+  - 子エージェントは親の会話履歴を持たないため、対象パスはすべて**絶対パス**で渡す（大きなファイル本文をプロンプトへ直接貼り付けず、ファイルパスを渡す）。
+- **Worktree 分離（書き込み競合の防止）**:
+  - 親が一切ファイルを編集せず、単一の実装ワーカーだけが動く場合は `isolation: "shared"` でよい。
+  - 複数の書き込みワーカーを並列起動する場合、または親や他ワーカーと並行して動く場合は `isolation: "worktree"` を指定する。T3 は親の `HEAD` コミットから新しい worktree とブランチを作成するため、**土台となる未コミット変更は起動前に必ずコミットする**。
+  - **非 git ワークスペースや別チェックアウト・特定コミット起点の場合**:
+    - 親スレッドのプロジェクト自体が git リポジトリでない場合、または `t3_worktree_status` と異なるリポジトリを操作する場合や未コミット差分を各ワーカーへコピーしたい場合は、`delegate_task` の `isolation: "worktree"` ではなく対象リポジトリ側で `git worktree add <path> -b <branch> HEAD` を実行して個別 worktree を作成する。
+    - この手動 worktree へ送る子エージェントは `isolation: "shared"` とし、ブリーフで「その worktree の絶対パス内でのみコマンド実行・編集を行うこと」を明示する。完了・マージ後に作成した worktree と一時ブランチを削除する。
+  - T3 が管理する worktree ブランチ名は実行中に変わり得るため、`isolation: "worktree"` のワーカーには応答末尾に `pwd`・`git branch --show-current`・`git rev-parse HEAD` の出力を添えさせ、レビュー後に `git merge <branch>` で取り込む。
+- **放棄・交代時の確実な停止**:
+  - ワーカーをやり直す場合や最終コミット・PR 作成へ進む前は、残存ワーカーが裏でファイルを書き換えないよう `task_cancel` を呼び、`task_status` が完了状態（`hasPendingChildRuns` なし）になることを確認してから作業ツリーを操作する。

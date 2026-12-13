@@ -1,0 +1,20 @@
+{
+  "name": "t3-pstack-ja",
+  "version": "1.0.0",
+  "description": "T3 Code 向け日本語エンジニアリングスキル群。確定的契約（ツール・スキーマ）と導出原理（上位の思想・考え方）を分離して再設計した t3-pstack リニューアル版。",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "TAKAFUJI Masaya"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "t3-pstack-ja": "./tools/install.mjs"
+  },
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
