@@ -60,7 +60,7 @@ loadOrders(userId);
 // loadOrders("6f1c2a9e-..."); // コンパイルエラー: string は UserId ではない
 ```
 
-`readonly __brand: "X"` の形に揃え、独自の流儀を作らない。
+リポジトリ内でブランド型の表現（例: `readonly __brand: "X"` や `unique symbol`）を1つに揃え、混在させない。
 
 ## 構成的な型
 
@@ -242,7 +242,7 @@ function isCircle(s: Shape): s is Extract<Shape, { kind: "circle" }> {
 
 ## 網羅性検査
 
-`default` 節で判別対象を `never` に代入すると、変種を足したときに処理し忘れた箇所すべてでコンパイルが失敗する。
+`default` 節で判別対象を `never` に代入すると、バリアントを足したときに処理し忘れた箇所すべてでコンパイルが失敗する。
 
 ```ts
 type Shape =
@@ -250,7 +250,7 @@ type Shape =
   | { kind: "rect"; width: number; height: number };
 
 function assertNever(value: never): never {
-  throw new Error(`想定外の変種: ${JSON.stringify(value)}`);
+  throw new Error(`想定外のバリアント: ${JSON.stringify(value)}`);
 }
 
 // 値を返す switch

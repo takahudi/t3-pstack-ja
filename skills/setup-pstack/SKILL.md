@@ -22,7 +22,7 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
 
 ```markdown
 # t3-pstack-ja モデル設定（T3）。1行1ロール。行を消すとそのロールはスキル既定値に戻る。
-# 値が `inherit-parent` または `auto` のロールは親チャットのモデルで動く（delegate_task は target を省略）。パネルのリスト内の別名エントリも起動数に数える。
+# 値が `inherit-parent` または `auto` のロールは親チャットのモデルで動く（delegate_task は target を省略）。パネルのリストに書いた inherit-parent / auto も起動数に数える。
 # defaults: 3
 # budget: large (xhigh)
 feature, refactoring: claudeAgent/claude-opus-5-5 effort=xhigh
@@ -52,7 +52,7 @@ session hook: on
 3. どちらもないが、旧プラグインのシート `~/.config/t3-pstack/models.md`（`$XDG_CONFIG_HOME/t3-pstack/models.md`）がある → **引き継ぐかどうかをユーザーに1度だけ尋ねる**。引き継ぐ場合は、9つの現行ロール名に一致し、T3 エントリ文法に合い、手順1のカタログで実行可能な値だけを初期選択として取り込む。旧ファイルは読むだけで、移動・書き換え・削除・リンク張り替えを一切しない（旧 `t3-pstack` と共存させるため）。
 4. いずれもない → `models.json` の既定値から始める。
 
-どの経路でも、現行9ロール以外の行（`models.json` の `retired` にある旧ロールなど）、`<providerInstanceId>/<modelId>` 形式でない値、`default effort` 行は取り込まず、落とした行を手順3で一覧する。カタログにないオプション ID は、同じモデルが列挙する同等の推論オプションに同じ値で写せるならそうし、写せなければ「要選択」とする。
+どの経路でも、現行9ロール以外の行（`models.json` の `retired` にある旧ロールなど）、`<providerInstanceId>/<modelId>` 形式でない値、`default effort` 行は取り込まず、落とした行を手順3で一覧する。カタログにないオプション ID は、同じモデルが列挙する同等の推論オプションへそのまま読み替えられるなら引き継ぎ、対応できなければ「要選択」とする。
 
 ### 3. 予算・対応表・確認
 
@@ -62,14 +62,14 @@ session hook: on
 - `medium - high reasoning`
 - `small - medium reasoning`
 
-**(b) 予算を適用する。** 推論レベルの梯子は `xhigh` > `high` > `medium` > `low`。各エントリの目標レベルは「そのロールの既定エントリのレベルを、`large` なら据え置き、`medium` なら1段、`small` なら2段下げたもの」で、`low` より下には下げない。パネル内のエントリも同じ規則で個別に動かす（たとえば `medium` では `effort=high` が `effort=medium`、`thought_level=xhigh` が `thought_level=high` になる）。プロバイダがその値を提供しなければ、目標以下で最も高い値を使い、それもなければ「要選択」とする。再実行時、ユーザーが既定値からプロバイダ・ファミリ・リスト構成を変えたロールや `inherit-parent` / `auto` のロールは選択として尊重し、予算でレベルだけを動かす（別名は動かさない）。
+**(b) 予算を適用する。** 推論レベルの段階は `xhigh` > `high` > `medium` > `low` である。各エントリの目標レベルは「そのロールの既定エントリのレベルを、`large` なら据え置き、`medium` なら1段、`small` なら2段下げたもの」で、`low` より下には下げない。パネル内のエントリも同じ規則で個別に動かす（たとえば `medium` では `effort=high` が `effort=medium`、`thought_level=xhigh` が `thought_level=high` になる）。プロバイダがその値を提供しなければ、目標以下で最も高い値を使い、それもなければ「要選択」とする。再実行時、ユーザーが既定値からプロバイダ・ファミリ・リスト構成を変えたロールや `inherit-parent` / `auto` のロールは選択として尊重し、予算でレベルだけを動かす（`inherit-parent` / `auto` は変更しない）。
 
 **(c) 全ロールを示して確認する。** 9ロールすべてを値つきで示し、検出集合にないターゲットを「要選択」と明示し、手順2で落とした行も並べる。そのまま採用するか、どのロールを変えるかを尋ね、選択肢には `xhigh` 以下の検出済みターゲットと `inherit-parent` / `auto` を出す。判断の材料として次を伝える。
 
 - パネルロール（`arena runners`、`interrogate reviewers`）はエントリ1つにつき子が1つ起動するので、リストの長さが起動数とコストを決める。
-- `arena cross-judge pool` は1人だけ審査員を使い、親と異なるベンダのエントリをリスト順に試すので、好みの順に並べる。Fable と他の Claude は同一ベンダとして扱い、別名エントリは審査しない。
+- `arena cross-judge pool` は1人だけ審査員を使い、親と異なるベンダのエントリをリスト順に試すので、好みの順に並べる。Fable と他の Claude は同一ベンダとして扱い、`inherit-parent` / `auto` は審査員には使わない。
 - 3つのリストロールはいずれも実ターゲットに2ファミリ以上が要る（`claude-fable-*` は独立ファミリ）。
-- `swarm workers` は、レースや比較で腕ごとにモデルを指定しない限り全ワーカーの既定ターゲットになる。
+- `swarm workers` は、レースや比較でレーンごとにモデルを指定しない限り全ワーカーの既定ターゲットになる。
 
 **(d) セッション開始フックを尋ねる。** 新しいチャットに「いつ `/t3-pstack-ja:poteto-mode` へ入るべきか」を伝えるフックを有効にするかを尋ね、`session hook: on` か `session hook: off` を書く。
 
