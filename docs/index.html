@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>t3-pstack-ja — 導出原理で動く T3 Code 向け日本語エンジニアリングスキル群</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ui-fg: var(--foreground, #0f172a);
+    --ui-muted: var(--muted-foreground, #64748b);
+    --ui-card: var(--card, rgba(148, 163, 184, 0.08));
+    --ui-surface: var(--secondary, rgba(148, 163, 184, 0.14));
+    --ui-border: var(--border, rgba(148, 163, 184, 0.28));
+    --ui-accent: var(--primary, #6366f1);
+    --ui-accent-fg: color-mix(in srgb, var(--primary, #6366f1) 62%, var(--foreground, #0f172a));
+    --ui-accent-soft: color-mix(in srgb, var(--primary, #6366f1) 15%, transparent);
+    --ui-success: var(--success, #16a34a);
+    --ui-success-fg: color-mix(in srgb, var(--success, #16a34a) 72%, var(--foreground, #0f172a));
+    --ui-success-soft: color-mix(in srgb, var(--success, #16a34a) 15%, transparent);
+    --ui-info: var(--info, #0284c7);
+    --ui-info-fg: color-mix(in srgb, var(--info, #0284c7) 68%, var(--foreground, #0f172a));
+    --ui-info-soft: color-mix(in srgb, var(--info, #0284c7) 15%, transparent);
+    --ui-code-bg: var(--code-background, rgba(15, 23, 42, 0.08));
+    --ui-radius: var(--radius, 10px);
+    --ui-sans: var(--font-sans, "Hiragino Sans", "Noto Sans JP", system-ui, -apple-system, sans-serif);
+    --ui-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ui-fg: var(--foreground, #f1f5f9);
+      --ui-muted: var(--muted-foreground, #94a3b8);
+      --ui-card: var(--card, rgba(148, 163, 184, 0.08));
+      --ui-surface: var(--secondary, rgba(148, 163, 184, 0.14));
+      --ui-border: var(--border, rgba(148, 163, 184, 0.22));
+      --ui-accent-fg: color-mix(in srgb, var(--primary, #818cf8) 65%, var(--foreground, #f8fafc));
+      --ui-success-fg: color-mix(in srgb, var(--success, #22c55e) 76%, var(--foreground, #f8fafc));
+      --ui-info-fg: color-mix(in srgb, var(--info, #38bdf8) 70%, var(--foreground, #f8fafc));
+      --ui-code-bg: var(--code-background, rgba(15, 23, 42, 0.45));
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--ui-sans);
+    color: var(--ui-fg);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  code {
+    font-family: var(--ui-mono);
+  }
+  .site {
+    max-width: 980px;
+    margin: 0 auto;
+    padding-bottom: 24px;
+  }
+
+  /* Header */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 0 13px;
+    border-bottom: 1px solid var(--ui-border);
+    margin-bottom: 24px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--ui-accent);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--ui-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .ver {
+    font-family: var(--ui-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-fg);
+  }
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 13px;
+    font-size: 12px;
+    color: var(--ui-muted);
+  }
+  .nav-links a:hover { color: var(--ui-fg); }
+
+  /* Hero */
+  .hero { margin-bottom: 28px; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--ui-mono);
+    font-size: 11px;
+    color: var(--ui-accent-fg);
+    background: var(--ui-accent-soft);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 11px;
+  }
+  h1 {
+    font-size: clamp(22px, 3.8vw, 31px);
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    margin: 0 0 11px;
+    font-weight: 800;
+  }
+  .hero-lead {
+    font-size: 13.5px;
+    color: var(--ui-muted);
+    max-width: 660px;
+    margin: 0 0 16px;
+  }
+  .cmd-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--ui-code-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 9px 12px;
+    margin-bottom: 16px;
+    font-family: var(--ui-mono);
+    font-size: 12px;
+    overflow-x: auto;
+  }
+  .cmd-bar code { white-space: nowrap; }
+  .copy-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-fg);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-family: var(--ui-sans);
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--ui-accent); color: var(--ui-accent-fg); }
+
+  /* Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 9px;
+  }
+  .stat {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 11px 13px;
+  }
+  .stat-num {
+    font-family: var(--ui-mono);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 3px;
+  }
+  .stat-num.accent { color: var(--ui-accent-fg); }
+  .stat-num.success { color: var(--ui-success-fg); }
+  .stat-label { font-size: 11px; color: var(--ui-muted); }
+
+  /* Section */
+  section { margin-top: 30px; }
+  .sec-head { margin-bottom: 12px; }
+  .sec-kicker {
+    font-family: var(--ui-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ui-accent-fg);
+    font-weight: 600;
+    margin: 0 0 3px;
+  }
+  h2 {
+    font-size: 17px;
+    margin: 0 0 5px;
+    letter-spacing: -0.01em;
+  }
+  .sec-desc {
+    font-size: 12.5px;
+    color: var(--ui-muted);
+    margin: 0;
+  }
+
+  /* Intent router */
+  .router-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 9px;
+  }
+  .router-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .router-q {
+    font-size: 12.5px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .router-note {
+    font-size: 11px;
+    color: var(--ui-muted);
+    margin: 0;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: auto;
+  }
+  .cmd-chip {
+    border: 1px solid var(--ui-border);
+    background: var(--ui-code-bg);
+    color: var(--ui-accent-fg);
+    font-family: var(--ui-mono);
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .cmd-chip:hover {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+  }
+
+  /* Two-layer architecture */
+  .layers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 11px;
+  }
+  .layer-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 15px;
+  }
+  .layer-tag {
+    display: inline-block;
+    font-family: var(--ui-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .layer-tag.axiom { background: var(--ui-info-soft); color: var(--ui-info-fg); }
+  .layer-tag.derive { background: var(--ui-accent-soft); color: var(--ui-accent-fg); }
+  .layer-card h3 { font-size: 14px; margin: 0 0 6px; }
+  .layer-card p { font-size: 12px; color: var(--ui-muted); margin: 0 0 9px; }
+  .layer-list {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 11.5px;
+  }
+  .layer-list li { margin-bottom: 4px; }
+  .layer-list code {
+    font-size: 10.5px;
+    background: var(--ui-code-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* 5 Principles */
+  .principles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 9px;
+  }
+  .p-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 13px 14px;
+  }
+  @media (min-width: 560px) and (max-width: 859px) {
+    .p-card.span-wide { grid-column: 1 / -1; }
+  }
+  .p-num {
+    font-family: var(--ui-mono);
+    font-size: 10.5px;
+    color: var(--ui-accent-fg);
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .p-card h3 { font-size: 13.5px; margin: 0 0 5px; }
+  .p-card p { font-size: 11.5px; color: var(--ui-muted); margin: 0; }
+
+  /* Skill catalog */
+  .catalog-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 10px;
+  }
+  .search-input {
+    width: 100%;
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    color: var(--ui-fg);
+    font-size: 12.5px;
+    font-family: var(--ui-sans);
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--ui-accent); }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .pill {
+    border: 1px solid var(--ui-border);
+    background: transparent;
+    color: var(--ui-muted);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-family: var(--ui-sans);
+    cursor: pointer;
+  }
+  .pill.active {
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .catalog-meta {
+    font-size: 11px;
+    color: var(--ui-muted);
+    margin: 0 0 8px;
+  }
+  .skill-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 8px;
+  }
+  .skill-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .skill-card:hover { border-color: var(--ui-accent); }
+  .skill-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .skill-name {
+    font-family: var(--ui-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ui-fg);
+    word-break: break-word;
+  }
+  .tag-auto {
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--ui-success-soft);
+    color: var(--ui-success-fg);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tag-cat {
+    font-size: 9.5px;
+    color: var(--ui-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .skill-desc {
+    font-size: 11.5px;
+    color: var(--ui-muted);
+    margin: 0;
+    line-height: 1.46;
+  }
+
+  /* Playbooks */
+  .pb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 9px;
+  }
+  .pb-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 12px 13px;
+  }
+  .pb-file {
+    font-family: var(--ui-mono);
+    font-size: 11px;
+    color: var(--ui-accent-fg);
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .pb-card h3 { font-size: 12.5px; margin: 0 0 4px; }
+  .pb-card p { font-size: 11.5px; color: var(--ui-muted); margin: 0; }
+
+  /* Quickstart */
+  .code-block {
+    background: var(--ui-code-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 13px;
+    font-family: var(--ui-mono);
+    font-size: 11.5px;
+    line-height: 1.62;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 0 0 10px;
+  }
+  .callout {
+    background: var(--ui-accent-soft);
+    border-left: 3px solid var(--ui-accent);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 11.5px;
+    margin-top: 10px;
+  }
+  .toast {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    background: var(--ui-accent);
+    color: #fff;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-family: var(--ui-mono);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+  footer {
+    margin-top: 28px;
+    padding-top: 13px;
+    border-top: 1px solid var(--ui-border);
+    font-size: 11px;
+    color: var(--ui-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="site">
+  <header class="nav">
+    <div class="brand">
+      <span class="brand-mark">p</span>
+      <span>t3-pstack-ja</span>
+      <span class="ver">v1.0.0</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#router">目的別逆引き</a>
+      <a href="#philosophy">2層設計</a>
+      <a href="#principles">5大原理</a>
+      <a href="#skills">スキル図鑑 (35)</a>
+      <a href="#playbooks">プレイブック</a>
+      <a href="#quickstart">導入・切替</a>
+    </nav>
+  </header>
+
+  <section class="hero" style="margin-top: 0;">
+    <div class="eyebrow">T3 Code / Claude / Codex / Antigravity / Kiro</div>
+    <h1>公式の暗記ではなく、<br />「導出原理」で動くスキル群。</h1>
+    <p class="hero-lead">
+      <code>t3-pstack</code> を日本語で構造から再設計したエンジニアリングスキルライブラリ。
+      推論では当てられない外部ツール契約だけを厳密に定義し、設計・検証・レビューは上位の思想から状況に応じて導きます。
+    </p>
+    <div class="cmd-bar">
+      <code>node tools/install.mjs install --dry-run</code>
+      <button class="copy-btn" type="button" data-copy="node tools/install.mjs install --dry-run">コピー</button>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-num accent">35</div>
+        <div class="stat-label">統合スキル（旧68 → -49%）</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num success">-75%</div>
+        <div class="stat-label">常時露出（旧8 → 2個）</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num success">-32〜70%</div>
+        <div class="stat-label">実運用トークン削減</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">54 / 54</div>
+        <div class="stat-label">構造検証・自動テスト</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="router">
+    <div class="sec-head">
+      <p class="sec-kicker">Quick Router</p>
+      <h2>やりたいことから逆引き（普段はこれだけでOK）</h2>
+      <p class="sec-desc">35個すべてを覚える必要はありません。通常作業は <code>poteto-mode</code> に任せ、ピンポイントで効かせたいときだけ呼び出します。</p>
+    </div>
+    <div class="router-grid">
+      <div class="router-card">
+        <p class="router-q">大きな設計・方針で迷う</p>
+        <p class="router-note">複数案の構造比較や、複数モデルでの実装競争と良いとこ取り。</p>
+        <div class="chip-row">
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:architect">architect</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:arena">arena</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:sharpen">sharpen</button>
+        </div>
+      </div>
+      <div class="router-card">
+        <p class="router-q">マージ前に厳しく監査したい</p>
+        <p class="router-note">正確性と構造の2軸独立監査、差分外の破壊経路、実証バグ探し。</p>
+        <div class="chip-row">
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:deep-review">deep-review</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:blast-radius">blast-radius</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:interrogate">interrogate</button>
+        </div>
+      </div>
+      <div class="router-card">
+        <p class="router-q">PR・CI・レビューを片付けたい</p>
+        <p class="router-note">CI 修正、競合解消、履歴整理、マージ可能状態までの自動監視。</p>
+        <div class="chip-row">
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:babysit">babysit</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:fix-ci">fix-ci</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:deslop">deslop</button>
+        </div>
+      </div>
+      <div class="router-card">
+        <p class="router-q">コードや経緯を素早く掴みたい</p>
+        <p class="router-note">構造の地図・設計意図の一次記録・進捗の即決要約・文脈復元。</p>
+        <div class="chip-row">
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:how">how</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:why">why</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:teach">teach</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:ketchup">ketchup</button>
+        </div>
+      </div>
+      <div class="router-card">
+        <p class="router-q">品質・性能・並行処理を証明したい</p>
+        <p class="router-note">実物テスト、ベンチマーク検算、TLA+ / Lean 形式検証、厳密な型。</p>
+        <div class="chip-row">
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:tdd">tdd</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:verification-skill">verification-skill</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:statechart">statechart</button>
+        </div>
+      </div>
+      <div class="router-card">
+        <p class="router-q">失敗の再発防止・プロンプト磨き</p>
+        <p class="router-note">散文を減らして構造で防ぐ、セッションからの教訓回収、日本語推敲。</p>
+        <div class="chip-row">
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:correct">correct</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:reflect">reflect</button>
+          <button type="button" class="cmd-chip" data-copy="/t3-pstack-ja:unslop">unslop</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="philosophy">
+    <div class="sec-head">
+      <p class="sec-kicker">Architecture</p>
+      <h2>確定的契約（公理）と導出原理（定理）の分離</h2>
+      <p class="sec-desc">すべてを細かい手順書にすると AI は頑固になり、すべてを精神論にすると外部ツールで詰まる。境界を明確に分けました。</p>
+    </div>
+    <div class="layers">
+      <div class="layer-card">
+        <span class="layer-tag axiom">Layer 1 / 確定的契約</span>
+        <h3>カチッとした仕様にする領域</h3>
+        <p>外部コード・CLI・ハーネスが機械的に解釈する契約や、破ると競合・データ損失を起こす境界は曖昧さなく記述し、スクリプトで検証します。</p>
+        <ul class="layer-list">
+          <li><code>t3-dispatch.md</code>: T3 <code>delegate_task</code>・worktree 分離・モデル解決の単一情報源</li>
+          <li><code>models.md</code> / <code>t3-sheet.mjs</code>: 9ロール文法・2ファミリ多様性の機械検証</li>
+          <li><code>watch-pr</code>・<code>worktree-audit.sh</code>・<code>statechart</code>・<code>log.sh</code> の CLI / 終了コード</li>
+          <li>不可逆操作（共有 force-push・デプロイ・データ削除・外部送信）の停止線</li>
+        </ul>
+      </div>
+      <div class="layer-card">
+        <span class="layer-tag derive">Layer 2 / 導出原理</span>
+        <h3>上位の思想・考え方を書く領域</h3>
+        <p>タスク規模や不確実性で最適解が変わる判断には、固定ステップや禁止語表の代わりに「何の不変条件を守るか」を書きます。</p>
+        <ul class="layer-list">
+          <li>24個の細切れ <code>principle-*</code> と強制ファイル開封儀式を廃止し5原理へ統合</li>
+          <li>1ファイル修正への強制委譲や形式的チェックポイントを撤廃</li>
+          <li><code>deep-review</code> を2軸へ物理分離し、並列レビュアーが互いの軸を読まない構造に</li>
+          <li><code>unslop</code>・<code>technical-writing</code>・<code>ketchup</code> を日本語の情報密度・読字速度から再導出</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="principles">
+    <div class="sec-head">
+      <p class="sec-kicker">Core Principles</p>
+      <h2>poteto-mode の5大導出原理</h2>
+      <p class="sec-desc">暗記するチェックリストではなく、判断に迷ったとき立ち返る検算軸です。</p>
+    </div>
+    <div class="principles">
+      <div class="p-card">
+        <div class="p-num">01 / SUBTRACTION</div>
+        <h3>引き算と最小構造</h3>
+        <p>足す前に死んだコードや薄いラッパーを消す。新要件は継ぎ足さず「最初から前提だったらどんな構造か」から組み直し、読み手の脳内負荷を減らす。</p>
+      </div>
+      <div class="p-card">
+        <div class="p-num">02 / DATA &amp; BOUNDARY</div>
+        <h3>データ構造と境界規律</h3>
+        <p>ロジックより先に型と状態の単一所有者を決める。外部入力は境界で1回パースし内部は純粋に保つ。並行書き込みは口約束ではなく worktree 分離で消す。</p>
+      </div>
+      <div class="p-card">
+        <div class="p-num">03 / FALSIFIABILITY</div>
+        <h3>反証可能性と実物検証</h3>
+        <p>ビルド通過やモックは証明ではない。UI・CLI・実出力の現実面で検証する。同じ前提の修正が2回外れたら前提自体を疑い、振る舞いをテストする。</p>
+      </div>
+      <div class="p-card">
+        <div class="p-num">04 / AUTONOMY</div>
+        <h3>自律とコンテキスト経済</h3>
+        <p>可逆なら人間に聞かず進めて結果で示し、不可逆だけ止まる。大量探索や独立実装はサブエージェントへ逃がし、親スレッドには判断と要約だけを残す。</p>
+      </div>
+      <div class="p-card span-wide">
+        <div class="p-num">05 / STRUCTURE</div>
+        <h3>教訓の構造化</h3>
+        <p>同じ注意を2回書きたくなったら散文を増やさず、アーキテクチャ → 型 → 修正を示す Lint → テスト → スクリプトの順で間違えられない構造にし、散文を消す。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="sec-head">
+      <p class="sec-kicker">Skill Catalog</p>
+      <h2>全35スキル図鑑</h2>
+      <p class="sec-desc">カードをクリックすると呼び出しコマンドをコピーします。常時自動露出は <code>poteto-mode</code> と <code>setup-pstack</code> の2つだけです。</p>
+    </div>
+    <div class="catalog-controls">
+      <input id="skill-search" class="search-input" type="search" placeholder="キーワードで絞り込み（例: レビュー, PR, TLA+, 型, 動画, ログ）..." />
+      <div class="pills" id="cat-pills"></div>
+    </div>
+    <p class="catalog-meta" id="catalog-count"></p>
+    <div class="skill-grid" id="skill-grid"></div>
+  </section>
+
+  <section id="playbooks">
+    <div class="sec-head">
+      <p class="sec-kicker">Playbooks</p>
+      <h2>5つの領域別プレイブック</h2>
+      <p class="sec-desc">コマンド不要。<code>poteto-mode</code> がタスクの性質に応じて自動で参照する思考ガイドです（旧22ファイルを集約）。</p>
+    </div>
+    <div class="pb-grid">
+      <div class="pb-card">
+        <div class="pb-file">code-and-design.md</div>
+        <h3>実装・リファクタ・試作・段階計画</h3>
+        <p>振る舞いのピン留め → 引き算 → 構造変更、使い捨てプロトタイプ、視覚パリティ移行、依存順 PR 計画。</p>
+      </div>
+      <div class="pb-card">
+        <div class="pb-file">debug-and-perf.md</div>
+        <h3>バグ修正・解析・性能改善</h3>
+        <p>実物再現と仮説の二分探索、オフライン証跡の SQLite 化、7つの最適化階層、凍結ハーネスのヒルクライム。</p>
+      </div>
+      <div class="pb-card">
+        <div class="pb-file">pr-and-shipping.md</div>
+        <h3>PR 作成・Babysit・スタック出荷</h3>
+        <p>残存ワーカー停止、非ドラフト PR 作成、<code>watch-pr</code> 終了コード契約、<code>git patch-id</code> 検証引き継ぎ。</p>
+      </div>
+      <div class="pb-card">
+        <div class="pb-file">autonomous-ops.md</div>
+        <h3>自律運用・引き継ぎ・Worktree 整理</h3>
+        <p>完了述語駆動の自律ループ、Autopilot 監査、セッション引き継ぎ、<code>wip:</code> 一時停止、安全な worktree 削除。</p>
+      </div>
+      <div class="pb-card">
+        <div class="pb-file">eval-and-skills.md</div>
+        <h3>スキル設計・盲検アブレーション</h3>
+        <p>判断を変える文だけを残す執筆指針と、事前登録・順序入替・異ベンダ審査による二重盲検比較。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="quickstart">
+    <div class="sec-head">
+      <p class="sec-kicker">Getting Started</p>
+      <h2>安全な導入と切り替え手順</h2>
+      <p class="sec-desc">既存環境とファイル・設定パスが完全に独立しているため、いつでも安全に切り替えて元に戻せます。</p>
+    </div>
+    <div class="code-block"># 1. リポジトリの検証と全54テストの実行
+cd /home/masaya/workspaces/repos/t3-pstack-ja
+npm run validate &amp;&amp; npm test
+
+# 2. 配置先の事前確認（ファイル変更なし）
+node tools/install.mjs install --dry-run
+
+# 3. 導入と診断（初回利用時に /t3-pstack-ja:setup-pstack でモデル設定を引き継ぎ）
+node tools/install.mjs install
+node tools/install.mjs doctor
+
+# 元に戻したいとき
+node tools/install.mjs uninstall</div>
+    <div class="callout">
+      <strong>運用時の注意:</strong> 既存の英語版 <code>t3-pstack</code> とファイル上は共存できますが、両方同時に有効化すると常駐プロンプトが二重化し指示が衝突します。運用時は旧 <code>~/.config/t3-pstack/models.md</code> を <code>session hook: off</code> にするか旧プラグインを無効化して切り替えてください。
+    </div>
+  </section>
+
+  <footer>
+    <span>t3-pstack-ja v1.0.0 — MIT License</span>
+    <span>Based on pstack (Lauren Tan) &amp; t3-pstack (Christian Bager Bach Houmann)</span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SKILLS = [
+  { name: "poteto-mode", cat: "中核・設定", auto: true, desc: "5大導出原理・T3委譲契約・5プレイブックを束ねる中核モード。" },
+  { name: "setup-pstack", cat: "中核・設定", auto: true, desc: "T3 の利用可能モデルを検出し models.md を生成・機械検証。旧設定の引き継ぎ対応。" },
+  { name: "poteto-help", cat: "中核・設定", desc: "全35スキル・5プレイブックの案内、プロンプト設計、トラブルシュート。" },
+
+  { name: "architect", cat: "設計・レビュー", desc: "境界をまたぐ実装前に、型・状態の単一所有者・モジュール構造を複数案比較。" },
+  { name: "arena", cat: "設計・レビュー", desc: "複数モデルで同一課題を並列実装し、異ベンダ審査を経て最良案へ強みを接ぎ木。" },
+  { name: "swarm", cat: "設計・レビュー", desc: "独立スライスの網羅検証やモデル間レースを並列実行し単一レポートに集約。" },
+  { name: "interrogate", cat: "設計・レビュー", desc: "複数モデルが変更を壊しにかかり、実コード実行で実証された不具合のみを残す。" },
+  { name: "blast-radius", cat: "設計・レビュー", desc: "grep の届かない差分外の破壊経路を探り、安全性の核心前提を5段階の証拠で実証。" },
+  { name: "deep-review", cat: "設計・レビュー", desc: "正確性・セキュリティ軸と構造単純化（コード柔道）軸を2名に物理分離した深層監査。" },
+
+  { name: "babysit", cat: "PR運用・衛生", desc: "watch-pr と T3 監視で CI 修正・レビューコメント対応をマージ可能状態まで駆動。" },
+  { name: "fix-ci", cat: "PR運用・衛生", desc: "失敗した CI ログから根本エラーを特定し、差分起因だけをローカル再現して最小修正。" },
+  { name: "fix-merge-conflicts", cat: "PR運用・衛生", desc: "両側の意図を読んで競合を解消。ロックファイルや生成物はツールで再生成し検証。" },
+  { name: "make-pr-easy-to-review", cat: "PR運用・衛生", desc: "HEAD^{tree} 一致で内容不変を証明しながらコミット履歴を依存順に再構成。" },
+  { name: "deslop", cat: "PR運用・衛生", desc: "冗長コメント・過剰防御・危険な lint 抑制を取り除き、コード構造自体を自明にする。" },
+
+  { name: "how", cat: "理解・対話", desc: "現在のコード構造・データ変換・状態所有者・境界不変条件のメンタルモデルを返す。" },
+  { name: "why", cat: "理解・対話", desc: "git・PR・Issue の一次記録から設計意図や閾値の根拠を辿り、事実と推論を分離。" },
+  { name: "teach", cat: "理解・対話", desc: "how と why を統合し、段階的な図解と平易な日本語で腑に落ちるまで解説。" },
+  { name: "sharpen", cat: "理解・対話", desc: "スコープを広げず、専門家の着眼点・一次データ・反証条件を加えてプロンプトを深める。" },
+  { name: "reframe", cat: "理解・対話", desc: "専門用語と隣接分野の構造的類推を実在確認済みリンク付きで示し問題を捉え直す。" },
+  { name: "recall", cat: "理解・対話", desc: "同プロジェクトの T3 スレッドと git/PR 実状態から作業文脈や期間成果を復元。" },
+  { name: "ketchup", cat: "理解・対話", desc: "前回発言以降の進捗と判断待ち事項を即決できる要約（または字幕動画）で伝える。" },
+
+  { name: "tdd", cat: "検証・型", desc: "安価で壊れにくい振る舞いテストが書ける場面を見極め、失敗テスト先行で修正を証明。" },
+  { name: "benchmark-checklist", cat: "検証・型", desc: "律速・本番同等条件・理論上限・エラー0・反復再現性など7観点で性能数値を検算。" },
+  { name: "verification-skill", cat: "検証・型", desc: "アプリをユーザー同様に操作して証明するプロジェクト固有 verify-<app> を生成・保守。" },
+  { name: "formal-verification", cat: "検証・型", desc: "並行処理・不変条件向けに、変異感度確認済みの形式検証スキルを生成・同期。" },
+  { name: "statechart", cat: "検証・型", desc: "TLA+（TLC）や Lean 4（v4.34.1）を検査し、平易な Mermaid 図と最短反例を出力。" },
+  { name: "typescript-best-practices", cat: "検証・型", desc: "判別共用体・ブランド型・境界パース・網羅性検査で不正状態を表現不能にする型設計。" },
+
+  { name: "unslop", cat: "文章・メタ改善", desc: "日本語・英語の AI スロップ（空疎な抽象語・前置き・主語欠落）を情報密度の原理で削減。" },
+  { name: "technical-writing", cat: "文章・メタ改善", desc: "Diátaxis 4モード分離・一文一義・条件先行で読み手の認知負荷を下げる技術文書設計。" },
+  { name: "figure-it-out", cat: "文章・メタ改善", desc: "定型外の大型・未知課題に反証可能な完了述語と仮説検証ワークフローを設計し遂行。" },
+  { name: "show-me-your-work", cat: "文章・メタ改善", desc: "長時間作業の意思決定を追記専用 TSV に記録し、トランスクリプト照合と異ベンダ監査。" },
+  { name: "correct", cat: "文章・メタ改善", desc: "繰り返す失敗を 構造→型→Lint→テスト→最後に散文 の順で再発不能にする。" },
+  { name: "no-prose", cat: "文章・メタ改善", desc: "エージェント向け散文をコード・型・Lint に置換し、盲検アブレーションで不要文を削る。" },
+  { name: "reflect", cat: "文章・メタ改善", desc: "セッション履歴から半年後も通用する教訓を抽出し、既存スキルへの編集案として提案。" },
+  { name: "automate-me", cat: "文章・メタ改善", desc: "会話履歴と短い対話から自分の作業流儀を抽出し、個人用 <handle>-mode を作成。" }
+];
+
+const CATS = ["すべて", "中核・設定", "設計・レビュー", "PR運用・衛生", "理解・対話", "検証・型", "文章・メタ改善"];
+let activeCat = "すべて";
+let query = "";
+
+const pillsEl = document.getElementById("cat-pills");
+const gridEl = document.getElementById("skill-grid");
+const countEl = document.getElementById("catalog-count");
+const searchEl = document.getElementById("skill-search");
+const toastEl = document.getElementById("toast");
+let toastTimer;
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  }
+  showToast("コピー: " + text);
+}
+
+function renderPills() {
+  pillsEl.innerHTML = "";
+  for (const cat of CATS) {
+    const n = cat === "すべて" ? SKILLS.length : SKILLS.filter(s => s.cat === cat).length;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pill" + (cat === activeCat ? " active" : "");
+    btn.textContent = `${cat} (${n})`;
+    btn.addEventListener("click", () => {
+      activeCat = cat;
+      renderPills();
+      renderSkills();
+    });
+    pillsEl.appendChild(btn);
+  }
+}
+
+function renderSkills() {
+  const q = query.trim().toLowerCase();
+  const filtered = SKILLS.filter(s => {
+    const catOk = activeCat === "すべて" || s.cat === activeCat;
+    const qOk = !q || s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q);
+    return catOk && qOk;
+  });
+  countEl.textContent = `${filtered.length} / ${SKILLS.length} スキルを表示中`;
+  gridEl.innerHTML = "";
+  for (const s of filtered) {
+    const card = document.createElement("div");
+    card.className = "skill-card";
+    card.title = `/t3-pstack-ja:${s.name} をコピー`;
+    card.innerHTML = `
+      <div class="skill-top">
+        <span class="skill-name">${s.name}</span>
+        ${s.auto ? '<span class="tag-auto">自動露出</span>' : `<span class="tag-cat">${s.cat}</span>`}
+      </div>
+      <p class="skill-desc">${s.desc}</p>
+    `;
+    card.addEventListener("click", () => copyText(`/t3-pstack-ja:${s.name}`));
+    gridEl.appendChild(card);
+  }
+}
+
+searchEl.addEventListener("input", (e) => {
+  query = e.target.value;
+  renderSkills();
+});
+
+document.querySelectorAll("[data-copy]").forEach(btn => {
+  btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy")));
+});
+
+renderPills();
+renderSkills();
+</script>
+</body>
+</html>
