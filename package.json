@@ -15,6 +15,7 @@
   },
   "scripts": {
     "validate": "node scripts/validate.mjs",
+    "docs:build": "node scripts/build-docs.mjs",
     "test": "node --test tests/*.test.mjs skills/statechart/scripts/test/messages.test.ts skills/statechart/scripts/test/pipeline.test.ts skills/statechart/scripts/test/lean-view.test.ts skills/statechart/scripts/test/lean-deps.test.ts skills/statechart/scripts/test/lean-steps.test.ts"
   }
 }

@@ -1,0 +1,1893 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>t3-pstack-ja — 公式ドキュメント</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ui-fg: var(--foreground, #0f172a);
+    --ui-muted: var(--muted-foreground, #64748b);
+    --ui-card: var(--card, rgba(148, 163, 184, 0.08));
+    --ui-surface: var(--secondary, rgba(148, 163, 184, 0.14));
+    --ui-border: var(--border, rgba(148, 163, 184, 0.28));
+    --ui-accent: var(--primary, #6366f1);
+    --ui-accent-fg: color-mix(in srgb, var(--primary, #6366f1) 62%, var(--foreground, #0f172a));
+    --ui-accent-soft: color-mix(in srgb, var(--primary, #6366f1) 15%, transparent);
+    --ui-success: var(--success, #16a34a);
+    --ui-success-fg: color-mix(in srgb, var(--success, #16a34a) 72%, var(--foreground, #0f172a));
+    --ui-success-soft: color-mix(in srgb, var(--success, #16a34a) 15%, transparent);
+    --ui-info: var(--info, #0284c7);
+    --ui-info-fg: color-mix(in srgb, var(--info, #0284c7) 68%, var(--foreground, #0f172a));
+    --ui-info-soft: color-mix(in srgb, var(--info, #0284c7) 15%, transparent);
+    --ui-code-bg: var(--code-background, rgba(15, 23, 42, 0.08));
+    --ui-drawer-bg: var(--background, #ffffff);
+    --ui-radius: var(--radius, 10px);
+    --ui-sans: var(--font-sans, "Hiragino Sans", "Noto Sans JP", system-ui, -apple-system, sans-serif);
+    --ui-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ui-fg: var(--foreground, #f1f5f9);
+      --ui-muted: var(--muted-foreground, #94a3b8);
+      --ui-card: var(--card, rgba(148, 163, 184, 0.08));
+      --ui-surface: var(--secondary, rgba(148, 163, 184, 0.14));
+      --ui-border: var(--border, rgba(148, 163, 184, 0.22));
+      --ui-accent-fg: color-mix(in srgb, var(--primary, #818cf8) 65%, var(--foreground, #f8fafc));
+      --ui-success-fg: color-mix(in srgb, var(--success, #22c55e) 76%, var(--foreground, #f8fafc));
+      --ui-info-fg: color-mix(in srgb, var(--info, #38bdf8) 70%, var(--foreground, #f8fafc));
+      --ui-code-bg: var(--code-background, rgba(15, 23, 42, 0.45));
+      --ui-drawer-bg: var(--background, #0b1120);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--ui-sans);
+    color: var(--ui-fg);
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  code { font-family: var(--ui-mono); }
+
+  /* App frame */
+  .app {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-bottom: 24px;
+  }
+
+  /* Topbar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0 11px;
+    border-bottom: 1px solid var(--ui-border);
+    margin-bottom: 16px;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .menu-btn {
+    display: none;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-fg);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-family: var(--ui-sans);
+    cursor: pointer;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14.5px;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    color: var(--ui-fg);
+    padding: 0;
+    font-family: var(--ui-sans);
+  }
+  .brand-mark {
+    width: 23px;
+    height: 23px;
+    border-radius: 6px;
+    background: var(--ui-accent);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--ui-mono);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .ver {
+    font-family: var(--ui-mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-fg);
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 11.5px;
+    color: var(--ui-muted);
+  }
+  .top-links button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    padding: 2px 0;
+  }
+  .top-links button:hover, .top-links button.active {
+    color: var(--ui-accent-fg);
+    font-weight: 600;
+  }
+
+  /* 2-column layout */
+  .shell {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .shell {
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: 28px;
+    }
+  }
+  @media (max-width: 659px) {
+    .menu-btn { display: inline-flex; align-items: center; gap: 4px; }
+    .top-links { display: none; }
+    .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .sidebar {
+      display: none;
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 270px;
+      z-index: 40;
+      background: var(--ui-drawer-bg);
+      border-right: 1px solid var(--ui-border);
+      padding: 14px 12px 24px;
+      overflow-y: auto;
+    }
+    .sidebar.open { display: block; }
+    .backdrop.open {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 30;
+    }
+  }
+  .backdrop { display: none; }
+
+  /* Sidebar */
+  .sidebar {
+    position: sticky;
+    top: 10px;
+    max-height: 820px;
+    overflow-y: auto;
+    padding-right: 8px;
+    border-right: 1px solid var(--ui-border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-border) transparent;
+  }
+  @media (max-width: 659px) {
+    .sidebar { position: fixed; top: 0; max-height: none; }
+  }
+  .sb-search {
+    width: 100%;
+    padding: 6px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    color: var(--ui-fg);
+    font-size: 11px;
+    font-family: var(--ui-sans);
+    outline: none;
+    margin-bottom: 10px;
+  }
+  .sb-search:focus { border-color: var(--ui-accent); }
+  .sb-group {
+    margin-bottom: 9px;
+  }
+  .sb-group summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--ui-muted);
+    padding: 3.5px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  .sb-group summary::-webkit-details-marker { display: none; }
+  .sb-group summary::after {
+    content: "▾";
+    font-size: 10px;
+    opacity: 0.7;
+  }
+  .sb-group:not([open]) summary::after { content: "▸"; }
+  .sb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 2px;
+  }
+  .sb-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: var(--ui-muted);
+    font-size: 11.5px;
+    font-family: var(--ui-sans);
+    padding: 4px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+  .sb-item.mono {
+    font-family: var(--ui-mono);
+    font-size: 10.8px;
+  }
+  .sb-item:hover {
+    background: var(--ui-surface);
+    color: var(--ui-fg);
+  }
+  .sb-item.active {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-fg);
+    font-weight: 700;
+  }
+  .sb-item-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ui-success);
+    flex-shrink: 0;
+  }
+  .sb-legend {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ui-border);
+    font-size: 10px;
+    color: var(--ui-muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Main column */
+  .main { min-width: 0; }
+
+  /* Hero & Home sections */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--ui-mono);
+    font-size: 10.5px;
+    color: var(--ui-accent-fg);
+    background: var(--ui-accent-soft);
+    padding: 2.5px 9px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: clamp(20px, 3.2vw, 29px);
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+    font-weight: 800;
+  }
+  .hero-lead {
+    font-size: 12.8px;
+    color: var(--ui-muted);
+    margin: 0 0 14px;
+  }
+  .cmd-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--ui-code-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 8px 11px;
+    margin-bottom: 14px;
+    font-family: var(--ui-mono);
+    font-size: 11.5px;
+    overflow-x: auto;
+  }
+  .cmd-bar code { white-space: nowrap; }
+  .copy-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-fg);
+    border-radius: 6px;
+    padding: 3.5px 9px;
+    font-size: 10.5px;
+    font-family: var(--ui-sans);
+    cursor: pointer;
+  }
+  .copy-btn:hover { border-color: var(--ui-accent); color: var(--ui-accent-fg); }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 8px;
+  }
+  .stat {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 10px 11px;
+  }
+  .stat-num {
+    font-family: var(--ui-mono);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 2px;
+  }
+  .stat-num.accent { color: var(--ui-accent-fg); }
+  .stat-num.success { color: var(--ui-success-fg); }
+  .stat-label { font-size: 10.5px; color: var(--ui-muted); }
+
+  section.block { margin-top: 26px; }
+  .sec-head { margin-bottom: 10px; }
+  .sec-kicker {
+    font-family: var(--ui-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--ui-accent-fg);
+    font-weight: 600;
+    margin: 0 0 2px;
+  }
+  .sec-head h2 {
+    font-size: 16px;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  .sec-desc {
+    font-size: 12px;
+    color: var(--ui-muted);
+    margin: 0;
+  }
+
+  /* Quick router */
+  .router-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+  }
+  .router-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .router-q { font-size: 12px; font-weight: 700; margin: 0; }
+  .router-note { font-size: 11px; color: var(--ui-muted); margin: 0; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
+  .cmd-chip {
+    border: 1px solid var(--ui-border);
+    background: var(--ui-code-bg);
+    color: var(--ui-accent-fg);
+    font-family: var(--ui-mono);
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .cmd-chip:hover { border-color: var(--ui-accent); background: var(--ui-accent-soft); }
+
+  /* Two-layer architecture */
+  .layers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 9px;
+  }
+  .layer-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 13px;
+  }
+  .layer-tag {
+    display: inline-block;
+    font-family: var(--ui-mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .layer-tag.axiom { background: var(--ui-info-soft); color: var(--ui-info-fg); }
+  .layer-tag.derive { background: var(--ui-accent-soft); color: var(--ui-accent-fg); }
+  .layer-card h3 { font-size: 13.5px; margin: 0 0 5px; }
+  .layer-card p { font-size: 11.5px; color: var(--ui-muted); margin: 0 0 8px; }
+  .layer-list { margin: 0; padding-left: 16px; font-size: 11px; }
+  .layer-list li { margin-bottom: 3.5px; }
+  .layer-list code {
+    font-size: 10px;
+    background: var(--ui-code-bg);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+
+  /* Principles */
+  .principles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .p-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 12px;
+  }
+  @media (min-width: 660px) and (max-width: 1050px) {
+    .p-card.span-wide { grid-column: 1 / -1; }
+  }
+  .p-num {
+    font-family: var(--ui-mono);
+    font-size: 10px;
+    color: var(--ui-accent-fg);
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .p-card h3 { font-size: 13px; margin: 0 0 4px; }
+  .p-card p { font-size: 11.5px; color: var(--ui-muted); margin: 0; }
+
+  /* Home Skill Catalog */
+  .catalog-controls { display: flex; flex-direction: column; gap: 8px; margin-bottom: 9px; }
+  .search-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    color: var(--ui-fg);
+    font-size: 12px;
+    font-family: var(--ui-sans);
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--ui-accent); }
+  .pills { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pill {
+    border: 1px solid var(--ui-border);
+    background: transparent;
+    color: var(--ui-muted);
+    border-radius: 999px;
+    padding: 2.5px 8px;
+    font-size: 10.5px;
+    font-family: var(--ui-sans);
+    cursor: pointer;
+  }
+  .pill.active {
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .catalog-meta { font-size: 11px; color: var(--ui-muted); margin: 0 0 7px; }
+  .skill-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 8px;
+  }
+  .skill-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 10px 11px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .skill-card:hover { border-color: var(--ui-accent); }
+  .skill-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
+  .skill-name {
+    font-family: var(--ui-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ui-fg);
+    word-break: break-word;
+  }
+  .tag-auto {
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--ui-success-soft);
+    color: var(--ui-success-fg);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tag-cat { font-size: 9.5px; color: var(--ui-muted); white-space: nowrap; flex-shrink: 0; }
+  .skill-desc { font-size: 11px; color: var(--ui-muted); margin: 0; line-height: 1.45; }
+  .skill-foot {
+    margin-top: auto;
+    padding-top: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--ui-accent-fg);
+  }
+  .mini-copy {
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-muted);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 9.5px;
+    font-family: var(--ui-sans);
+    cursor: pointer;
+  }
+  .mini-copy:hover { color: var(--ui-fg); border-color: var(--ui-accent); }
+
+  /* Playbook cards on Home */
+  .pb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+  }
+  .pb-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .pb-card:hover { border-color: var(--ui-accent); }
+  .pb-file { font-family: var(--ui-mono); font-size: 10.5px; color: var(--ui-accent-fg); font-weight: 600; margin-bottom: 3px; }
+  .pb-card h3 { font-size: 12.5px; margin: 0 0 4px; }
+  .pb-card p { font-size: 11px; color: var(--ui-muted); margin: 0; }
+
+  /* Detail page */
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--ui-muted);
+    margin-bottom: 10px;
+  }
+  .breadcrumb button {
+    border: 0;
+    background: transparent;
+    color: var(--ui-accent-fg);
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+  .breadcrumb button:hover { text-decoration: underline; }
+  .doc-header {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ui-border);
+    margin-bottom: 16px;
+  }
+  .doc-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .doc-title {
+    font-size: clamp(20px, 3vw, 26px);
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.02em;
+    font-family: var(--ui-mono);
+  }
+  .doc-title.sans { font-family: var(--ui-sans); }
+  .doc-subtitle {
+    font-size: 13px;
+    color: var(--ui-muted);
+    margin: 0 0 10px;
+  }
+  .meta-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .badge {
+    font-size: 10.5px;
+    font-family: var(--ui-mono);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ui-surface);
+    color: var(--ui-muted);
+    border: 1px solid var(--ui-border);
+  }
+  .badge.auto { background: var(--ui-success-soft); color: var(--ui-success-fg); border-color: transparent; font-weight: 600; }
+  .badge.manual { background: var(--ui-accent-soft); color: var(--ui-accent-fg); border-color: transparent; font-weight: 600; }
+
+  /* Human Guide card */
+  .guide-box {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 14px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .guide-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ui-accent-fg);
+    letter-spacing: 0.03em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .guide-pill {
+    font-family: var(--ui-mono);
+    font-size: 9.5px;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-fg);
+    letter-spacing: 0.05em;
+  }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  .guide-item h4 {
+    font-size: 11px;
+    color: var(--ui-muted);
+    margin: 0 0 3px;
+    font-weight: 700;
+  }
+  .guide-item p {
+    font-size: 12px;
+    margin: 0;
+    line-height: 1.55;
+  }
+  .prompt-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--ui-code-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-family: var(--ui-mono);
+    font-size: 11px;
+  }
+  .prompt-box span { word-break: break-word; }
+
+  /* File tabs */
+  .tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--ui-border);
+    margin-bottom: 14px;
+    padding-bottom: 6px;
+  }
+  .tabs-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .tab-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ui-muted);
+    font-size: 11.5px;
+    font-family: var(--ui-sans);
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .tab-btn:hover { background: var(--ui-surface); color: var(--ui-fg); }
+  .tab-btn.active {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-fg);
+    border-color: var(--ui-accent);
+    font-weight: 700;
+  }
+  .raw-toggle {
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-muted);
+    font-size: 10.5px;
+    font-family: var(--ui-mono);
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .raw-toggle.active {
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+    color: #fff;
+  }
+
+  /* Markdown body styling */
+  .md-body {
+    font-size: 12.8px;
+    line-height: 1.72;
+    word-break: break-word;
+  }
+  .md-body h1 { font-size: 18px; margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--ui-border); }
+  .md-body h2 { font-size: 15px; margin: 20px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--ui-border); }
+  .md-body h3 { font-size: 13px; margin: 16px 0 6px; color: var(--ui-accent-fg); }
+  .md-body h4 { font-size: 12.2px; margin: 13px 0 5px; }
+  .md-body p { margin: 0 0 10px; }
+  .md-body ul, .md-body ol { margin: 0 0 11px; padding-left: 20px; }
+  .md-body li { margin-bottom: 4px; }
+  .md-body blockquote {
+    margin: 10px 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--ui-accent);
+    background: var(--ui-accent-soft);
+    border-radius: 0 6px 6px 0;
+    font-size: 12px;
+  }
+  .md-body blockquote p:last-child { margin-bottom: 0; }
+  .md-body code {
+    font-size: 11.2px;
+    background: var(--ui-code-bg);
+    padding: 1.5px 5px;
+    border-radius: 4px;
+  }
+  .md-body .pre-wrap {
+    position: relative;
+    margin: 10px 0 12px;
+  }
+  .md-body pre {
+    background: var(--ui-code-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    overflow-x: auto;
+    margin: 0;
+    font-family: var(--ui-mono);
+    font-size: 11.2px;
+    line-height: 1.55;
+  }
+  .md-body pre code {
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+  }
+  .pre-actions {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .pre-lang {
+    font-family: var(--ui-mono);
+    font-size: 9.5px;
+    color: var(--ui-muted);
+    background: var(--ui-surface);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .md-body .table-wrap {
+    overflow-x: auto;
+    margin: 10px 0 14px;
+  }
+  .md-body table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .md-body th, .md-body td {
+    border: 1px solid var(--ui-border);
+    padding: 6px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .md-body th {
+    background: var(--ui-surface);
+    font-weight: 700;
+  }
+  .md-body hr {
+    border: 0;
+    border-top: 1px solid var(--ui-border);
+    margin: 18px 0;
+  }
+  .md-body a.internal-link {
+    color: var(--ui-accent-fg);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  .md-body a.ext-link {
+    color: var(--ui-info-fg);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .raw-pre {
+    background: var(--ui-code-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 13px;
+    font-family: var(--ui-mono);
+    font-size: 11px;
+    line-height: 1.58;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+  }
+
+  /* Pager */
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ui-border);
+  }
+  .pager-btn {
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    color: var(--ui-fg);
+    border-radius: var(--ui-radius);
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--ui-sans);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pager-btn.next { text-align: right; }
+  .pager-btn:hover { border-color: var(--ui-accent); }
+  .pager-dir { font-size: 10px; color: var(--ui-muted); }
+  .pager-title { font-size: 12px; font-weight: 700; color: var(--ui-accent-fg); font-family: var(--ui-mono); }
+
+  /* Quickstart code block & callout */
+  .code-block {
+    background: var(--ui-code-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 12px;
+    font-family: var(--ui-mono);
+    font-size: 11px;
+    line-height: 1.62;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 0 0 10px;
+  }
+  .callout {
+    background: var(--ui-accent-soft);
+    border-left: 3px solid var(--ui-accent);
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-size: 11.5px;
+    margin-top: 10px;
+  }
+  .toast {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    background: var(--ui-accent);
+    color: #fff;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-family: var(--ui-mono);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; }
+  footer.site-foot {
+    margin-top: 26px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ui-border);
+    font-size: 11px;
+    color: var(--ui-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="menu-btn" id="menu-btn">☰ 目次</button>
+      <button type="button" class="brand" id="brand-home">
+        <span class="brand-mark">p</span>
+        <span>t3-pstack-ja</span>
+        <span class="ver" id="ver-badge">v1.0.0</span>
+      </button>
+    </div>
+    <div class="topbar-right">
+      <nav class="top-links" id="top-links">
+        <button type="button" data-route="home">トップ</button>
+        <button type="button" data-route="philosophy">設計思想</button>
+        <button type="button" data-route="skill/poteto-mode">poteto-mode</button>
+        <button type="button" data-route="skill/deep-review">deep-review</button>
+        <button type="button" data-route="runtime">エージェント・フック</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="backdrop" id="backdrop"></div>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <input type="search" class="sb-search" id="sb-search" placeholder="スキル・ページ検索 ( / )" />
+      <div id="sb-tree"></div>
+      <div class="sb-legend"><span class="sb-dot"></span><span>常時自動露出スキル（2個）</span></div>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script id="site-data" type="application/json"><!--__SITE_DATA__--></script>
+<script>
+const DATA = JSON.parse(document.getElementById("site-data").textContent);
+document.getElementById("ver-badge").textContent = "v" + DATA.version;
+
+const skillByName = Object.fromEntries(DATA.skills.map(s => [s.name, s]));
+const playbookBySlug = Object.fromEntries(DATA.playbooks.map(p => [p.slug, p]));
+
+const sidebarEl = document.getElementById("sidebar");
+const backdropEl = document.getElementById("backdrop");
+const sbSearchEl = document.getElementById("sb-search");
+const sbTreeEl = document.getElementById("sb-tree");
+const mainEl = document.getElementById("main");
+const toastEl = document.getElementById("toast");
+
+let state = {
+  route: "home",
+  sbQuery: "",
+  homeCat: "すべて",
+  homeQuery: "",
+  activeTab: 0,
+  showRaw: false,
+};
+
+let toastTimer;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+}
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  }
+  showToast("コピー: " + text);
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function stripFrontmatter(raw) {
+  return String(raw).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+}
+
+// Resolve internal markdown links like ../architect/SKILL.md or playbooks/code-and-design.md
+function resolveDocLink(href, baseFilePath) {
+  if (!href || /^https?:\/\//i.test(href) || href.startsWith("#")) return null;
+  const clean = href.split("#")[0];
+  const baseDir = baseFilePath ? baseFilePath.split("/").slice(0, -1) : [];
+  const parts = [...baseDir];
+  for (const seg of clean.split("/")) {
+    if (!seg || seg === ".") continue;
+    if (seg === "..") parts.pop();
+    else parts.push(seg);
+  }
+  const full = parts.join("/");
+  if (full === "docs/philosophy.md") return { route: "philosophy" };
+  if (full.startsWith("agents/") || full.startsWith("hooks/")) return { route: "runtime" };
+  const pbMatch = full.match(/^skills\/poteto-mode\/playbooks\/([^/]+)\.md$/);
+  if (pbMatch && playbookBySlug[pbMatch[1]]) return { route: "playbook/" + pbMatch[1] };
+  const skMatch = full.match(/^skills\/([^/]+)\/SKILL\.md$/);
+  if (skMatch && skillByName[skMatch[1]]) return { route: "skill/" + skMatch[1] };
+  const skDirMatch = full.match(/^skills\/([^/]+)\/?$/);
+  if (skDirMatch && skillByName[skDirMatch[1]]) return { route: "skill/" + skDirMatch[1] };
+  for (const sk of DATA.skills) {
+    const idx = sk.refs.findIndex(r => r.path === full);
+    if (idx !== -1) return { route: "skill/" + sk.name, tab: idx + 1 };
+  }
+  return null;
+}
+
+// Lightweight, zero-dependency Markdown renderer
+function renderInline(text, baseFilePath) {
+  const codeSpans = [];
+  let s = text.replace(/`([^`]+)`/g, (_, code) => {
+    const id = codeSpans.length;
+    codeSpans.push("<code>" + escapeHtml(code) + "</code>");
+    return "\x00C" + id + "\x00";
+  });
+  s = escapeHtml(s);
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
+    const resolved = resolveDocLink(href, baseFilePath);
+    if (resolved) {
+      const tabAttr = resolved.tab != null ? ` data-tab="${resolved.tab}"` : "";
+      return `<a class="internal-link" href="#${resolved.route}" data-route="${resolved.route}"${tabAttr}>${label}</a>`;
+    }
+    if (/^https?:\/\//i.test(href)) {
+      return `<a class="ext-link" href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    }
+    return `<code>${label}</code>`;
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  s = s.replace(/\x00C(\d+)\x00/g, (_, id) => codeSpans[Number(id)]);
+  return s;
+}
+
+let codeBlockStore = [];
+
+function renderMarkdown(md, baseFilePath) {
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  let i = 0;
+
+  function isTableSep(line) {
+    return /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(line);
+  }
+  function splitRow(line) {
+    return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+  }
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Fenced code block
+    const fence = line.match(/^\s*([`~]{3,})(.*)$/);
+    if (fence) {
+      const marker = fence[1][0];
+      const len = fence[1].length;
+      const lang = fence[2].trim();
+      const buf = [];
+      i++;
+      const closeRe = new RegExp("^\\s*" + marker + "{" + len + ",}\\s*$");
+      while (i < lines.length) {
+        if (closeRe.test(lines[i])) { i++; break; }
+        buf.push(lines[i]);
+        i++;
+      }
+      const codeText = buf.join("\n");
+      const cbId = codeBlockStore.length;
+      codeBlockStore.push(codeText);
+      const langBadge = lang ? `<span class="pre-lang">${escapeHtml(lang)}</span>` : "";
+      out.push(`<div class="pre-wrap"><div class="pre-actions">${langBadge}<button type="button" class="mini-copy" data-copy-cb="${cbId}">コピー</button></div><pre><code>${escapeHtml(codeText)}</code></pre></div>`);
+      continue;
+    }
+
+    if (!line.trim()) { i++; continue; }
+
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+      out.push("<hr />");
+      i++;
+      continue;
+    }
+
+    const h = line.match(/^(#{1,4})\s+(.*)$/);
+    if (h) {
+      const lvl = h[1].length;
+      out.push(`<h${lvl}>${renderInline(h[2].trim(), baseFilePath)}</h${lvl}>`);
+      i++;
+      continue;
+    }
+
+    if (/^\s*>/.test(line)) {
+      const q = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) {
+        q.push(lines[i].replace(/^\s*>\s?/, ""));
+        i++;
+      }
+      out.push("<blockquote>" + renderMarkdown(q.join("\n"), baseFilePath) + "</blockquote>");
+      continue;
+    }
+
+    if (line.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+      const headers = splitRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
+        rows.push(splitRow(lines[i]));
+        i++;
+      }
+      const thead = "<thead><tr>" + headers.map(c => "<th>" + renderInline(c, baseFilePath) + "</th>").join("") + "</tr></thead>";
+      const tbody = "<tbody>" + rows.map(r => "<tr>" + r.map(c => "<td>" + renderInline(c, baseFilePath) + "</td>").join("") + "</tr>").join("") + "</tbody>";
+      out.push('<div class="table-wrap"><table>' + thead + tbody + "</table></div>");
+      continue;
+    }
+
+    const ulMatch = line.match(/^(\s*)[-*+]\s+(.*)$/);
+    const olMatch = line.match(/^(\s*)\d+\.\s+(.*)$/);
+    if (ulMatch || olMatch) {
+      const tag = ulMatch ? "ul" : "ol";
+      const itemRe = ulMatch ? /^\s*[-*+]\s+(.*)$/ : /^\s*\d+\.\s+(.*)$/;
+      const items = [];
+      while (i < lines.length) {
+        const m = lines[i].match(itemRe);
+        if (m) {
+          items.push(m[1]);
+          i++;
+        } else if (/^\s{2,}\S/.test(lines[i]) && items.length > 0) {
+          items[items.length - 1] += " " + lines[i].trim();
+          i++;
+        } else {
+          break;
+        }
+      }
+      out.push(`<${tag}>` + items.map(it => "<li>" + renderInline(it, baseFilePath) + "</li>").join("") + `</${tag}>`);
+      continue;
+    }
+
+    const para = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^\s*([`~]{3,})/.test(lines[i]) &&
+      !/^#{1,4}\s+/.test(lines[i]) &&
+      !/^\s*>/.test(lines[i]) &&
+      !/^\s*[-*+]\s+/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !(lines[i].includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1]))
+    ) {
+      para.push(lines[i]);
+      i++;
+    }
+    out.push("<p>" + renderInline(para.join(" "), baseFilePath) + "</p>");
+  }
+
+  return out.join("\n");
+}
+
+function closeDrawer() {
+  sidebarEl.classList.remove("open");
+  backdropEl.classList.remove("open");
+}
+
+function navigate(route, opts = {}) {
+  state.route = route || "home";
+  state.activeTab = opts.tab || 0;
+  state.showRaw = false;
+  if (location.hash !== "#" + state.route) {
+    try { history.replaceState(null, "", "#" + state.route); } catch (_) {}
+  }
+  closeDrawer();
+  renderSidebar();
+  renderTopLinks();
+  renderMain();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function renderTopLinks() {
+  document.querySelectorAll("#top-links button[data-route]").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-route") === state.route);
+  });
+}
+
+function renderSidebar() {
+  const q = state.sbQuery.trim().toLowerCase();
+  const matches = (text) => !q || text.toLowerCase().includes(q);
+  let html = "";
+
+  const guideItems = [
+    { route: "home", label: "トップページ（概要）" },
+    { route: "philosophy", label: "設計思想 (philosophy)" },
+    { route: "runtime", label: "エージェント・フック" },
+  ].filter(it => matches(it.label + " " + it.route));
+
+  if (guideItems.length) {
+    html += `<details class="sb-group" open><summary>はじめに</summary><div class="sb-list">`;
+    for (const it of guideItems) {
+      const act = state.route === it.route ? " active" : "";
+      html += `<button type="button" class="sb-item${act}" data-route="${it.route}"><span class="sb-item-label">${escapeHtml(it.label)}</span></button>`;
+    }
+    html += `</div></details>`;
+  }
+
+  const pbs = DATA.playbooks.filter(p => matches(p.slug + " " + p.title + " " + p.summary));
+  if (pbs.length) {
+    html += `<details class="sb-group" open><summary>プレイブック (${pbs.length})</summary><div class="sb-list">`;
+    for (const p of pbs) {
+      const r = "playbook/" + p.slug;
+      const act = state.route === r ? " active" : "";
+      html += `<button type="button" class="sb-item mono${act}" data-route="${r}" title="${escapeHtml(p.title)}"><span class="sb-item-label">${escapeHtml(p.slug)}</span></button>`;
+    }
+    html += `</div></details>`;
+  }
+
+  for (const cat of DATA.categories) {
+    const items = DATA.skills.filter(
+      s => s.cat === cat.label && matches(s.name + " " + s.subtitle + " " + s.cat + " " + s.when)
+    );
+    if (!items.length) continue;
+    html += `<details class="sb-group" open><summary>${escapeHtml(cat.label)} (${items.length})</summary><div class="sb-list">`;
+    for (const s of items) {
+      const r = "skill/" + s.name;
+      const act = state.route === r ? " active" : "";
+      const dot = s.auto ? '<span class="sb-dot" title="自動露出"></span>' : "";
+      html += `<button type="button" class="sb-item mono${act}" data-route="${r}" title="${escapeHtml(s.subtitle)}"><span class="sb-item-label">${escapeHtml(s.name)}</span>${dot}</button>`;
+    }
+    html += `</div></details>`;
+  }
+
+  if (!html) {
+    html = '<p style="font-size:11.5px;color:var(--ui-muted);padding:6px;">該当するページがありません。</p>';
+  }
+  sbTreeEl.innerHTML = html;
+}
+
+function renderHome() {
+  const cats = ["すべて", ...DATA.categories.map(c => c.label)];
+  const q = state.homeQuery.trim().toLowerCase();
+  const filtered = DATA.skills.filter(s => {
+    const catOk = state.homeCat === "すべて" || s.cat === state.homeCat;
+    const qOk = !q || (s.name + " " + s.subtitle + " " + s.cat + " " + s.when).toLowerCase().includes(q);
+    return catOk && qOk;
+  });
+
+  const pillsHtml = cats.map(c => {
+    const n = c === "すべて" ? DATA.skills.length : DATA.skills.filter(s => s.cat === c).length;
+    const act = c === state.homeCat ? " active" : "";
+    return `<button type="button" class="pill${act}" data-home-cat="${escapeHtml(c)}">${escapeHtml(c)} (${n})</button>`;
+  }).join("");
+
+  const cardsHtml = filtered.map(s => `
+    <div class="skill-card" data-route="skill/${escapeHtml(s.name)}">
+      <div class="skill-top">
+        <span class="skill-name">${escapeHtml(s.name)}</span>
+        ${s.auto ? '<span class="tag-auto">自動露出</span>' : `<span class="tag-cat">${escapeHtml(s.cat)}</span>`}
+      </div>
+      <p class="skill-desc">${escapeHtml(s.subtitle)}</p>
+      <div class="skill-foot">
+        <span>解説・本体を見る →</span>
+        <button type="button" class="mini-copy" data-copy="/t3-pstack-ja:${escapeHtml(s.name)}">コピー</button>
+      </div>
+    </div>
+  `).join("");
+
+  const pbHtml = DATA.playbooks.map(p => `
+    <div class="pb-card" data-route="playbook/${escapeHtml(p.slug)}">
+      <div class="pb-file">${escapeHtml(p.slug)}.md</div>
+      <h3>${escapeHtml(p.title)}</h3>
+      <p>${escapeHtml(p.summary)}</p>
+    </div>
+  `).join("");
+
+  mainEl.innerHTML = `
+    <section class="hero">
+      <div class="eyebrow">T3 Code / Claude / Codex / Antigravity / Kiro</div>
+      <h1>公式の暗記ではなく、<br />「導出原理」で動くスキル群。</h1>
+      <p class="hero-lead">
+        <code>t3-pstack</code> を日本語で構造から再設計したエンジニアリングスキルライブラリ。
+        推論では当てられない外部ツール契約だけを厳密に定義し、設計・検証・レビューは上位の思想から状況に応じて導きます。
+        左のサイドバーまたはカードから、全35スキルと5プレイブックの解説・本体全文を閲覧できます。
+      </p>
+      <div class="cmd-bar">
+        <code>node tools/install.mjs install --dry-run</code>
+        <button class="copy-btn" type="button" data-copy="node tools/install.mjs install --dry-run">コピー</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-num accent">35</div><div class="stat-label">統合スキル（旧68→35）</div></div>
+        <div class="stat"><div class="stat-num success">-75%</div><div class="stat-label">常時露出（旧8→2個）</div></div>
+        <div class="stat"><div class="stat-num success">-32〜70%</div><div class="stat-label">実運用トークン削減</div></div>
+        <div class="stat"><div class="stat-num">54 / 54</div><div class="stat-label">構造検証・自動テスト</div></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="sec-head">
+        <p class="sec-kicker">Quick Router</p>
+        <h2>やりたいことから逆引き（クリックで詳細ページへ）</h2>
+        <p class="sec-desc">普段は自動露出の <code>poteto-mode</code> に任せ、ピンポイントで効かせたいスキルだけ呼び出します。</p>
+      </div>
+      <div class="router-grid">
+        <div class="router-card">
+          <p class="router-q">大きな設計・方針で迷う</p>
+          <p class="router-note">複数案の構造比較や、複数モデルでの実装競争と良いとこ取り。</p>
+          <div class="chip-row">
+            <button type="button" class="cmd-chip" data-route="skill/architect">architect</button>
+            <button type="button" class="cmd-chip" data-route="skill/arena">arena</button>
+            <button type="button" class="cmd-chip" data-route="skill/sharpen">sharpen</button>
+          </div>
+        </div>
+        <div class="router-card">
+          <p class="router-q">マージ前に厳しく監査したい</p>
+          <p class="router-note">正確性と構造の2軸独立監査、差分外の破壊経路、実証バグ探し。</p>
+          <div class="chip-row">
+            <button type="button" class="cmd-chip" data-route="skill/deep-review">deep-review</button>
+            <button type="button" class="cmd-chip" data-route="skill/blast-radius">blast-radius</button>
+            <button type="button" class="cmd-chip" data-route="skill/interrogate">interrogate</button>
+          </div>
+        </div>
+        <div class="router-card">
+          <p class="router-q">PR・CI・レビューを片付けたい</p>
+          <p class="router-note">CI 修正、競合解消、履歴整理、マージ可能状態までの自動監視。</p>
+          <div class="chip-row">
+            <button type="button" class="cmd-chip" data-route="skill/babysit">babysit</button>
+            <button type="button" class="cmd-chip" data-route="skill/fix-ci">fix-ci</button>
+            <button type="button" class="cmd-chip" data-route="skill/deslop">deslop</button>
+          </div>
+        </div>
+        <div class="router-card">
+          <p class="router-q">コードや経緯を素早く掴みたい</p>
+          <p class="router-note">構造の地図・設計意図の一次記録・進捗の即決要約・文脈復元。</p>
+          <div class="chip-row">
+            <button type="button" class="cmd-chip" data-route="skill/how">how</button>
+            <button type="button" class="cmd-chip" data-route="skill/why">why</button>
+            <button type="button" class="cmd-chip" data-route="skill/teach">teach</button>
+            <button type="button" class="cmd-chip" data-route="skill/ketchup">ketchup</button>
+          </div>
+        </div>
+        <div class="router-card">
+          <p class="router-q">品質・性能・並行処理を証明したい</p>
+          <p class="router-note">実物テスト、ベンチマーク検算、TLA+ / Lean 形式検証、厳密な型。</p>
+          <div class="chip-row">
+            <button type="button" class="cmd-chip" data-route="skill/tdd">tdd</button>
+            <button type="button" class="cmd-chip" data-route="skill/verification-skill">verification-skill</button>
+            <button type="button" class="cmd-chip" data-route="skill/statechart">statechart</button>
+          </div>
+        </div>
+        <div class="router-card">
+          <p class="router-q">失敗の再発防止・プロンプト磨き</p>
+          <p class="router-note">散文を減らして構造で防ぐ、セッションからの教訓回収、日本語推敲。</p>
+          <div class="chip-row">
+            <button type="button" class="cmd-chip" data-route="skill/correct">correct</button>
+            <button type="button" class="cmd-chip" data-route="skill/reflect">reflect</button>
+            <button type="button" class="cmd-chip" data-route="skill/unslop">unslop</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="sec-head">
+        <p class="sec-kicker">Architecture</p>
+        <h2>確定的契約（公理）と導出原理（定理）の分離</h2>
+        <p class="sec-desc">すべてを細かい手順書にすると AI は頑固になり、すべてを精神論にすると外部ツールで詰まる。境界を明確に分けました。</p>
+      </div>
+      <div class="layers">
+        <div class="layer-card">
+          <span class="layer-tag axiom">Layer 1 / 確定的契約</span>
+          <h3>カチッとした仕様にする領域</h3>
+          <p>外部コード・CLI・ハーネスが機械的に解釈する契約や、破ると競合・データ損失を起こす境界は曖昧さなく記述し、スクリプトで検証します。</p>
+          <ul class="layer-list">
+            <li><code>t3-dispatch.md</code>: T3 <code>delegate_task</code>・worktree 分離・モデル解決の単一情報源</li>
+            <li><code>models.md</code> / <code>t3-sheet.mjs</code>: 9ロール文法・2ファミリ多様性の機械検証</li>
+            <li><code>watch-pr</code>・<code>worktree-audit.sh</code>・<code>statechart</code>・<code>log.sh</code> の CLI / 終了コード</li>
+            <li>不可逆操作（共有 force-push・デプロイ・データ削除・外部送信）の停止線</li>
+          </ul>
+        </div>
+        <div class="layer-card">
+          <span class="layer-tag derive">Layer 2 / 導出原理</span>
+          <h3>上位の思想・考え方を書く領域</h3>
+          <p>タスク規模や不確実性で最適解が変わる判断には、固定ステップや禁止語表の代わりに「何の不変条件を守るか」を書きます。</p>
+          <ul class="layer-list">
+            <li>24個の細切れ <code>principle-*</code> と強制ファイル開封儀式を廃止し5原理へ統合</li>
+            <li>1ファイル修正への強制委譲や形式的チェックポイントを撤廃</li>
+            <li><code>deep-review</code> を2軸へ物理分離し、並列レビュアーが互いの軸を読まない構造に</li>
+            <li><code>unslop</code>・<code>technical-writing</code>・<code>ketchup</code> を日本語の情報密度・読字速度から再導出</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="sec-head">
+        <p class="sec-kicker">Core Principles</p>
+        <h2>poteto-mode の5大導出原理</h2>
+        <p class="sec-desc">暗記するチェックリストではなく、判断に迷ったとき立ち返る検算軸です。</p>
+      </div>
+      <div class="principles">
+        <div class="p-card"><div class="p-num">01 / SUBTRACTION</div><h3>引き算と最小構造</h3><p>足す前に死んだコードや薄いラッパーを消す。新要件は継ぎ足さず「最初から前提だったらどんな構造か」から組み直す。</p></div>
+        <div class="p-card"><div class="p-num">02 / DATA &amp; BOUNDARY</div><h3>データ構造と境界規律</h3><p>ロジックより先に型と状態の単一所有者を決める。外部入力は境界で1回パースし、並行書き込みは worktree 分離で消す。</p></div>
+        <div class="p-card"><div class="p-num">03 / FALSIFIABILITY</div><h3>反証可能性と実物検証</h3><p>ビルド通過やモックは証明ではない。UI・CLI・実出力の現実面で検証し、同じ前提で2回外れたら前提自体を疑う。</p></div>
+        <div class="p-card"><div class="p-num">04 / AUTONOMY</div><h3>自律とコンテキスト経済</h3><p>可逆なら聞かず進めて結果で示し、不可逆だけ止まる。大量探索や独立実装はサブエージェントへ逃がす。</p></div>
+        <div class="p-card span-wide"><div class="p-num">05 / STRUCTURE</div><h3>教訓の構造化</h3><p>同じ注意を2回書きたくなったら、構造 → 型 → Lint → テスト → スクリプトの順で間違えられない形にし散文を消す。</p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="sec-head">
+        <p class="sec-kicker">Skill Catalog</p>
+        <h2>全35スキル図鑑</h2>
+        <p class="sec-desc">カードをクリックすると解説ページと <code>SKILL.md</code> 全文を開きます。</p>
+      </div>
+      <div class="catalog-controls">
+        <input id="home-search" class="search-input" type="search" value="${escapeHtml(state.homeQuery)}" placeholder="キーワードで絞り込み（例: レビュー, PR, TLA+, 型, 動画, ログ）..." />
+        <div class="pills">${pillsHtml}</div>
+      </div>
+      <p class="catalog-meta">${filtered.length} / ${DATA.skills.length} スキルを表示中</p>
+      <div class="skill-grid">${cardsHtml}</div>
+    </section>
+
+    <section class="block">
+      <div class="sec-head">
+        <p class="sec-kicker">Playbooks</p>
+        <h2>5つの領域別プレイブック</h2>
+        <p class="sec-desc"><code>poteto-mode</code> がタスクの性質に応じて自動参照する思考ガイド（クリックで全文表示）。</p>
+      </div>
+      <div class="pb-grid">${pbHtml}</div>
+    </section>
+
+    <section class="block">
+      <div class="sec-head">
+        <p class="sec-kicker">Getting Started</p>
+        <h2>安全な導入と切り替え手順</h2>
+      </div>
+      <div class="code-block"># 1. リポジトリ検証と全54テスト
+cd /home/masaya/workspaces/repos/t3-pstack-ja
+npm run validate &amp;&amp; npm test
+
+# 2. 配置先の事前確認（ファイル変更なし）
+node tools/install.mjs install --dry-run
+
+# 3. 導入と診断
+node tools/install.mjs install
+node tools/install.mjs doctor</div>
+      <div class="callout">
+        <strong>運用時の注意:</strong> 既存の英語版 <code>t3-pstack</code> とファイル上は共存できますが、同時有効化すると常駐プロンプトが二重化します。切り替え時は旧 <code>~/.config/t3-pstack/models.md</code> を <code>session hook: off</code> にするか旧プラグインを無効化してください。
+      </div>
+    </section>
+
+    <footer class="site-foot">
+      <span>t3-pstack-ja v${escapeHtml(DATA.version)} — MIT License</span>
+      <span>Based on pstack (Lauren Tan) &amp; t3-pstack (Christian Bager Bach Houmann)</span>
+    </footer>
+  `;
+
+  const searchInput = document.getElementById("home-search");
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      state.homeQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      renderHome();
+      const nextInput = document.getElementById("home-search");
+      if (nextInput) { nextInput.focus(); nextInput.setSelectionRange(pos, pos); }
+    });
+  }
+}
+
+function renderSkillPage(name) {
+  const s = skillByName[name];
+  if (!s) { navigate("home"); return; }
+
+  codeBlockStore = [];
+  const idx = DATA.skills.findIndex(x => x.name === name);
+  const prev = idx > 0 ? DATA.skills[idx - 1] : null;
+  const next = idx < DATA.skills.length - 1 ? DATA.skills[idx + 1] : null;
+
+  const tabs = [
+    { label: "SKILL.md（本体）", path: s.filePath, raw: s.raw, lines: s.lines, tokens: s.tokens },
+    ...s.refs,
+  ];
+  const activeTabIdx = Math.min(state.activeTab, tabs.length - 1);
+  const currentDoc = tabs[activeTabIdx];
+
+  const relatedHtml = (s.related || [])
+    .filter(r => skillByName[r])
+    .map(r => `<button type="button" class="cmd-chip" data-route="skill/${escapeHtml(r)}">${escapeHtml(r)}</button>`)
+    .join("");
+
+  const tabsHtml = tabs.map((t, i) => `
+    <button type="button" class="tab-btn${i === activeTabIdx ? " active" : ""}" data-doc-tab="${i}">
+      ${escapeHtml(t.label)}
+    </button>
+  `).join("");
+
+  const contentHtml = state.showRaw
+    ? `<pre class="raw-pre">${escapeHtml(currentDoc.raw)}</pre>`
+    : `<div class="md-body">${renderMarkdown(stripFrontmatter(currentDoc.raw), currentDoc.path)}</div>`;
+
+  const invokeCmd = `/t3-pstack-ja:${s.name}`;
+
+  mainEl.innerHTML = `
+    <nav class="breadcrumb">
+      <button type="button" data-route="home">トップ</button>
+      <span>/</span>
+      <span>${escapeHtml(s.cat)}</span>
+      <span>/</span>
+      <span>${escapeHtml(s.name)}</span>
+    </nav>
+
+    <div class="doc-header">
+      <div class="doc-title-row">
+        <h1 class="doc-title">${escapeHtml(s.name)}</h1>
+        ${s.auto ? '<span class="badge auto">常時自動露出</span>' : '<span class="badge manual">手動呼び出し / ルーティング</span>'}
+      </div>
+      <p class="doc-subtitle">${escapeHtml(s.subtitle)}</p>
+      <div class="meta-badges">
+        <span class="badge">カテゴリ: ${escapeHtml(s.cat)}</span>
+        <span class="badge">${escapeHtml(currentDoc.path)}</span>
+        <span class="badge">${currentDoc.lines} 行 / 約 ${currentDoc.tokens} tokens</span>
+        ${s.paths ? `<span class="badge">対象パス: ${escapeHtml(s.paths)}</span>` : ""}
+      </div>
+      <div class="cmd-bar" style="margin-bottom:0;">
+        <code>${escapeHtml(invokeCmd)}</code>
+        <button class="copy-btn" type="button" data-copy="${escapeHtml(invokeCmd)}">コマンドをコピー</button>
+      </div>
+    </div>
+
+    <div class="guide-box">
+      <p class="guide-title"><span class="guide-pill">GUIDE</span>このスキルの解説（人間向けガイド）</p>
+      <div class="guide-grid">
+        <div class="guide-item">
+          <h4>いつ使うか</h4>
+          <p>${escapeHtml(s.when)}</p>
+        </div>
+        <div class="guide-item">
+          <h4>どう動くか</h4>
+          <p>${escapeHtml(s.mechanism)}</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <h4>確定的契約 vs 導出原理のポイント</h4>
+        <p>${escapeHtml(s.contractVsPrinciple)}</p>
+      </div>
+      <div class="guide-item">
+        <h4>実戦プロンプト例</h4>
+        <div class="prompt-box">
+          <span>${escapeHtml(s.prompt)}</span>
+          <button type="button" class="copy-btn" data-copy="${escapeHtml(s.prompt)}">コピー</button>
+        </div>
+      </div>
+      ${relatedHtml ? `
+        <div class="guide-item">
+          <h4>関連スキル</h4>
+          <div class="chip-row">${relatedHtml}</div>
+        </div>
+      ` : ""}
+    </div>
+
+    <div class="tabs-bar">
+      <div class="tabs-list">${tabsHtml}</div>
+      <button type="button" class="raw-toggle${state.showRaw ? " active" : ""}" id="raw-toggle">
+        ${state.showRaw ? "レンダリング表示" : "Raw 原文表示"}
+      </button>
+    </div>
+
+    ${contentHtml}
+
+    <div class="pager">
+      ${prev ? `
+        <button type="button" class="pager-btn" data-route="skill/${escapeHtml(prev.name)}">
+          <span class="pager-dir">← 前のスキル</span>
+          <span class="pager-title">${escapeHtml(prev.name)}</span>
+        </button>
+      ` : "<div></div>"}
+      ${next ? `
+        <button type="button" class="pager-btn next" data-route="skill/${escapeHtml(next.name)}">
+          <span class="pager-dir">次のスキル →</span>
+          <span class="pager-title">${escapeHtml(next.name)}</span>
+        </button>
+      ` : "<div></div>"}
+    </div>
+  `;
+}
+
+function renderPlaybookPage(slug) {
+  const pb = playbookBySlug[slug];
+  if (!pb) { navigate("home"); return; }
+
+  codeBlockStore = [];
+  const idx = DATA.playbooks.findIndex(x => x.slug === slug);
+  const prev = idx > 0 ? DATA.playbooks[idx - 1] : null;
+  const next = idx < DATA.playbooks.length - 1 ? DATA.playbooks[idx + 1] : null;
+
+  const contentHtml = state.showRaw
+    ? `<pre class="raw-pre">${escapeHtml(pb.raw)}</pre>`
+    : `<div class="md-body">${renderMarkdown(pb.raw, pb.path)}</div>`;
+
+  mainEl.innerHTML = `
+    <nav class="breadcrumb">
+      <button type="button" data-route="home">トップ</button>
+      <span>/</span>
+      <span>プレイブック</span>
+      <span>/</span>
+      <span>${escapeHtml(pb.slug)}</span>
+    </nav>
+
+    <div class="doc-header">
+      <div class="doc-title-row">
+        <h1 class="doc-title">${escapeHtml(pb.slug)}.md</h1>
+        <span class="badge auto">poteto-mode 自動参照</span>
+      </div>
+      <p class="doc-subtitle">${escapeHtml(pb.title)}</p>
+      <div class="meta-badges">
+        <span class="badge">${escapeHtml(pb.path)}</span>
+        <span class="badge">${pb.lines} 行 / 約 ${pb.tokens} tokens</span>
+      </div>
+    </div>
+
+    <div class="guide-box">
+      <p class="guide-title"><span class="guide-pill">PLAYBOOK</span>プレイブックの役割</p>
+      <div class="guide-grid">
+        <div class="guide-item">
+          <h4>いつ参照されるか</h4>
+          <p>${escapeHtml(pb.when)}</p>
+        </div>
+        <div class="guide-item">
+          <h4>カバーする範囲</h4>
+          <p>${escapeHtml(pb.summary)}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs-bar">
+      <div class="tabs-list"><button type="button" class="tab-btn active">${escapeHtml(pb.slug)}.md（全文）</button></div>
+      <button type="button" class="raw-toggle${state.showRaw ? " active" : ""}" id="raw-toggle">
+        ${state.showRaw ? "レンダリング表示" : "Raw 原文表示"}
+      </button>
+    </div>
+
+    ${contentHtml}
+
+    <div class="pager">
+      ${prev ? `
+        <button type="button" class="pager-btn" data-route="playbook/${escapeHtml(prev.slug)}">
+          <span class="pager-dir">← 前のプレイブック</span>
+          <span class="pager-title">${escapeHtml(prev.slug)}</span>
+        </button>
+      ` : `
+        <button type="button" class="pager-btn" data-route="philosophy">
+          <span class="pager-dir">← 戻る</span>
+          <span class="pager-title">設計思想</span>
+        </button>
+      `}
+      ${next ? `
+        <button type="button" class="pager-btn next" data-route="playbook/${escapeHtml(next.slug)}">
+          <span class="pager-dir">次のプレイブック →</span>
+          <span class="pager-title">${escapeHtml(next.slug)}</span>
+        </button>
+      ` : `
+        <button type="button" class="pager-btn next" data-route="skill/poteto-mode">
+          <span class="pager-dir">スキル図鑑へ →</span>
+          <span class="pager-title">poteto-mode</span>
+        </button>
+      `}
+    </div>
+  `;
+}
+
+function renderPhilosophyPage() {
+  codeBlockStore = [];
+  const ph = DATA.philosophy;
+  const contentHtml = state.showRaw
+    ? `<pre class="raw-pre">${escapeHtml(ph.raw)}</pre>`
+    : `<div class="md-body">${renderMarkdown(ph.raw, ph.path)}</div>`;
+
+  mainEl.innerHTML = `
+    <nav class="breadcrumb">
+      <button type="button" data-route="home">トップ</button>
+      <span>/</span>
+      <span>設計思想</span>
+    </nav>
+    <div class="doc-header">
+      <div class="doc-title-row">
+        <h1 class="doc-title sans">設計思想（Philosophy）</h1>
+        <span class="badge manual">Architecture Guide</span>
+      </div>
+      <p class="doc-subtitle">「確定的契約」と「導出原理」の2層構造で t3-pstack を日本語再設計した背景と原則。</p>
+      <div class="meta-badges">
+        <span class="badge">${escapeHtml(ph.path)}</span>
+        <span class="badge">${ph.lines} 行 / 約 ${ph.tokens} tokens</span>
+      </div>
+    </div>
+    <div class="tabs-bar">
+      <div class="tabs-list"><button type="button" class="tab-btn active">docs/philosophy.md</button></div>
+      <button type="button" class="raw-toggle${state.showRaw ? " active" : ""}" id="raw-toggle">
+        ${state.showRaw ? "レンダリング表示" : "Raw 原文表示"}
+      </button>
+    </div>
+    ${contentHtml}
+    <div class="pager">
+      <button type="button" class="pager-btn" data-route="home">
+        <span class="pager-dir">← 戻る</span>
+        <span class="pager-title">トップページ</span>
+      </button>
+      <button type="button" class="pager-btn next" data-route="skill/poteto-mode">
+        <span class="pager-dir">中核スキルを見る →</span>
+        <span class="pager-title">poteto-mode</span>
+      </button>
+    </div>
+  `;
+}
+
+function renderRuntimePage() {
+  codeBlockStore = [];
+  const docs = DATA.runtimeDocs;
+  const activeIdx = Math.min(state.activeTab, docs.length - 1);
+  const current = docs[activeIdx];
+  const tabsHtml = docs.map((d, i) => `
+    <button type="button" class="tab-btn${i === activeIdx ? " active" : ""}" data-doc-tab="${i}">
+      ${escapeHtml(d.label)}
+    </button>
+  `).join("");
+
+  const contentHtml = state.showRaw
+    ? `<pre class="raw-pre">${escapeHtml(current.raw)}</pre>`
+    : `<div class="md-body">${renderMarkdown(stripFrontmatter(current.raw), current.path)}</div>`;
+
+  mainEl.innerHTML = `
+    <nav class="breadcrumb">
+      <button type="button" data-route="home">トップ</button>
+      <span>/</span>
+      <span>エージェント・フック定義</span>
+    </nav>
+    <div class="doc-header">
+      <div class="doc-title-row">
+        <h1 class="doc-title sans">エージェント・フック定義</h1>
+        <span class="badge manual">Runtime</span>
+      </div>
+      <p class="doc-subtitle">${escapeHtml(current.role)}</p>
+      <div class="meta-badges">
+        <span class="badge">${escapeHtml(current.path)}</span>
+        <span class="badge">${current.lines} 行 / 約 ${current.tokens} tokens</span>
+      </div>
+    </div>
+    <div class="tabs-bar">
+      <div class="tabs-list">${tabsHtml}</div>
+      <button type="button" class="raw-toggle${state.showRaw ? " active" : ""}" id="raw-toggle">
+        ${state.showRaw ? "レンダリング表示" : "Raw 原文表示"}
+      </button>
+    </div>
+    ${contentHtml}
+  `;
+}
+
+function renderMain() {
+  const r = state.route;
+  if (r === "home") renderHome();
+  else if (r === "philosophy") renderPhilosophyPage();
+  else if (r === "runtime") renderRuntimePage();
+  else if (r.startsWith("skill/")) renderSkillPage(r.slice(6));
+  else if (r.startsWith("playbook/")) renderPlaybookPage(r.slice(9));
+  else renderHome();
+}
+
+document.addEventListener("click", (e) => {
+  const copyCb = e.target.closest("[data-copy-cb]");
+  if (copyCb) {
+    e.stopPropagation();
+    const idx = Number(copyCb.getAttribute("data-copy-cb"));
+    if (codeBlockStore[idx] != null) copyText(codeBlockStore[idx]);
+    return;
+  }
+  const copyBtn = e.target.closest("[data-copy]");
+  if (copyBtn) {
+    e.stopPropagation();
+    copyText(copyBtn.getAttribute("data-copy"));
+    return;
+  }
+  const catBtn = e.target.closest("[data-home-cat]");
+  if (catBtn) {
+    state.homeCat = catBtn.getAttribute("data-home-cat");
+    renderHome();
+    return;
+  }
+  const tabBtn = e.target.closest("[data-doc-tab]");
+  if (tabBtn) {
+    state.activeTab = Number(tabBtn.getAttribute("data-doc-tab"));
+    state.showRaw = false;
+    renderMain();
+    return;
+  }
+  if (e.target.closest("#raw-toggle")) {
+    state.showRaw = !state.showRaw;
+    renderMain();
+    return;
+  }
+  const routeEl = e.target.closest("[data-route]");
+  if (routeEl) {
+    e.preventDefault();
+    const tab = routeEl.getAttribute("data-tab");
+    navigate(routeEl.getAttribute("data-route"), tab != null ? { tab: Number(tab) } : {});
+  }
+});
+
+document.getElementById("brand-home").addEventListener("click", () => navigate("home"));
+document.getElementById("menu-btn").addEventListener("click", () => {
+  sidebarEl.classList.toggle("open");
+  backdropEl.classList.toggle("open");
+});
+backdropEl.addEventListener("click", closeDrawer);
+
+sbSearchEl.addEventListener("input", (e) => {
+  state.sbQuery = e.target.value;
+  renderSidebar();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
+    e.preventDefault();
+    sbSearchEl.focus();
+  } else if (e.key === "Escape") {
+    closeDrawer();
+  }
+});
+
+window.addEventListener("hashchange", () => {
+  const h = location.hash.replace(/^#/, "") || "home";
+  if (h !== state.route) navigate(h);
+});
+
+const initialHash = location.hash.replace(/^#/, "") || "home";
+navigate(initialHash);
+</script>
+</body>
+</html>
