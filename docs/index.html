@@ -1490,8 +1490,9 @@ function renderHome() {
         <p class="sec-kicker">Getting Started</p>
         <h2>安全な導入と切り替え手順</h2>
       </div>
-      <div class="code-block"># 1. リポジトリ検証と全54テスト
-cd /home/masaya/workspaces/repos/t3-pstack-ja
+      <div class="code-block"># 1. 取得と全54テストの検証
+git clone https://github.com/takahudi/t3-pstack-ja.git
+cd t3-pstack-ja
 npm run validate &amp;&amp; npm test
 
 # 2. 配置先の事前確認（ファイル変更なし）

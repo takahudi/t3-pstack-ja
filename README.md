@@ -9,7 +9,7 @@ Lauren Tan の [pstack](https://github.com/cursor/plugins/tree/main/pstack) お�
 > 数学で言えば、公式を丸暗記させるのではなく「公式の導出方法」を持たせる。  
 > その方がトークン効率も良く、想定外の状況にも柔軟に対応でき、頑固にならない。
 
-設計思想の詳細は [docs/philosophy.md](docs/philosophy.md) を参照してください。
+設計思想の詳細は [docs/philosophy.md](docs/philosophy.md)、全35スキルと5プレイブックの解説・本体ドキュメントは [GitHub Pages 公式ドキュメントサイト](https://takahudi.github.io/t3-pstack-ja/) を参照してください。
 
 ## 2層アーキテクチャ：契約と導出の分離
 
