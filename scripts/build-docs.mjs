@@ -576,11 +576,45 @@ if (JSON.stringify(actualSkillDirs) !== JSON.stringify(guideSkillNames)) {
   throw new Error(`Skill list mismatch! missing=${missing.join(",")} extra=${extra.join(",")}`);
 }
 
+const potetoModeRaw = readUtf8("skills/poteto-mode/SKILL.md");
+const playbooksData = PLAYBOOKS.map((pb) => {
+  const raw = readUtf8(pb.path);
+  return {
+    ...pb,
+    lines: raw.split(/\r?\n/).length,
+    tokens: estimateTokens(raw),
+    raw,
+  };
+});
+
 const skillsData = SKILL_GUIDES.map((guide) => {
   const relPath = `skills/${guide.name}/SKILL.md`;
   const raw = readUtf8(relPath);
-  const { meta, body } = parseFrontmatter(raw);
+  const { meta } = parseFrontmatter(raw);
   const auto = meta["disable-model-invocation"] !== "true";
+  const routedSources = [];
+  if (!auto) {
+    if (potetoModeRaw.includes(`../${guide.name}/`)) {
+      routedSources.push("poteto-mode");
+    }
+    for (const pb of playbooksData) {
+      if (pb.raw.includes(`../${guide.name}/`) || pb.raw.includes(`\`${guide.name}\``) || pb.raw.includes(`/${guide.name}`)) {
+        routedSources.push(`playbooks/${pb.slug}.md`);
+      }
+    }
+  }
+  const invocationMode = auto ? "always" : routedSources.length > 0 ? "routed" : "manual";
+  let invocationNote;
+  if (invocationMode === "always") {
+    invocationNote =
+      guide.name === "poteto-mode"
+        ? "常時自動露出。セッション開始フックとハーネスの常時露出により、複数ファイル変更・境界設計・バグ／性能調査・PR 対応・検証設計・振り返りなどでコマンド不要で自動起動し、下位スキルを自動ルーティングします（単一ファイルの局所修正や単純質問は儀式を省いて直接対応）。"
+        : "常時自動露出。モデル設定や推論予算の調整を依頼したときにコマンド不要で自動認識され、`/t3-pstack-ja:setup-pstack` での明示起動もできます。";
+  } else if (invocationMode === "routed") {
+    invocationNote = `poteto-mode 自動選択（経由: ${routedSources.join(" / ")}）。平常時はシステムプロンプトへ露出せずトークンを節約しつつ、poteto-mode 有効時にエージェントが状況を判断して自動で読み込みます。確実に単発実行したい場合は /t3-pstack-ja:${guide.name} で明示呼び出しも可能です。`;
+  } else {
+    invocationNote = `明示呼び出し専用（元祖 t3-pstack と同じ設計）。通常の開発タスク中に意図せず発火してノイズにならないよう、poteto-mode からは自動起動しません。使いたいときに /t3-pstack-ja:${guide.name} を指定して呼び出します。`;
+  }
   const refs = (guide.refs || []).map((r) => {
     const rRaw = readUtf8(r.path);
     return {
@@ -595,6 +629,9 @@ const skillsData = SKILL_GUIDES.map((guide) => {
     name: guide.name,
     cat: guide.cat,
     auto,
+    invocationMode,
+    routedSources,
+    invocationNote,
     paths: meta.paths || null,
     subtitle: guide.subtitle,
     when: guide.when,
@@ -607,16 +644,6 @@ const skillsData = SKILL_GUIDES.map((guide) => {
     tokens: estimateTokens(raw),
     raw,
     refs,
-  };
-});
-
-const playbooksData = PLAYBOOKS.map((pb) => {
-  const raw = readUtf8(pb.path);
-  return {
-    ...pb,
-    lines: raw.split(/\r?\n/).length,
-    tokens: estimateTokens(raw),
-    raw,
   };
 });
 

@@ -357,15 +357,22 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--ui-success);
     flex-shrink: 0;
   }
+  .sb-dot.always { background: var(--ui-success); }
+  .sb-dot.routed { background: var(--ui-info); }
+  .sb-dot.manual { background: transparent; border: 1.5px solid var(--ui-subtle); }
   .sb-legend {
     margin-top: 14px;
     padding-top: 12px;
     border-top: 1px solid var(--ui-border);
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--ui-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sb-legend-row {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -529,6 +536,41 @@
   }
   .cmd-chip:hover { border-color: var(--ui-accent); background: var(--ui-accent-soft); }
 
+  /* 3-tier invocation grid */
+  .inv-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 960px) {
+    .inv-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  .inv-card {
+    background: var(--ui-bg-subtle);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .inv-card h3 { font-size: 16px; margin: 0; }
+  .inv-card p { font-size: 13.5px; color: var(--ui-muted); margin: 0; line-height: 1.68; }
+  .inv-card .inv-examples {
+    font-size: 12.5px;
+    color: var(--ui-subtle);
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 1px solid var(--ui-border);
+    line-height: 1.6;
+  }
+  .inv-card code {
+    font-size: 12px;
+    background: var(--ui-code-bg);
+    padding: 1.5px 5px;
+    border-radius: 4px;
+  }
+
   /* Two-layer architecture */
   .layers {
     display: grid;
@@ -654,16 +696,17 @@
     color: var(--ui-fg);
     word-break: break-word;
   }
-  .tag-auto {
-    font-size: 11.5px;
+  .tag-mode {
+    font-size: 11px;
     font-weight: 700;
     padding: 2px 8px;
     border-radius: 999px;
-    background: var(--ui-success-soft);
-    color: var(--ui-success-fg);
     white-space: nowrap;
     flex-shrink: 0;
   }
+  .tag-mode.always { background: var(--ui-success-soft); color: var(--ui-success-fg); }
+  .tag-mode.routed { background: var(--ui-info-soft); color: var(--ui-info-fg); }
+  .tag-mode.manual { background: var(--ui-surface); color: var(--ui-subtle); border: 1px solid var(--ui-border-strong); }
   .tag-cat { font-size: 12px; color: var(--ui-subtle); white-space: nowrap; flex-shrink: 0; }
   .skill-desc { font-size: 13.5px; color: var(--ui-muted); margin: 0; line-height: 1.6; }
   .skill-foot {
@@ -772,8 +815,10 @@
     color: var(--ui-muted);
     border: 1px solid var(--ui-border);
   }
+  .badge.always { background: var(--ui-success-soft); color: var(--ui-success-fg); border-color: transparent; font-weight: 700; }
+  .badge.routed { background: var(--ui-info-soft); color: var(--ui-info-fg); border-color: transparent; font-weight: 700; }
   .badge.auto { background: var(--ui-success-soft); color: var(--ui-success-fg); border-color: transparent; font-weight: 700; }
-  .badge.manual { background: var(--ui-accent-soft); color: var(--ui-accent-fg); border-color: transparent; font-weight: 700; }
+  .badge.manual { background: var(--ui-surface); color: var(--ui-muted); border-color: var(--ui-border-strong); font-weight: 700; }
 
   /* Human Guide card */
   .guide-box {
@@ -1131,7 +1176,7 @@
     <aside class="sidebar" id="sidebar">
       <input type="search" class="sb-search" id="sb-search" placeholder="スキル・ページ検索 ( / )" />
       <div id="sb-tree"></div>
-      <div class="sb-legend"><span class="sb-dot"></span><span>常時自動露出スキル（2個）</span></div>
+      <div class="sb-legend" id="sb-legend"></div>
     </aside>
     <main class="main" id="main"></main>
   </div>
@@ -1177,9 +1222,16 @@ let state = {
   route: "home",
   sbQuery: "",
   homeCat: "すべて",
+  homeMode: "all",
   homeQuery: "",
   activeTab: 0,
   showRaw: false,
+};
+
+const MODE_META = {
+  always: { short: "常時自動", full: "常時自動露出（コマンド不要）", dotTitle: "常時自動露出" },
+  routed: { short: "自動選択", full: "poteto-mode 自動選択（明示呼び出し可）", dotTitle: "poteto-mode 自動選択" },
+  manual: { short: "明示専用", full: "明示呼び出し専用（/t3-pstack-ja:...）", dotTitle: "明示呼び出し専用" },
 };
 
 let toastTimer;
@@ -1445,8 +1497,9 @@ function renderSidebar() {
     for (const s of items) {
       const r = "skill/" + s.name;
       const act = state.route === r ? " active" : "";
-      const dot = s.auto ? '<span class="sb-dot" title="自動露出"></span>' : "";
-      html += `<button type="button" class="sb-item mono${act}" data-route="${r}" title="${escapeHtml(s.subtitle)}"><span class="sb-item-label">${escapeHtml(s.name)}</span>${dot}</button>`;
+      const mm = MODE_META[s.invocationMode] || MODE_META.manual;
+      const dot = `<span class="sb-dot ${s.invocationMode}" title="${mm.dotTitle}"></span>`;
+      html += `<button type="button" class="sb-item mono${act}" data-route="${r}" title="${escapeHtml(s.subtitle)}（${mm.dotTitle}）"><span class="sb-item-label">${escapeHtml(s.name)}</span>${dot}</button>`;
     }
     html += `</div></details>`;
   }
@@ -1455,6 +1508,17 @@ function renderSidebar() {
     html = '<p style="font-size:13.5px;color:var(--ui-subtle);padding:8px;">該当するページがありません。</p>';
   }
   sbTreeEl.innerHTML = html;
+  const legendEl = document.getElementById("sb-legend");
+  if (legendEl) {
+    const nAlways = DATA.skills.filter(s => s.invocationMode === "always").length;
+    const nRouted = DATA.skills.filter(s => s.invocationMode === "routed").length;
+    const nManual = DATA.skills.filter(s => s.invocationMode === "manual").length;
+    legendEl.innerHTML = `
+      <div class="sb-legend-row"><span class="sb-dot always"></span><span>常時自動露出 (${nAlways})</span></div>
+      <div class="sb-legend-row"><span class="sb-dot routed"></span><span>poteto-mode 自動選択 (${nRouted})</span></div>
+      <div class="sb-legend-row"><span class="sb-dot manual"></span><span>明示呼び出し専用 (${nManual})</span></div>
+    `;
+  }
   const activeSb = sbTreeEl.querySelector(".sb-item.active");
   if (activeSb && typeof activeSb.scrollIntoView === "function") {
     activeSb.scrollIntoView({ block: "nearest" });
@@ -1463,11 +1527,21 @@ function renderSidebar() {
 
 function renderHome() {
   const cats = ["すべて", ...DATA.categories.map(c => c.label)];
+  const nAlways = DATA.skills.filter(s => s.invocationMode === "always").length;
+  const nRouted = DATA.skills.filter(s => s.invocationMode === "routed").length;
+  const nManual = DATA.skills.filter(s => s.invocationMode === "manual").length;
+  const modes = [
+    { id: "all", label: `全方式 (${DATA.skills.length})` },
+    { id: "always", label: `常時自動露出 (${nAlways})` },
+    { id: "routed", label: `poteto-mode 自動選択 (${nRouted})` },
+    { id: "manual", label: `明示呼び出し専用 (${nManual})` },
+  ];
   const q = state.homeQuery.trim().toLowerCase();
   const filtered = DATA.skills.filter(s => {
     const catOk = state.homeCat === "すべて" || s.cat === state.homeCat;
-    const qOk = !q || (s.name + " " + s.subtitle + " " + s.cat + " " + s.when).toLowerCase().includes(q);
-    return catOk && qOk;
+    const modeOk = state.homeMode === "all" || s.invocationMode === state.homeMode;
+    const qOk = !q || (s.name + " " + s.subtitle + " " + s.cat + " " + s.when + " " + s.invocationNote).toLowerCase().includes(q);
+    return catOk && modeOk && qOk;
   });
 
   const pillsHtml = cats.map(c => {
@@ -1476,19 +1550,26 @@ function renderHome() {
     return `<button type="button" class="pill${act}" data-home-cat="${escapeHtml(c)}">${escapeHtml(c)} (${n})</button>`;
   }).join("");
 
-  const cardsHtml = filtered.map(s => `
+  const modePillsHtml = modes.map(m => {
+    const act = m.id === state.homeMode ? " active" : "";
+    return `<button type="button" class="pill${act}" data-home-mode="${m.id}">${escapeHtml(m.label)}</button>`;
+  }).join("");
+
+  const cardsHtml = filtered.map(s => {
+    const mm = MODE_META[s.invocationMode] || MODE_META.manual;
+    return `
     <div class="skill-card" data-route="skill/${escapeHtml(s.name)}">
       <div class="skill-top">
         <span class="skill-name">${escapeHtml(s.name)}</span>
-        ${s.auto ? '<span class="tag-auto">自動露出</span>' : `<span class="tag-cat">${escapeHtml(s.cat)}</span>`}
+        <span class="tag-mode ${s.invocationMode}">${mm.short}</span>
       </div>
       <p class="skill-desc">${escapeHtml(s.subtitle)}</p>
       <div class="skill-foot">
-        <span>解説・本体を見る →</span>
+        <span>${escapeHtml(s.cat)} ・ 詳細 →</span>
         <button type="button" class="mini-copy" data-copy="/t3-pstack-ja:${escapeHtml(s.name)}">コピー</button>
       </div>
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
 
   const pbHtml = DATA.playbooks.map(p => `
     <div class="pb-card" data-route="playbook/${escapeHtml(p.slug)}">
@@ -1586,6 +1667,34 @@ function renderHome() {
 
     <section class="block">
       <div class="sec-head">
+        <p class="sec-kicker">Invocation Model</p>
+        <h2>自動発火する領域と明示呼び出しの領域（3層設計）</h2>
+        <p class="sec-desc">平常時のシステムプロンプトを膨らませず、かつ必要なスキルをエージェントが自律選択できるハブ＆スポーク構造です。</p>
+      </div>
+      <div class="inv-grid">
+        <div class="inv-card">
+          <div><span class="badge always">常時自動露出 (${nAlways})</span></div>
+          <h3>コマンド不要で常時認識</h3>
+          <p>ハーネスのスキル一覧に毎ターン露出します。セッション開始フックと連動し、複数ファイル変更・境界設計・バグ／性能・PR対応・検証・振り返りで自動起動します（単一ファイルの局所修正や単純質問は儀式を省いて直接対応）。</p>
+          <div class="inv-examples">対象: <code>poteto-mode</code> / <code>setup-pstack</code></div>
+        </div>
+        <div class="inv-card">
+          <div><span class="badge routed">poteto-mode 自動選択 (${nRouted})</span></div>
+          <h3>必要なときだけ自動で開く</h3>
+          <p>平常時は露出させずコンテキストを節約しつつ、<code>poteto-mode</code> と5つのプレイブックに相対パスを配置。エージェントがタスクの性質から自律判断して読み込みます。単発で確実に使いたいときは <code>/t3-pstack-ja:&lt;name&gt;</code> でも呼べます。</p>
+          <div class="inv-examples">例: <code>architect</code> <code>deep-review</code> <code>babysit</code> <code>fix-ci</code> <code>fix-merge-conflicts</code> <code>tdd</code> <code>verification-skill</code> <code>correct</code> <code>recall</code> など</div>
+        </div>
+        <div class="inv-card">
+          <div><span class="badge manual">明示呼び出し専用 (${nManual})</span></div>
+          <h3>意図したときだけ呼ぶ専門モード</h3>
+          <p>通常の開発中に勝手に発火すると邪魔になりやすい対話・メタ改善・形式検証系は、元祖 <code>t3-pstack</code> と同じく明示呼び出し専用にしています。使いたい場面でスラッシュコマンドを指定して起動します。</p>
+          <div class="inv-examples">対象: <code>teach</code> <code>sharpen</code> <code>reframe</code> <code>reflect</code> <code>no-prose</code> <code>automate-me</code> <code>formal-verification</code> <code>statechart</code> <code>poteto-help</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="sec-head">
         <p class="sec-kicker">Architecture</p>
         <h2>確定的契約（公理）と導出原理（定理）の分離</h2>
         <p class="sec-desc">すべてを細かい手順書にすると AI は頑固になり、すべてを精神論にすると外部ツールで詰まる。境界を明確に分けました。</p>
@@ -1640,6 +1749,7 @@ function renderHome() {
       <div class="catalog-controls">
         <input id="home-search" class="search-input" type="search" value="${escapeHtml(state.homeQuery)}" placeholder="キーワードで絞り込み（例: レビュー, PR, TLA+, 型, 動画, ログ）..." />
         <div class="pills">${pillsHtml}</div>
+        <div class="pills">${modePillsHtml}</div>
       </div>
       <p class="catalog-meta">${filtered.length} / ${DATA.skills.length} スキルを表示中</p>
       <div class="skill-grid">${cardsHtml}</div>
@@ -1725,6 +1835,7 @@ function renderSkillPage(name) {
     : `<div class="md-body">${renderMarkdown(stripFrontmatter(currentDoc.raw), currentDoc.path)}</div>`;
 
   const invokeCmd = `/t3-pstack-ja:${s.name}`;
+  const mm = MODE_META[s.invocationMode] || MODE_META.manual;
 
   mainEl.innerHTML = `<div class="doc-container">
     <nav class="breadcrumb">
@@ -1738,7 +1849,7 @@ function renderSkillPage(name) {
     <div class="doc-header">
       <div class="doc-title-row">
         <h1 class="doc-title">${escapeHtml(s.name)}</h1>
-        ${s.auto ? '<span class="badge auto">常時自動露出</span>' : '<span class="badge manual">手動呼び出し / ルーティング</span>'}
+        <span class="badge ${s.invocationMode}">${mm.full}</span>
       </div>
       <p class="doc-subtitle">${escapeHtml(s.subtitle)}</p>
       <div class="meta-badges">
@@ -1755,6 +1866,10 @@ function renderSkillPage(name) {
 
     <div class="guide-box">
       <p class="guide-title"><span class="guide-pill">GUIDE</span>このスキルの解説（人間向けガイド）</p>
+      <div class="guide-item">
+        <h4>呼び出し方・自動選択の扱い</h4>
+        <p>${escapeHtml(s.invocationNote)}</p>
+      </div>
       <div class="guide-grid">
         <div class="guide-item">
           <h4>いつ使うか</h4>
@@ -2007,6 +2122,12 @@ document.addEventListener("click", (e) => {
   const catBtn = e.target.closest("[data-home-cat]");
   if (catBtn) {
     state.homeCat = catBtn.getAttribute("data-home-cat");
+    renderHome();
+    return;
+  }
+  const modeBtn = e.target.closest("[data-home-mode]");
+  if (modeBtn) {
+    state.homeMode = modeBtn.getAttribute("data-home-mode");
     renderHome();
     return;
   }

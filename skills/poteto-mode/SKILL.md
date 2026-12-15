@@ -48,6 +48,11 @@ description: "導出原理と実物検証に基づくエンジニアリング思
   - 性能数値の妥当性検証 → [`benchmark-checklist`](../benchmark-checklist/SKILL.md)
   - 長時間・自律作業の意思決定ログ → [`show-me-your-work`](../show-me-your-work/SKILL.md)
   - 定型に収まらない大規模・未知タスクの計画設計 → [`figure-it-out`](../figure-it-out/SKILL.md)
+- **PR 運用・検証・振り返り**
+  - PR の CI 監視・レビュー対応の自動駆動 → [`babysit`](../babysit/SKILL.md) / 失敗 CI の最小修正 → [`fix-ci`](../fix-ci/SKILL.md)
+  - 双方の意図を踏まえた競合解消 → [`fix-merge-conflicts`](../fix-merge-conflicts/SKILL.md) / 内容不変の履歴整理 → [`make-pr-easy-to-review`](../make-pr-easy-to-review/SKILL.md)
+  - 失敗テスト先行の振る舞い検証 → [`tdd`](../tdd/SKILL.md) / 実アプリ E2E 検証スキルの作成・保守 → [`verification-skill`](../verification-skill/SKILL.md)
+  - 繰り返す失敗の構造的な再発防止 → [`correct`](../correct/SKILL.md) / 同プロジェクトの過去文脈・期間成果の復元 → [`recall`](../recall/SKILL.md)
 - **領域別プレイブック（`playbooks/`）**
   - 機能実装・リファクタリング・プロトタイプ・視覚パリティ・段階計画 → [`playbooks/code-and-design.md`](playbooks/code-and-design.md)
   - バグ調査・ライブ／トレース解析・性能改善・ヒルクライム → [`playbooks/debug-and-perf.md`](playbooks/debug-and-perf.md)
