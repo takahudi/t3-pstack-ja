@@ -14,7 +14,7 @@ disable-model-invocation: true
 
 ユーザーが指定した対象（PR 番号・ブランチ・ファイル）、未指定ならベースブランチとのマージベースから作業ツリーまでを対象とする。本文や差分をプロンプトに丸貼りせず、**リポジトリの絶対パスと差分取得コマンド**（`git -C <repo> diff $(git -C <repo> merge-base <base> HEAD)` 等）を渡して必要なファイルだけを自分で読ませる。
 
-## 2. 2軸の並列起動（確定的契約）
+## 2. 2軸の並列起動（規約）
 
 `delegate_task`・worktree・モデル解決は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 

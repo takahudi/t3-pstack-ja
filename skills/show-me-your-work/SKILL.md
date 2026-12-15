@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ログの目的は、席を外していたレビュアーが「何を・なぜ選び・何で確かめ・どうなったか」を証拠付きで追えることである。行動の逐一記録ではなく、**判断の分岐点と検証結果**を残す。
 
-## 1. 形式（確定的契約）
+## 1. 形式（規約）
 
 1ファイルの TSV、1行1判断。ヘッダは [`references/decision-log-template.tsv`](references/decision-log-template.tsv) と完全に一致させる。
 
@@ -65,7 +65,7 @@ ts	phase	decision	why	evidence	result
 2026-05-24T12:30:00Z	widget	ヘルパーの成果を破棄した	要約ではなく実ファイルを見たら画像が真っ白だった	worktree reset	reverted、次回のブリーフを修正
 ```
 
-## 3. 終了時の検証（確定的契約）
+## 3. 終了時の検証（規約）
 
 引き渡す前に、次の2段階を両方行う。
 

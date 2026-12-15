@@ -1,6 +1,6 @@
 # PR 作成・Babysit・スタック出荷プレイブック
 
-本ガイドは PR の作成、マージ可能状態までの育成（Babysit）、および検証済み PR スタックの順次マージ（Shipping）における確定的契約を定義する。
+本ガイドは PR の作成、マージ可能状態までの育成（Babysit）、および検証済み PR スタックの順次マージ（Shipping）における規約と安全境界を定義する。
 
 ## 1. フォージ CLI と T3 PR ツールの解決
 
@@ -19,7 +19,7 @@
 
 PR をマージ可能状態（CI グリーン＋未解決レビュースレッド解消）まで駆動する。**明示的にマージを指示されない限り、Babysit 単体ではマージ・勝手なリベース・force-push を行わない。**
 
-モード選択、`watch-pr` スクリプトの引数・終了コード契約（`0 / 2 / 3 / 4 / 5 / 6 / 7 / 64`）、T3 `watch_pull_request` の登録・解除・子エージェント禁止ルール、コメント取得・JSON 経由返信の確定的契約はすべて [`babysit`](../../babysit/SKILL.md) を正本として従う。レビュー指摘の `fix` / `dismiss` / `ask` 判定は [`references/bugbot-triage.md`](../references/bugbot-triage.md)、CI 失敗の根因修正は [`fix-ci`](../../fix-ci/SKILL.md) を使う。
+モード選択、`watch-pr` スクリプトの引数・終了コード規約（`0 / 2 / 3 / 4 / 5 / 6 / 7 / 64`）、T3 `watch_pull_request` の登録・解除・子エージェント禁止ルール、コメント取得・JSON 経由返信の規約はすべて [`babysit`](../../babysit/SKILL.md) を正本として従う。レビュー指摘の `fix` / `dismiss` / `ask` 判定は [`references/bugbot-triage.md`](../references/bugbot-triage.md)、CI 失敗の根因修正は [`fix-ci`](../../fix-ci/SKILL.md) を使う。
 
 ## 4. 検証済みスタックの順次出荷（Shipping）
 

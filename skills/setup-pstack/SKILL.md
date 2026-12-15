@@ -7,9 +7,9 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
 
 このスキルはマシンに1つのモデルシート `~/.config/t3-pstack-ja/models.md`（`$XDG_CONFIG_HOME` 設定時は `$XDG_CONFIG_HOME/t3-pstack-ja/models.md`）を作る。シートの解釈規則（エントリ文法・ファミリ判定・`inherit-parent`）は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) が単一情報源であり、ここでは書き出し手順だけを扱う。
 
-シートは `node <plugin root>/skills/setup-pstack/scripts/t3-sheet.mjs` が機械検証できる形でなければならない。判断は柔軟でよいが、出力ファイルの形はこのスキルの確定的契約である。`<plugin root>` は本プラグインの `skills/` と `models.json` を含むディレクトリ。
+シートは `node <plugin root>/skills/setup-pstack/scripts/t3-sheet.mjs` が機械検証できる形でなければならない。判断は柔軟でよいが、出力ファイルの形はこのスキルの規約として厳密に守る。`<plugin root>` は本プラグインの `skills/` と `models.json` を含むディレクトリ。
 
-## 確定的契約（出力ファイルの形）
+## 規約（出力ファイルの形）
 
 - 先頭のコメント行に `# defaults: 3` と `# budget: <large|medium|small> (<effort>)` を必ず含める。`<effort>` はラベルに対応する `xhigh` / `high` / `medium`。
 - ロール行は `<role>: <value>` の1行1ロール。ロール名は [`models.json`](../../models.json) の `roles[].role` と完全一致する次の9つだけを使う（小文字・コロンの後は半角スペース1つ・インデントや装飾なし）。

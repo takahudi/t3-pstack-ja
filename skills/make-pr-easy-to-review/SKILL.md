@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 レビュアーの負担は差分の量より「どこから読めばよいか」「どれが本質でどれが機械的変更か」が分からないことから来る。本スキルは**コードの中身を1バイトも変えずに**、読む順序と案内だけを整える。
 
-## 1. 確定的契約：ツリーハッシュ一致による内容不変の証明
+## 1. 規約：ツリーハッシュ一致による内容不変の証明
 
 履歴の書き換えは、書き換え前後でワーキングツリーの内容が完全一致することを `git rev-parse HEAD^{tree}` で証明できたときだけ完了とする。目視の差分確認では代用しない。
 
@@ -39,7 +39,7 @@ git diff "$ORIGINAL_HEAD" --stat                        # 何も出ないこと
 - 各中間コミットがビルドできるかは、ツリーを変えずに `GIT_SEQUENCE_EDITOR=: git rebase --exec '<build or test command>' "$BASE"` で確かめる。
 - push は `git push --force-with-lease=<headRefName>:"$ORIGINAL_HEAD" origin HEAD:<headRefName>` で行い、確認時点から誰も push していないことを保証する。**他者のコミットを含むブランチや複数人が push するブランチでは、force-push の前にユーザーの確認を取る。** フックは明示指示なしに迂回しない。
 
-## 2. 導出原理
+## 2. 原則
 
 ### コミットの切り方
 
