@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 PR をマージ可能状態へ近づける。**マージ可能かどうかの判定までが Babysit の仕事で、マージ判断は人間のもの**である。明示的に指示されない限り、マージ・ベースブランチへのリベース・リターゲット・force-push は行わない。
 
-確定的契約の正本は [`pr-and-shipping.md`](../poteto-mode/playbooks/pr-and-shipping.md) の「3. PR の育成・監視」と [`bugbot-triage.md`](../poteto-mode/references/bugbot-triage.md) にある。本スキルはそれを3つのモードへ配線する。
+PR 監視（`watch-pr`・T3 `watch_pull_request`・コメント取得／返信）の確定的契約は本スキルを正本とする。レビュー指摘の判定基準は [`bugbot-triage.md`](../poteto-mode/references/bugbot-triage.md) に従う。
 
 ## 1. モードの導出（最初の1行で宣言する）
 

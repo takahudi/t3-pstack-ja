@@ -18,7 +18,7 @@ disable-model-invocation: true
 
 `delegate_task`・worktree・モデル解決は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 
-- モデルは `interrogate reviewers` 行から**異なるモデルファミリの先頭2つ**を選ぶ。出荷前の必須独立レビューゲートとして実行している場合に実装者と独立したファミリを確保できなければ、モデルシートに `single vendor: allow` が明示されている場合を除き自己レビューで代替せず `BLOCKED: independent review` と報告する。`single vendor: allow` 時や探索的な参考レビューに限り、同一ファミリで2軸の独立ワーカーを走らせてよい（1要素リストの場合は同一ターゲットを2軸それぞれに起動可）。その場合、報告の冒頭に単一ベンダ構成（異ベンダ独立保証なし）であることを明記する。
+- モデルは `interrogate reviewers` 行から**異なるモデルファミリの先頭2つ**を選ぶ。出荷前の必須独立レビューゲートで実装者と独立したファミリを確保できなければ、`t3-dispatch.md` の `single vendor: allow` オプトインがない限り自己レビューで代替せず `BLOCKED: independent review` と報告する。`single vendor: allow` 時や探索的な参考レビューに限り、同一ファミリ（1要素リストなら同一ターゲットを2軸それぞれ）で独立ワーカーを走らせてよく、その場合は報告冒頭に単一ベンダ構成であることを明記する。
 - 2つの `delegate_task`（`mode: "async"`, `role: "review"`, 読み取り専用）を1回の応答で並列起動する。
 - ブリーフ1行目は `worker.md` の読み込み指示とし、続けて `<plugin root>/agents/deep-reviewer.md` と**担当軸の参照ファイルだけ**を指定する（親の本ファイルや反対側の軸は読ませない）。
   - 軸A（正確性・セキュリティ・DevEx・機能フラグ）: `<plugin root>/skills/deep-review/references/axis-correctness.md`
