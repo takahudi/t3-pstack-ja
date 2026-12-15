@@ -1,7 +1,7 @@
 {
   "name": "t3-pstack-ja",
   "version": "1.0.0",
-  "description": "確定的契約（ツール・スキーマ）と導出原理（上位の思想・考え方）を分離して日本語で再構築した T3 Code 向けエンジニアリングスキル群。",
+  "description": "ツール仕様は厳密に、設計判断は原則で。規約・安全境界と判断原則を分離して日本語で再設計した T3 Code 向けエンジニアリングスキル群。",
   "author": {
     "name": "TAKAFUJI Masaya"
   },
@@ -20,8 +20,8 @@
   "hooks": "./hooks/codex-hooks.json",
   "interface": {
     "displayName": "t3-pstack-ja",
-    "shortDescription": "公式の暗記ではなく導出原理で動く、T3 Code 向け日本語エンジニアリングスキル群",
-    "longDescription": "確定的契約（T3 オーケストレーション・CLI・スキーマ）のみを手順として厳密に定義し、設計・検証・レビュー・文書化は上位の思想（導出原理）から状況に応じて柔軟に導く日本語版 pstack。",
+    "shortDescription": "ツール仕様は厳密に、設計判断は原則で。T3 Code 向け日本語エンジニアリングスキル群",
+    "longDescription": "外部ツールの規約と安全境界（T3 オーケストレーション・CLI・スキーマ）だけを厳密に固定し、設計・検証・レビュー・文書化は判断原則に基づいて状況に応じて組み立てる日本語版 pstack。",
     "developerName": "TAKAFUJI Masaya (based on Lauren Tan's pstack & Christian Bager Bach Houmann's t3-pstack)",
     "category": "Developer Tools",
     "capabilities": [

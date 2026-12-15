@@ -1,4 +1,4 @@
-# T3 オーケストレーション・モデル解決の確定的契約
+# T3 オーケストレーション・モデル解決の規約
 
 本ファイルは `poteto-mode`・`arena`・`swarm`・`interrogate`・`deep-review`・`setup-pstack` が共通して従う T3 Code 上の委譲・worktree・モデル解決仕様の**単一情報源**である。
 

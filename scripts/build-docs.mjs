@@ -45,18 +45,18 @@ const SKILL_GUIDES = [
   {
     name: "poteto-mode",
     cat: "中核・設定",
-    subtitle: "5大導出原理・T3委譲契約・5プレイブックを束ねる中核モード",
+    subtitle: "5つの基本原則・T3委譲規約・5プレイブックを束ねる中核モード",
     when: "普段の設計・実装・調査・出荷の標準モードとして自動適用されます。明示的に呼ぶ必要はほぼありません。",
     mechanism:
       "「引き算と最小構造」「データ構造と境界規律」「反証可能性と実物検証」「自律とコンテキスト経済」「教訓の構造化」の5原理を思考軸にし、T3 の並列委譲・worktree 分離・5つのプレイブックへのルーティングを担います。",
     contractVsPrinciple:
-      "確定的契約: t3-dispatch.md の委譲ルールと不可逆操作の停止線。導出原理: 規模に応じて直接作業か委譲かを選び、過度な儀式を省く判断。",
+      "規約: t3-dispatch.md の委譲ルールと不可逆操作の停止線。原則: 規模に応じて直接作業か委譲かを選び、過度な儀式を省く判断。",
     prompt: "認証ミドルウェアの重複処理を整理して、実サーバーでログインから再発行まで検証してほしい",
     related: ["setup-pstack", "poteto-help", "architect", "deep-review"],
     refs: [
       { label: "worker.md（子ワーカー規約）", path: "skills/poteto-mode/worker.md" },
       { label: "t3-dispatch.md（T3 委譲契約）", path: "skills/poteto-mode/references/t3-dispatch.md" },
-      { label: "principles.md（5大原理の詳細）", path: "skills/poteto-mode/references/principles.md" },
+      { label: "principles.md（5つの基本原則の詳細）", path: "skills/poteto-mode/references/principles.md" },
       { label: "bugbot-triage.md（自動レビュー選別）", path: "skills/poteto-mode/references/bugbot-triage.md" },
     ],
   },
@@ -68,7 +68,7 @@ const SKILL_GUIDES = [
     mechanism:
       "orchestrator_capabilities で現在利用可能なプロバイダ・モデル一覧を取得し、9ロール構成の ~/.config/t3-pstack-ja/models.md を生成して t3-sheet.mjs で機械検証します。旧 t3-pstack の設定がある場合は1回だけ安全な引き継ぎを提案します。",
     contractVsPrinciple:
-      "確定的契約: 9ロールキー名・# defaults: 3・session hook: on|off・既定2ファミリ多様性（社内制約等で1ベンダのみの環境は確認のうえ single vendor: allow で明示オプトイン可）。導出原理: 予算感と手持ちモデルに合わせた無理のない配分。",
+      "規約: 9ロールキー名・# defaults: 3・session hook: on|off・既定2ファミリ多様性（社内制約等で1ベンダのみの環境は確認のうえ single vendor: allow で明示オプトイン可）。原則: 予算感と手持ちモデルに合わせた無理のない配分。",
     prompt: "/t3-pstack-ja:setup-pstack バランス予算でモデルシートを作成して",
     related: ["poteto-mode", "poteto-help", "arena", "deep-review"],
     refs: [],
@@ -81,7 +81,7 @@ const SKILL_GUIDES = [
     mechanism:
       "目的から最短のスキル・プレイブックを案内し、完了条件（pass/fail）と境界条件を明確にするプロンプト設計ガイドと実践レシピ集を提供します。",
     contractVsPrinciple:
-      "確定的契約: 全35スキル名・露出設計（自動露出2個＋手動33個）の正確な対応。導出原理: 手順の細指定よりゴールと検証条件を渡す依頼設計。",
+      "規約: 全35スキル名・露出設計（自動露出2個＋手動33個）の正確な対応。原則: 手順の細指定よりゴールと検証条件を渡す依頼設計。",
     prompt: "/t3-pstack-ja:poteto-help 並列リファクタからPR監査までどのスキルを組み合わせるのが良い？",
     related: ["poteto-mode", "setup-pstack", "sharpen"],
     refs: [
@@ -99,7 +99,7 @@ const SKILL_GUIDES = [
     mechanism:
       "コードを書く前に最低2つの構造的に異なる設計案を出し、状態の単一所有者・データ表現の単純さ・呼び出し側が知るべき知識量で比較して最適案を選びます。判断が割れる難題は arena に渡します。",
     contractVsPrinciple:
-      "確定的契約: 実装着手前の比較案提示と影響ファイル・型境界の明示。導出原理: 既存の継ぎ足しではなく最初から前提だった構造を探す姿勢。",
+      "規約: 実装着手前の比較案提示と影響ファイル・型境界の明示。原則: 既存の継ぎ足しではなく最初から前提だった構造を探す姿勢。",
     prompt: "/t3-pstack-ja:architect 通知配信を同期送信からキュー方式へ移行する設計を2案以上比較して",
     related: ["arena", "blast-radius", "typescript-best-practices"],
     refs: [],
@@ -112,7 +112,7 @@ const SKILL_GUIDES = [
     mechanism:
       "各モデルに独立した worktree で同一課題を実装させ、実装に関わっていない別ベンダのモデルで審査します。最良の土台を選び、敗者案の優れた着想だけをコピペではなく構造に合わせて再実装（接ぎ木）し、実物で検証します。",
     contractVsPrinciple:
-      "確定的契約: worktree 完全分離、異ベンダ審査（2ファミリ多様性）、t3-dispatch.md 準拠。導出原理: 勝者総取りではなく拡張しやすい土台に良いアイデアを統合する。",
+      "規約: worktree 完全分離、異ベンダ審査（2ファミリ多様性）、t3-dispatch.md 準拠。原則: 勝者総取りではなく拡張しやすい土台に良いアイデアを統合する。",
     prompt: "/t3-pstack-ja:arena オフライン同期エンジンの競合解決モジュールを2モデルで競作して最良案に統合して",
     related: ["architect", "swarm", "deep-review"],
     refs: [],
@@ -125,7 +125,7 @@ const SKILL_GUIDES = [
     mechanism:
       "独立した単位（スライス）へ分割して並列ワーカーを走らせ、各ワーカーに検証対象 SHA と計測方法を復唱させたうえで、PASS / ISSUES / BLOCKED の単一レポートへ統合します。",
     contractVsPrinciple:
-      "確定的契約: worktree 分離、SHA・計測条件の明示、単一集約表。導出原理: 並列化による競合を設計でゼロにし、親スレッドを要約だけに保つ。",
+      "規約: worktree 分離、SHA・計測条件の明示、単一集約表。原則: 並列化による競合を設計でゼロにし、親スレッドを要約だけに保つ。",
     prompt: "/t3-pstack-ja:swarm packages/ 配下の全APIクライアントでタイムアウト処理とリトライ設計を並列監査して",
     related: ["arena", "interrogate", "blast-radius"],
     refs: [],
@@ -138,7 +138,7 @@ const SKILL_GUIDES = [
     mechanism:
       "未コミット差分も含めて各レビュアーの worktree に再現し、境界値・競合・異常系で実装を壊しにかかります。親が実コードで再現できた指摘だけを残し、同一原因の指摘は統合します（このスキル自体は修正を行いません）。",
     contractVsPrinciple:
-      "確定的契約: git diff HEAD + git apply による作業差分再現、読み取り専用監査、再現確認ゲート。導出原理: 机上の推測を捨て、反証可能な不具合だけに絞る。",
+      "規約: git diff HEAD + git apply による作業差分再現、読み取り専用監査、再現確認ゲート。原則: 机上の推測を捨て、反証可能な不具合だけに絞る。",
     prompt: "/t3-pstack-ja:interrogate 今回の決済リトライ変更に対して境界値・二重実行で壊せる箇所を探して",
     related: ["deep-review", "blast-radius", "tdd"],
     refs: [],
@@ -151,7 +151,7 @@ const SKILL_GUIDES = [
     mechanism:
       "単純な grep で拾えない動的参照・型推論・ランタイム依存・シリアライズ境界まで辿り、「この変更が安全な唯一の根拠」を特定してレベル1（主張）〜レベル5（実アプリ動作）の証拠階梯で裏付けます。",
     contractVsPrinciple:
-      "確定的契約: 5段階の証拠スケールでの明示。導出原理: 変更行だけでなく『依存している側』から破壊経路を逆算する。",
+      "規約: 5段階の証拠スケールでの明示。原則: 変更行だけでなく『依存している側』から破壊経路を逆算する。",
     prompt: "/t3-pstack-ja:blast-radius SessionToken のペイロード形式変更が全サービスと既存クライアントに与える波及を調べて",
     related: ["deep-review", "interrogate", "architect"],
     refs: [],
@@ -164,7 +164,7 @@ const SKILL_GUIDES = [
     mechanism:
       "別モデルファミリの2名へ並列委譲し、軸A（バグ・破壊的変更・セキュリティ・機能フラグ漏れ）と軸B（コード柔道による単純化・責務混在）を物理的に別ファイルで渡します。互いの軸を読まないため指摘が希釈されず、親が実コード照合して最終報告をまとめます。",
     contractVsPrinciple:
-      "確定的契約: 2ファミリ並列委譲、2軸ファイルの物理分離、PRスレッドは独自監査後に読む。導出原理: 1000行超は禁止ではなく責務混在の兆候として構造から解く。",
+      "規約: 2ファミリ並列委譲、2軸ファイルの物理分離、PRスレッドは独自監査後に読む。原則: 1000行超は禁止ではなく責務混在の兆候として構造から解く。",
     prompt: "/t3-pstack-ja:deep-review 現在のブランチを main との差分で深層レビューして",
     related: ["interrogate", "blast-radius", "deslop"],
     refs: [
@@ -183,7 +183,7 @@ const SKILL_GUIDES = [
     mechanism:
       "T3 環境では watch_pull_request / unwatch_pull_request、外部環境では watch-pr スクリプト（終了コード 0,2,3,4,5,6,7,64）で状態変化を検知します。CI 失敗修正、GraphQL reviewThreads によるレビュー対応、返信までをループし、マージや rebase は明示指示があるまで勝手に実行しません。",
     contractVsPrinciple:
-      "確定的契約: watch-pr 終了コード表、GraphQL reviewThreads、--input JSON 返信、競合時停止。導出原理: 人間のレビュー意図を汲みつつ勝手に危険操作へ踏み込まない。",
+      "規約: watch-pr 終了コード表、GraphQL reviewThreads、--input JSON 返信、競合時停止。原則: 人間のレビュー意図を汲みつつ勝手に危険操作へ踏み込まない。",
     prompt: "/t3-pstack-ja:babysit PR #142 の CI が緑になって全レビューコメントに返信が終わるまで面倒をみて",
     related: ["fix-ci", "fix-merge-conflicts", "make-pr-easy-to-review"],
     refs: [],
@@ -196,7 +196,7 @@ const SKILL_GUIDES = [
     mechanism:
       "T3 の ci_logs / ci_rerun を最優先し、必要に応じて gh pr checks / gh run view --log-failed で失敗ログを取得します。ノイズではなく最初の根本エラーを特定し、ローカルで再現→最小修正→再確認します。既存 flake と差分起因を明確に切り分けます。",
     contractVsPrinciple:
-      "確定的契約: T3 ci_logs/ci_rerun → origin pr → gh CLI の優先順。導出原理: 闇雲なリトライやテスト無効化をせず、再現可能な根本原因だけを直す。",
+      "規約: T3 ci_logs/ci_rerun → origin pr → gh CLI の優先順。原則: 闇雲なリトライやテスト無効化をせず、再現可能な根本原因だけを直す。",
     prompt: "/t3-pstack-ja:fix-ci このブランチの落ちている CI を調べて修正して",
     related: ["babysit", "fix-merge-conflicts", "tdd"],
     refs: [],
@@ -209,7 +209,7 @@ const SKILL_GUIDES = [
     mechanism:
       "git log --merge と merge-base からの差分で双方の意図を読み取り、単なる ours/theirs 選びではなく意味的に統合します。lockfile や自動生成ファイルは手編集せずパッケージマネージャやコード生成器で作り直し、共有ブランチへの force-push 前は必ず確認します。",
     contractVsPrinciple:
-      "確定的契約: ロックファイル・生成物の再生成、共有ブランチ force-push 前の確認。導出原理: 競合マーカーの機械処理ではなく両ブランチの設計意図を両立させる。",
+      "規約: ロックファイル・生成物の再生成、共有ブランチ force-push 前の確認。原則: 競合マーカーの機械処理ではなく両ブランチの設計意図を両立させる。",
     prompt: "/t3-pstack-ja:fix-merge-conflicts origin/main に rebase して競合を安全に解消して",
     related: ["babysit", "make-pr-easy-to-review", "fix-ci"],
     refs: [],
@@ -222,7 +222,7 @@ const SKILL_GUIDES = [
     mechanism:
       "書き換え前に PR head と HEAD の一致を確認しバックアップブランチを作成。リファクタと機能追加を依存順コミットへ再編成した後、最終ツリー（HEAD^{tree}）が元コミットと完全一致することを証明し、元 HEAD 固定の --force-with-lease で安全に push します。",
     contractVsPrinciple:
-      "確定的契約: バックアップ作成、HEAD^{tree} 不変証明、元 HEAD 固定の --force-with-lease。導出原理: コード挙動を1ビットも変えずにレビュアーの読解コストだけを下げる。",
+      "規約: バックアップ作成、HEAD^{tree} 不変証明、元 HEAD 固定の --force-with-lease。原則: コード挙動を1ビットも変えずにレビュアーの読解コストだけを下げる。",
     prompt: "/t3-pstack-ja:make-pr-easy-to-review この PR のコミット履歴をレビューしやすい依存順に整理して",
     related: ["deslop", "deep-review", "babysit"],
     refs: [],
@@ -235,7 +235,7 @@ const SKILL_GUIDES = [
     mechanism:
       "コメントやワークアラウンドを機械的に消すのではなく、「なぜそれが必要に見えたか」を辿って命名や型や制御フローを整理し、コード自体が意図を語る状態にします。テストと挙動を保ったままノイズだけを削ぎ落とします。",
     contractVsPrinciple:
-      "確定的契約: 既存の公開挙動・テストを壊さない検証。導出原理: 引き算の原理で読み手の認知負荷と将来の保守地雷を減らす。",
+      "規約: 既存の公開挙動・テストを壊さない検証。原則: 引き算の原理で読み手の認知負荷と将来の保守地雷を減らす。",
     prompt: "/t3-pstack-ja:deslop 今回の差分から不要なコメント・過剰な防御コード・場当たり的な型キャストを掃除して",
     related: ["deep-review", "typescript-best-practices", "unslop"],
     refs: [],
@@ -250,7 +250,7 @@ const SKILL_GUIDES = [
     mechanism:
       "表面のファイル一覧ではなく、データの入口から出口までの変換・状態の単一所有者・境界で守られている不変条件に絞って現在形（how）を整理します。小規模な質問はスレッド内で即答し、広大な探索だけ委譲します。",
     contractVsPrinciple:
-      "確定的契約: 根拠ファイル・行番号の実コード裏付け。導出原理: 実装細部の羅列ではなく、読み手が頭の中で実行を再現できるメンタルモデルを渡す。",
+      "規約: 根拠ファイル・行番号の実コード裏付け。原則: 実装細部の羅列ではなく、読み手が頭の中で実行を再現できるメンタルモデルを渡す。",
     prompt: "/t3-pstack-ja:how 認証セッションの生成から失効・リフレッシュまでの仕組みを教えて",
     related: ["why", "teach", "blast-radius"],
     refs: [],
@@ -263,7 +263,7 @@ const SKILL_GUIDES = [
     mechanism:
       "git blame / git log -S / PR・Issue 履歴などの一次記録を掘り、確認できた事実と推測をはっきり分けて回答します。記録が残っていない場合は正直に不明と伝え、もっともらしい作り話をしません。",
     contractVsPrinciple:
-      "確定的契約: コミット SHA・PR・Issue など一次証跡の引用と事実/推論の分離。導出原理: 歴史的経緯を知らずに善意のリファクタで地雷を踏む事故を防ぐ。",
+      "規約: コミット SHA・PR・Issue など一次証跡の引用と事実/推論の分離。原則: 歴史的経緯を知らずに善意のリファクタで地雷を踏む事故を防ぐ。",
     prompt: "/t3-pstack-ja:why worker の同時実行数上限が 4 に固定されている理由を履歴から調べて",
     related: ["how", "teach", "recall"],
     refs: [],
@@ -276,7 +276,7 @@ const SKILL_GUIDES = [
     mechanism:
       "現在の仕組み（how）と設計理由（why）を1つのストーリーに統合し、全体像 → 核心データ構造 → 具体例トレースの順で段階的に説明します。専門用語は平易な日本語で噛み砕きます。",
     contractVsPrinciple:
-      "確定的契約: 実コード・一次記録に裏打ちされた正確な説明。導出原理: 相手の現在地に合わせて認知負荷を階段状に積む教育設計。",
+      "規約: 実コード・一次記録に裏打ちされた正確な説明。原則: 相手の現在地に合わせて認知負荷を階段状に積む教育設計。",
     prompt: "/t3-pstack-ja:teach このリポジトリのリアクティブ状態管理の仕組みを初心者にも腑に落ちる順で解説して",
     related: ["how", "why", "reframe", "technical-writing"],
     refs: [],
@@ -289,7 +289,7 @@ const SKILL_GUIDES = [
     mechanism:
       "要件を勝手に膨らませず、まず専門家の着眼点・加工前の一次データ・具体的な道具と手法・外部の反証可能な確認条件の4点を明示した上で、それらを織り込んだ研ぎ直しプロンプトを返します（タスク自体は実行しません）。",
     contractVsPrinciple:
-      "確定的契約: スコープ非拡張・タスク非実行・4つの問いを示してから書き直す。導出原理: 良い答えは良い問いと反証条件から生まれる。",
+      "規約: スコープ非拡張・タスク非実行・4つの問いを示してから書き直す。原則: 良い答えは良い問いと反証条件から生まれる。",
     prompt: "/t3-pstack-ja:sharpen 「このAPIが遅いから原因調べて直して」を的確な調査依頼に磨き上げて",
     related: ["reframe", "poteto-help", "figure-it-out"],
     refs: [],
@@ -302,7 +302,7 @@ const SKILL_GUIDES = [
     mechanism:
       "問題構造を抽象化し、対応する専門用語（10語前後、狭い問題なら少数）と隣接分野の構造的類推を提示します。参照リンクは実在確認したものだけを載せ、架空の論文や URL を混ぜません。",
     contractVsPrinciple:
-      "確定的契約: 実在確認済みリンクのみ提示。導出原理: 問題の表現（名前）を変えると、既存の定理や設計パターンが一気に使えるようになる。",
+      "規約: 実在確認済みリンクのみ提示。原則: 問題の表現（名前）を変えると、既存の定理や設計パターンが一気に使えるようになる。",
     prompt: "/t3-pstack-ja:reframe 分散ジョブの重複実行と部分失敗の再試行設計を別分野の概念で捉え直して",
     related: ["sharpen", "architect", "teach"],
     refs: [],
@@ -315,7 +315,7 @@ const SKILL_GUIDES = [
     mechanism:
       "現在の projectId に限定して過去スレッドを検索（allProjects は使わない）しつつ、すべての記憶主張を現在の git / gh 実状態と照合します。期間サマリーでは --no-merges と著者日付（%ad）で正確に集計します。",
     contractVsPrinciple:
-      "確定的契約: projectId 必須・allProjects 禁止、git/gh 実状態照合、%ad 著者日付再確認。導出原理: 古い会話ログを鵜呑みにせず、現在のリポジトリ事実で裏を取る。",
+      "規約: projectId 必須・allProjects 禁止、git/gh 実状態照合、%ad 著者日付再確認。原則: 古い会話ログを鵜呑みにせず、現在のリポジトリ事実で裏を取る。",
     prompt: "/t3-pstack-ja:recall 先週から今日までにこのプロジェクトで進めた作業と残課題をまとめて",
     related: ["ketchup", "why", "reflect"],
     refs: [],
@@ -328,7 +328,7 @@ const SKILL_GUIDES = [
     mechanism:
       "ログを開き直さずにそのまま返信・決断できる情報だけを残し、判断待ち項目には選択肢・リスク・推奨案を添えます。視覚的な報告が必要な場合は html_preview → ヘッドレス描画 → ffmpeg で字幕付き MP4 動画（4〜6文字/秒以上）も生成できます。",
     contractVsPrinciple:
-      "確定的契約: 動画生成パイプライン（html_preview / 1280x800 yuv420p / 4〜6文字毎秒）。導出原理: 報告の完了基準は文字数ではなく『この1通だけで意思決定できるか』。",
+      "規約: 動画生成パイプライン（html_preview / 1280x800 yuv420p / 4〜6文字毎秒）。原則: 報告の完了基準は文字数ではなく『この1通だけで意思決定できるか』。",
     prompt: "/t3-pstack-ja:ketchup 前回の指示からこれまでの進捗と判断待ち事項をすぐ返信できる形でまとめて",
     related: ["recall", "show-me-your-work", "unslop"],
     refs: [{ label: "video.md（字幕動画生成ガイド）", path: "skills/ketchup/references/video.md" }],
@@ -343,7 +343,7 @@ const SKILL_GUIDES = [
     mechanism:
       "修正前に失敗するテスト（Red）を観測してテスト自身の検出力を証明し、最小修正で通過（Green）を確認します。内部実装のモック地獄や維持費が高すぎるフィクスチャになる場合は無理に単体テストへ押し込めず、実物再現スクリプトへ切り替えます。",
     contractVsPrinciple:
-      "確定的契約: Red（失敗観測）→ Green（通過観測）の順序。導出原理: テストの網羅率ではなく、内部リファクタに耐える『振る舞い境界』で固定する。",
+      "規約: Red（失敗観測）→ Green（通過観測）の順序。原則: テストの網羅率ではなく、内部リファクタに耐える『振る舞い境界』で固定する。",
     prompt: "/t3-pstack-ja:tdd タイムゾーン跨ぎの日次集計バグを失敗テスト先行で修正して",
     related: ["verification-skill", "fix-ci", "interrogate"],
     refs: [],
@@ -356,7 +356,7 @@ const SKILL_GUIDES = [
     mechanism:
       "アムダールの法則と帯域幅の概算、本番同等データ規模、エラー0件確認、仕事が省略されていない実出力検証、交互 A/B 実行（最低5回の中央値とレンジ）など7観点で性能主張を検証します。",
     contractVsPrinciple:
-      "確定的契約: 交互 A/B 最低5回・中央値＋レンジ・エラー0確認。導出原理: 速い数字を作るのではなく『偽の高速化』をすべて反証し切る。",
+      "規約: 交互 A/B 最低5回・中央値＋レンジ・エラー0確認。原則: 速い数字を作るのではなく『偽の高速化』をすべて反証し切る。",
     prompt: "/t3-pstack-ja:benchmark-checklist 新しいパーサの3倍高速化という計測結果を7観点で検算して",
     related: ["tdd", "verification-skill", "figure-it-out"],
     refs: [],
@@ -369,7 +369,7 @@ const SKILL_GUIDES = [
     mechanism:
       "Create（初期生成）と Maintain（変更追従）の単一ライフサイクルを持ち、Doctor 事前診断・隔離ポートと隔離状態・起動した PID のみ停止（pkill/killall 禁止）・証拠ファイル非削除の安全契約を組み込みます。保守実行は clean / changed / blocked で終了します。",
     contractVsPrinciple:
-      "確定的契約: Doctor 先行、PID 単位停止、証拠保全、clean/changed/blocked 判定。導出原理: モックではなくユーザーが触る現実面で動くことを毎回同じ品質で証明する。",
+      "規約: Doctor 先行、PID 単位停止、証拠保全、clean/changed/blocked 判定。原則: モックではなくユーザーが触る現実面で動くことを毎回同じ品質で証明する。",
     prompt: "/t3-pstack-ja:verification-skill この Web アプリ向けに主要導線を実ブラウザ検証する verify-app スキルを作って",
     related: ["formal-verification", "tdd", "poteto-mode"],
     refs: [
@@ -386,7 +386,7 @@ const SKILL_GUIDES = [
     mechanism:
       "仕様をモデル化した後、わざとバグを注入してモデル検査が確実に失敗すること（変異感度）を証明し、対象コードの同期 SHA を記録します。反例が見つかったら実コードへリプレイし、in sync / updated / bug / blocked で終了します。",
     contractVsPrinciple:
-      "確定的契約: 変異テスト通過証明、同期 SHA 記録、実コード反例リプレイ、4状態終了。導出原理: 仕様と実装が乖離した『飾りの形式仕様』を許さない。",
+      "規約: 変異テスト通過証明、同期 SHA 記録、実コード反例リプレイ、4状態終了。原則: 仕様と実装が乖離した『飾りの形式仕様』を許さない。",
     prompt: "/t3-pstack-ja:formal-verification 注文ステータス遷移と在庫引当の並行制御を検証する形式検証スキルを作って",
     related: ["statechart", "verification-skill", "architect"],
     refs: [],
@@ -399,7 +399,7 @@ const SKILL_GUIDES = [
     mechanism:
       "TLC（500状態/100,000状態の上限管理）や Lean 4（v4.34.1 固定）をパイプラインで実行し、標準化された classDef スタイル付きの Mermaid 図・breaks/mayBreak 判定・平易なレポートファイルを生成します。",
     contractVsPrinciple:
-      "確定的契約: Lean v4.34.1 ピン、CLI 引数・--view エクスポート・状態上限・出力ファイル名・CSS 契約。導出原理: 形式手法の出力を専門家以外も読める視覚的証拠へ翻訳する。",
+      "規約: Lean v4.34.1 ピン、CLI 引数・--view エクスポート・状態上限・出力ファイル名・CSS 契約。原則: 形式手法の出力を専門家以外も読める視覚的証拠へ翻訳する。",
     prompt: "/t3-pstack-ja:statechart specs/OrderFlow.tla を検査して状態図と不変条件違反の有無をレポートして",
     related: ["formal-verification", "architect", "teach"],
     refs: [{ label: "render.md（Mermaid 描画・CSS 仕様）", path: "skills/statechart/references/render.md" }],
@@ -412,7 +412,7 @@ const SKILL_GUIDES = [
     mechanism:
       "「コンパイラを味方につけて不正状態を表現不能にし、境界でのみ未知データをパースする」を軸に、判別共用体・exhaustive check（satisfies never）・ブランド型・zod 等による境界検証パターンを適用します。",
     contractVsPrinciple:
-      "確定的契約: paths: [**/*.ts, **/*.tsx]、strict TypeScript で実際に型検査を通すパターン群。導出原理: 実行時防御を散らすのではなく、型システムで違法状態をコンパイル前に消す。",
+      "規約: paths: [**/*.ts, **/*.tsx]、strict TypeScript で実際に型検査を通すパターン群。原則: 実行時防御を散らすのではなく、型システムで違法状態をコンパイル前に消す。",
     prompt: "/t3-pstack-ja:typescript-best-practices この API レスポンス処理と状態管理を判別共用体と境界パースへ書き換えて",
     related: ["architect", "deslop", "correct"],
     refs: [{ label: "patterns.md（型パターン実装集）", path: "skills/typescript-best-practices/references/patterns.md" }],
@@ -427,7 +427,7 @@ const SKILL_GUIDES = [
     mechanism:
       "英語の禁止語リスト丸暗記ではなく、「前置き・水増し修飾・主語欠落・同じ内容の言い換え・装飾だけの箇条書き」を取り除く情報密度の原理で推敲します。削っても意味が減らない語を徹底して落とします。",
     contractVsPrinciple:
-      "確定的契約: 元の事実・技術仕様・数値を落とさない。導出原理: すべての文に『削ると読み手の判断が変わる情報』だけを宿らせる。",
+      "規約: 元の事実・技術仕様・数値を落とさない。原則: すべての文に『削ると読み手の判断が変わる情報』だけを宿らせる。",
     prompt: "/t3-pstack-ja:unslop この設計提案書と README を簡潔で芯のある日本語に推敲して",
     related: ["technical-writing", "deslop", "no-prose"],
     refs: [],
@@ -440,7 +440,7 @@ const SKILL_GUIDES = [
     mechanism:
       "チュートリアル／ハウツー／リファレンス／解説の4モード（Diátaxis）が混ざるのを防ぎ、結論先行・条件先行・一文一義・具体例付きで読み手のワーキングメモリ消費を最小化します。",
     contractVsPrinciple:
-      "確定的契約: 記載するコマンド・パス・設定例の実在確認。導出原理: 書き手の時系列ではなく、読み手が次に取る行動と疑問の順序で構造化する。",
+      "規約: 記載するコマンド・パス・設定例の実在確認。原則: 書き手の時系列ではなく、読み手が次に取る行動と疑問の順序で構造化する。",
     prompt: "/t3-pstack-ja:technical-writing この CLI ツールの README を導入手順とリファレンスに整理して書き直して",
     related: ["unslop", "teach", "poteto-help"],
     refs: [],
@@ -453,7 +453,7 @@ const SKILL_GUIDES = [
     mechanism:
       "最初に反証可能な「完了述語（何が観測できたら終わりか）」を定義し、最も不確実性の高い仮説から潰す実験ワークフローを組んで反復します。同じ前提で2回詰まったら前提自体を棄却して組み直します。",
     contractVsPrinciple:
-      "確定的契約: 反証可能な完了述語と停止条件の明文化。導出原理: 固定レシピに頼らず、不確実性の大きい順に情報を獲得して収束させる。",
+      "規約: 反証可能な完了述語と停止条件の明文化。原則: 固定レシピに頼らず、不確実性の大きい順に情報を獲得して収束させる。",
     prompt: "/t3-pstack-ja:figure-it-out 夜間バッチが稀にメモリ枯渇する原因を特定して再現・恒久対策まで進めて",
     related: ["show-me-your-work", "sharpen", "benchmark-checklist"],
     refs: [],
@@ -466,7 +466,7 @@ const SKILL_GUIDES = [
     mechanism:
       "log.sh を使って意思決定・証拠・保留事項を追記専用 TSV（スプレッドシート数式インジェクション防御付き）へ記録し、作業後にトランスクリプトとの照合および異ベンダモデルによる独立監査を行います。",
     contractVsPrinciple:
-      "確定的契約: log.sh CLI・追記専用 TSV スキーマ・数式セル防御・異ベンダ監査。導出原理: 事後の綺麗な作文ではなく、実行時の一次証跡で誠実さを検証する。",
+      "規約: log.sh CLI・追記専用 TSV スキーマ・数式セル防御・異ベンダ監査。原則: 事後の綺麗な作文ではなく、実行時の一次証跡で誠実さを検証する。",
     prompt: "/t3-pstack-ja:show-me-your-work 今回の大規模移行作業の意思決定ログを監査して漏れや根拠薄弱な箇所を洗い出して",
     related: ["figure-it-out", "ketchup", "deep-review"],
     refs: [],
@@ -479,7 +479,7 @@ const SKILL_GUIDES = [
     mechanism:
       "失敗の根本原因を分析し、①アーキテクチャ変更 → ②型システム → ③修正方法まで示す Lint → ④自動テスト → ⑤スクリプト → ⑥最後の手段として最小散文、の優先順位で強制機構へ落とし込みます。",
     contractVsPrinciple:
-      "確定的契約: 強制機構の適用後に再現テスト・検証で防げることを確認。導出原理: 原理5『教訓の構造化』を直接実行し、注意書きの肥大化を防ぐ。",
+      "規約: 強制機構の適用後に再現テスト・検証で防げることを確認。原則: 原則5『教訓の構造化』を直接実行し、注意書きの肥大化を防ぐ。",
     prompt: "/t3-pstack-ja:correct API ハンドラで認可チェックを付け忘れるミスが再発しない構造にして",
     related: ["no-prose", "reflect", "typescript-best-practices"],
     refs: [],
@@ -492,7 +492,7 @@ const SKILL_GUIDES = [
     mechanism:
       "散文ルールを機械強制できるものからコード・型・Lint へ移行し、残った散文も「これを抜いてもモデルが同じ判断をするか」を盲検アブレーションで検証して不要文を大胆に削ります。",
     contractVsPrinciple:
-      "確定的契約: 盲検比較・順序入替による品質維持確認。導出原理: 賢いモデルほど無駄な説教を減らす方が精度も速度も上がる。",
+      "規約: 盲検比較・順序入替による品質維持確認。原則: 賢いモデルほど無駄な説教を減らす方が精度も速度も上がる。",
     prompt: "/t3-pstack-ja:no-prose このリポジトリの AGENTS.md を精査して、型・Lint 化できる項目と不要な散文を整理して",
     related: ["correct", "unslop", "reflect"],
     refs: [],
@@ -505,7 +505,7 @@ const SKILL_GUIDES = [
     mechanism:
       "セッション中の手戻りや発見を振り返り、一回性の出来事を除いた「半年後も有効な原理・落とし穴」だけを抽出して、新規ファイル乱造ではなく既存スキルやプレイブックへの最小編集案として提案します。",
     contractVsPrinciple:
-      "確定的契約: 既存スキルへの具体的な差分提案、無断書き込み禁止。導出原理: 経験を増やすのではなく、少ない言葉の解像度を上げて資産化する。",
+      "規約: 既存スキルへの具体的な差分提案、無断書き込み禁止。原則: 経験を増やすのではなく、少ない言葉の解像度を上げて資産化する。",
     prompt: "/t3-pstack-ja:reflect 今回のセッションで出た手戻りから、既存スキルに反映すべき恒久的な教訓だけを提案して",
     related: ["correct", "no-prose", "automate-me"],
     refs: [],
@@ -516,9 +516,9 @@ const SKILL_GUIDES = [
     subtitle: "会話履歴と短い対話から自分の作業流儀を抽出し、個人用 <handle>-mode を作成",
     when: "自分好みの設計観・レビュー基準・口調・ワークフローを凝縮した、自分専用のパーソナルモードスキルを作りたいときに使います。",
     mechanism:
-      "過去のやり取りと数問の対話から好みの判断軸と反復パターンを抽出し、poteto-mode と同じ「確定的契約＋導出原理」構造で個人用 <handle>-mode スキルを組み立てます。",
+      "過去のやり取りと数問の対話から好みの判断軸と反復パターンを抽出し、poteto-mode と同じ「規約＋原則」構成で個人用 <handle>-mode スキルを組み立てます。",
     contractVsPrinciple:
-      "確定的契約: スキル構造・frontmatter・露出設計の準拠。導出原理: 好みの箇条書きを並べるのではなく、判断が一貫して導かれる上位原理へ圧縮する。",
+      "規約: スキル構造・frontmatter・露出設計の準拠。原則: 好みの箇条書きを並べるのではなく、一貫した判断につながる原則へ圧縮する。",
     prompt: "/t3-pstack-ja:automate-me 自分の普段の開発スタイルを聞き取って専用の個人モードスキルを設計して",
     related: ["poteto-mode", "reflect", "no-prose"],
     refs: [],

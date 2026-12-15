@@ -28,7 +28,7 @@ disable-model-invocation: true
 
 | やりたいこと | スキル |
 | --- | --- |
-| 規模のあるタスクを導出原理と実物検証で進める | [`poteto-mode`](../poteto-mode/SKILL.md) |
+| 規模のあるタスクを基本原則と実物検証で進める | [`poteto-mode`](../poteto-mode/SKILL.md) |
 | ロール別モデル・推論予算・フックを設定する | [`setup-pstack`](../setup-pstack/SKILL.md) |
 | スキル選び・使い方・トラブルシュートを尋ねる | `poteto-help`（本スキル） |
 | 境界をまたぐ実装前に型・状態所有・モジュール構造を比較設計する | [`architect`](../architect/SKILL.md) |
@@ -66,7 +66,7 @@ disable-model-invocation: true
 
 **紛らわしい使い分け**: `how`（仕組み）／`why`（経緯）／`teach`（両方を平易解説）。`interrogate`（実行で実証した不具合のみ）／`deep-review`（2軸の静的深層監査）／`blast-radius`（差分外の安全前提実証）。`arena`（同課題の競作＋接ぎ木）／`swarm`（分割網羅またはレース）。`recall`（過去スレッド横断・期間成果）／`ketchup`（本チャットの差分キャッチアップ）。`correct`（失敗から構造防御）／`no-prose`（既存散文の棚卸しと削減）。
 
-**5つのプレイブック（`poteto-mode` が自動選択、コマンドなし）**: [`code-and-design.md`](../poteto-mode/playbooks/code-and-design.md)（実装・リファクタ・試作・段階計画）、[`debug-and-perf.md`](../poteto-mode/playbooks/debug-and-perf.md)（バグ・解析・性能・ヒルクライム）、[`pr-and-shipping.md`](../poteto-mode/playbooks/pr-and-shipping.md)（PR 作成・Babysit・スタック出荷）、[`autonomous-ops.md`](../poteto-mode/playbooks/autonomous-ops.md)（自律ループ・Autopilot・引き継ぎ・一時停止・worktree 整理）、[`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md)（スキル執筆・盲検評価）。5大導出原理は [`poteto-mode`](../poteto-mode/SKILL.md) と [`principles.md`](../poteto-mode/references/principles.md) に集約されている。
+**5つのプレイブック（`poteto-mode` が自動選択、コマンドなし）**: [`code-and-design.md`](../poteto-mode/playbooks/code-and-design.md)（実装・リファクタ・試作・段階計画）、[`debug-and-perf.md`](../poteto-mode/playbooks/debug-and-perf.md)（バグ・解析・性能・ヒルクライム）、[`pr-and-shipping.md`](../poteto-mode/playbooks/pr-and-shipping.md)（PR 作成・Babysit・スタック出荷）、[`autonomous-ops.md`](../poteto-mode/playbooks/autonomous-ops.md)（自律ループ・Autopilot・引き継ぎ・一時停止・worktree 整理）、[`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md)（スキル執筆・盲検評価）。5つの基本原則は [`poteto-mode`](../poteto-mode/SKILL.md) と [`principles.md`](../poteto-mode/references/principles.md) に集約されている。
 
 ## 4. トラブルシュートと自分用カスタマイズ
 

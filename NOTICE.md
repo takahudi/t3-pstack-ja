@@ -1,6 +1,6 @@
 # NOTICE
 
-`t3-pstack-ja` は MIT ライセンスで公開された以下の上流プロジェクト群を基に、「確定的契約と導出原理の分離」という設計思想のもと日本語で全面再構築・再編したプラグインです。
+`t3-pstack-ja` は MIT ライセンスで公開された以下の上流プロジェクト群を基に、「規約・安全境界と判断原則の分離」という2層構成で日本語へ再設計・再編したプラグインです。
 
 | 対象コンポーネント | 上流リポジトリ | 著作権表示 | ライセンス |
 | --- | --- | --- | --- |
@@ -11,4 +11,4 @@
 | Worktree 安全削除ステップ | [sergchil/jutsu](https://github.com/sergchil/jutsu/commit/da9442422c72cc99442c1ce3500d2f2485234a31) | (c) 2026 Sergey Chilingaryan | [MIT](LICENSE) |
 | T3 Code オーケストレーション適応 (`t3-pstack`, `t3-sheet.mjs`) | [chhoumann/t3-pstack](https://github.com/chhoumann/t3-pstack) | (c) 2026 Christian Bager Bach Houmann | [MIT](LICENSE) |
 
-日本語による導出原理ベースの再設計・スキル統合・インストーラおよび検証ツール群は (c) 2026 TAKAFUJI Masaya により同一の [MIT ライセンス](LICENSE) で提供されます。
+日本語による規約・原則分離の再設計、スキル統合、インストーラおよび検証ツール群は (c) 2026 TAKAFUJI Masaya により同一の [MIT ライセンス](LICENSE) で提供されます。

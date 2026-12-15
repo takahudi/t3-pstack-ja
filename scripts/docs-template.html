@@ -1582,10 +1582,10 @@ function renderHome() {
   mainEl.innerHTML = `
     <section class="hero">
       <div class="eyebrow">T3 Code / Claude / Codex / Antigravity / Kiro</div>
-      <h1>公式の暗記ではなく、<br />「導出原理」で動くスキル群。</h1>
+      <h1>ツール仕様は厳密に、<br />設計判断は原則で。</h1>
       <p class="hero-lead">
-        <code>t3-pstack</code> を日本語で構造から再設計したエンジニアリングスキルライブラリ。
-        推論では当てられない外部ツール契約だけを厳密に定義し、設計・検証・レビューは上位の思想から状況に応じて導きます。
+        <code>t3-pstack</code> を日本語で再設計した T3 Code 向けエンジニアリングスキル群。
+        推論では当てられない外部ツールの規約と安全境界だけを厳密に固定し、設計・検証・レビューは判断原則から状況に応じて組み立てます。
         左のサイドバーまたはカードから、全35スキルと5プレイブックの解説・本体全文を閲覧できます。
       </p>
       <div class="cmd-bar">
@@ -1696,14 +1696,14 @@ function renderHome() {
     <section class="block">
       <div class="sec-head">
         <p class="sec-kicker">Architecture</p>
-        <h2>確定的契約（公理）と導出原理（定理）の分離</h2>
-        <p class="sec-desc">すべてを細かい手順書にすると AI は頑固になり、すべてを精神論にすると外部ツールで詰まる。境界を明確に分けました。</p>
+        <h2>規約層と原則層の分離</h2>
+        <p class="sec-desc">すべてを固定手順書にすると AI はエッジケースで硬直し、すべてを抽象指針にすると外部ツールで詰まる。境界を明確に分けました。</p>
       </div>
       <div class="layers">
         <div class="layer-card">
-          <span class="layer-tag axiom">Layer 1 / 確定的契約</span>
-          <h3>カチッとした仕様にする領域</h3>
-          <p>外部コード・CLI・ハーネスが機械的に解釈する契約や、破ると競合・データ損失を起こす境界は曖昧さなく記述し、スクリプトで検証します。</p>
+          <span class="layer-tag axiom">Layer 1 / 規約・安全境界</span>
+          <h3>厳密に固定する領域</h3>
+          <p>外部コード・CLI・ハーネスが機械的に解釈する仕様や、破ると競合・データ損失を起こす境界は曖昧さなく記述し、スクリプトで検証します。</p>
           <ul class="layer-list">
             <li><code>t3-dispatch.md</code>: T3 <code>delegate_task</code>・worktree 分離・モデル解決の単一情報源</li>
             <li><code>models.md</code> / <code>t3-sheet.mjs</code>: 9ロール文法・2ファミリ多様性の機械検証</li>
@@ -1712,14 +1712,14 @@ function renderHome() {
           </ul>
         </div>
         <div class="layer-card">
-          <span class="layer-tag derive">Layer 2 / 導出原理</span>
-          <h3>上位の思想・考え方を書く領域</h3>
+          <span class="layer-tag derive">Layer 2 / 判断原則</span>
+          <h3>状況に応じて判断する領域</h3>
           <p>タスク規模や不確実性で最適解が変わる判断には、固定ステップや禁止語表の代わりに「何の不変条件を守るか」を書きます。</p>
           <ul class="layer-list">
-            <li>24個の細切れ <code>principle-*</code> と強制ファイル開封儀式を廃止し5原理へ統合</li>
+            <li>24個の細切れ <code>principle-*</code> と強制ファイル開封儀式を廃止し5つの基本原則へ統合</li>
             <li>1ファイル修正への強制委譲や形式的チェックポイントを撤廃</li>
             <li><code>deep-review</code> を2軸へ物理分離し、並列レビュアーが互いの軸を読まない構造に</li>
-            <li><code>unslop</code>・<code>technical-writing</code>・<code>ketchup</code> を日本語の情報密度・読字速度から再導出</li>
+            <li><code>unslop</code>・<code>technical-writing</code>・<code>ketchup</code> を日本語の情報密度・読字速度から再設計</li>
           </ul>
         </div>
       </div>
@@ -1728,7 +1728,7 @@ function renderHome() {
     <section class="block">
       <div class="sec-head">
         <p class="sec-kicker">Core Principles</p>
-        <h2>poteto-mode の5大導出原理</h2>
+        <h2>poteto-mode の5つの基本原則</h2>
         <p class="sec-desc">暗記するチェックリストではなく、判断に迷ったとき立ち返る検算軸です。</p>
       </div>
       <div class="principles">
@@ -1881,7 +1881,7 @@ function renderSkillPage(name) {
         </div>
       </div>
       <div class="guide-item">
-        <h4>確定的契約 vs 導出原理のポイント</h4>
+        <h4>規約 vs 原則のポイント</h4>
         <p>${escapeHtml(s.contractVsPrinciple)}</p>
       </div>
       <div class="guide-item">
@@ -2027,7 +2027,7 @@ function renderPhilosophyPage() {
         <h1 class="doc-title sans">設計思想（Philosophy）</h1>
         <span class="badge manual">Architecture Guide</span>
       </div>
-      <p class="doc-subtitle">「確定的契約」と「導出原理」の2層構造で t3-pstack を日本語再設計した背景と原則。</p>
+      <p class="doc-subtitle">「規約・安全境界」と「判断原則」の2層構成で t3-pstack を日本語再設計した背景と基準。</p>
       <div class="meta-badges">
         <span class="badge">${escapeHtml(ph.path)}</span>
         <span class="badge">${ph.lines} 行 / 約 ${ph.tokens} tokens</span>

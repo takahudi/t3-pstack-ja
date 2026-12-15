@@ -1,8 +1,8 @@
 {
   "name": "t3-pstack-ja",
-  "displayName": "t3-pstack-ja (日本語・導出原理版 pstack for T3 Code)",
+  "displayName": "t3-pstack-ja (日本語版 pstack for T3 Code)",
   "version": "1.0.0",
-  "description": "確定的契約（ツール・スキーマ）と導出原理（上位の思想・考え方）を分離して日本語で再構築した T3 Code 向けエンジニアリングスキル群。",
+  "description": "ツール仕様は厳密に、設計判断は原則で。規約・安全境界と判断原則を分離して日本語で再設計した T3 Code 向けエンジニアリングスキル群。",
   "author": {
     "name": "TAKAFUJI Masaya"
   },

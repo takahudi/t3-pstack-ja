@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 PR をマージ可能状態へ近づける。**マージ可能かどうかの判定までが Babysit の仕事で、マージ判断は人間のもの**である。明示的に指示されない限り、マージ・ベースブランチへのリベース・リターゲット・force-push は行わない。
 
-PR 監視（`watch-pr`・T3 `watch_pull_request`・コメント取得／返信）の確定的契約は本スキルを正本とする。レビュー指摘の判定基準は [`bugbot-triage.md`](../poteto-mode/references/bugbot-triage.md) に従う。
+PR 監視（`watch-pr`・T3 `watch_pull_request`・コメント取得／返信）の規約は本スキルを正本とする。レビュー指摘の判定基準は [`bugbot-triage.md`](../poteto-mode/references/bugbot-triage.md) に従う。
 
 ## 1. モードの導出（最初の1行で宣言する）
 
@@ -20,7 +20,7 @@ PR 監視（`watch-pr`・T3 `watch_pull_request`・コメント取得／返信�
 | `threads-only` | 「レビューコメントまとめて」「指摘を捌いて」 | レビュースレッドと議論コメントを取得・要約・トリアージする。修正まで頼まれていれば修正と返信も行う | CI 修正・競合解消 |
 | `check` | 「今どうなってる？」 | 状態を1回取得して報告する | 修正・待機ループ |
 
-## 2. 確定的契約
+## 2. 規約（外部ツールと監視仕様）
 
 ### 監視スクリプト `watch-pr`
 
@@ -85,7 +85,7 @@ origin pr thread reply <thread-id> <pr> --body-file <reply-file>
 
 修正を伴う返信は、その修正を push してから送り、コミットを引用する。
 
-## 3. 導出原理
+## 3. 原則
 
 - **ブロッカーは上流から潰す**: 順序は競合 → スレッド → CI。競合が残ったまま CI を直しても head が変わってやり直しになる。
 - **競合は報告で止まる**: 競合とベースの陳腐化は、どのブランチにリベースが要るかを報告して止まる。解消を明示的に頼まれたときだけ [`fix-merge-conflicts`](../fix-merge-conflicts/SKILL.md) に進む。報告には、trunk 側で削除・移動対象のコードに新しい呼び出し元が増えていないか（ドリフト）の確認も含める。

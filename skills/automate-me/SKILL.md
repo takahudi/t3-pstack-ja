@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Automate me（作業流儀を個人用 mode スキルにする）
 
-成果物は、エージェントがそのユーザーのやり方で働くための `<handle>-mode` スキル1つである（例: `jay-mode`）。良い mode スキルは「そのユーザーが既定と違うやり方をしている点」だけを、導出原理として短く書いたものである。マニュアルではない。
+成果物は、エージェントがそのユーザーのやり方で働くための `<handle>-mode` スキル1つである（例: `jay-mode`）。良い mode スキルは「そのユーザーが既定と違うやり方をしている点」だけを、判断原則として短く書いたものである。マニュアルではない。
 
 ## 0. 既存スキルの確認
 
@@ -42,7 +42,7 @@ disable-model-invocation: true
 - **主語**: 命令文では作者の名前ではなく「ユーザー」と書く。
 - **スキル作成の作法**: [`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md) の執筆原則に従い、ハーネスにスキル作成スキル（`skill-creator` など）があれば併用する。文面は [`unslop`](../unslop/SKILL.md) で推敲する。
 
-### 配置とフロントマター（確定的契約）
+### 配置とフロントマター（規約）
 
 - **パス**: 既存スキルのカテゴリを保つ。新規なら、そのハンドルの個人用カテゴリがリポジトリに既にあれば `<skills dir>/<handle>/<handle>-mode/SKILL.md`、なければ `<skills dir>/<handle>-mode/SKILL.md`。ユーザーが個人用を望めばユーザー階層のスキルディレクトリに置く。`<skills dir>` は Claude Code なら `.claude/skills`、Kiro なら `.kiro/skills`、それ以外は `.agents/skills`。
 - **`name`**: ディレクトリ名（`<handle>-mode`）と一致させる。
