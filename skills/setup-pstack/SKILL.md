@@ -14,7 +14,8 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
 - 先頭のコメント行に `# defaults: 3` と `# budget: <large|medium|small> (<effort>)` を必ず含める。`<effort>` はラベルに対応する `xhigh` / `high` / `medium`。
 - ロール行は `<role>: <value>` の1行1ロール。ロール名は [`models.json`](../../models.json) の `roles[].role` と完全一致する次の9つだけを使う（小文字・コロンの後は半角スペース1つ・インデントや装飾なし）。
   - 単一エントリ: `feature, refactoring` / `bug-fix` / `perf-issue` / `hillclimb` / `judgment and prose` / `swarm workers`
-  - カンマ区切りリスト（実ターゲットの中に2ファミリ以上）: `arena runners` / `arena cross-judge pool` / `interrogate reviewers`
+  - カンマ区切りリスト（通常は実ターゲットの中に2ファミリ以上。単一ベンダの明示オプトイン時のみ1ファミリ可）: `arena runners` / `arena cross-judge pool` / `interrogate reviewers`
+- 単一ベンダ環境でユーザーが明示承認した場合のみ、任意行 `single vendor: allow` を追加できる（既定は省略または `single vendor: off`）。
 - 最終行に `session hook: on` または `session hook: off`。
 - 推論オプションは `xhigh` を上限とする。Opus 5.5 は標準速度で動かすため `fastMode` は書かない（T3 では有償の高速モード）。プロバイダが速度オプションを列挙しないモデル（Fable 5.2、Gemini 系）にも書かない。
 
@@ -68,7 +69,8 @@ session hook: on
 
 - パネルロール（`arena runners`、`interrogate reviewers`）はエントリ1つにつき子が1つ起動するので、リストの長さが起動数とコストを決める。
 - `arena cross-judge pool` は1人だけ審査員を使い、親と異なるベンダのエントリをリスト順に試すので、好みの順に並べる。Fable と他の Claude は同一ベンダとして扱い、`inherit-parent` / `auto` は審査員には使わない。
-- 3つのリストロールはいずれも実ターゲットに2ファミリ以上が要る（`claude-fable-*` は独立ファミリ）。
+- 3つのリストロールは通常、実ターゲットに2ファミリ以上が要る（`claude-fable-*` は独立ファミリ）。
+- **単一ベンダしか使えない環境（社内契約の制約などで1ファミリのみ、またはユーザーが明示的に1ベンダ構成を希望した場合）**: 異ベンダによる独立監査・クロスジャッジの保証が弱まるリスクを1度だけ説明し、ユーザーの明示的な承諾を得たらシートに `single vendor: allow` を追記する。その場合、全9ロールをそのベンダの利用可能ターゲットで明示的に埋め（同一ターゲット文字列の重複を避けるため、同ベンダ内の別モデル・別推論レベル・`inherit-parent` の併用、または1モデルのみの環境では1要素リストを使う）、既定値へのフォールバックで他ベンダが混ざらないようにする。
 - `swarm workers` は、レースや比較でレーンごとにモデルを指定しない限り全ワーカーの既定ターゲットになる。
 
 **(d) セッション開始フックを尋ねる。** 新しいチャットに「いつ `/t3-pstack-ja:poteto-mode` へ入るべきか」を伝えるフックを有効にするかを尋ね、`session hook: on` か `session hook: off` を書く。

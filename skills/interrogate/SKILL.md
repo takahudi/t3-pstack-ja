@@ -19,7 +19,7 @@ disable-model-invocation: true
 
 `delegate_task`・worktree・モデル解決の仕様は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 
-- 敵対者のモデルはモデルシートの `interrogate reviewers` 行から取り、エントリ1つにつき1人起動する。`inherit-parent` / `auto` は `target` を省略する。拒否されたエントリは同ファミリの別ターゲットに替えるか外し、そのことを報告する。異なるモデルファミリは異なる失敗を見つけるので、2ファミリ以上を保つ。
+- 敵対者のモデルはモデルシートの `interrogate reviewers` 行から取り、エントリ1つにつき1人起動する。`inherit-parent` / `auto` は `target` を省略する。拒否されたエントリは同ファミリの別ターゲットに替えるか外し、そのことを報告する。異なるモデルファミリは異なる失敗を見つけるので通常は2ファミリ以上を保つ。シートに `single vendor: allow` がある環境では同一ベンダ内の別モデルまたは別推論レベル（1モデルのみなら1名または独立ブリーフで2名）で実行し、報告冒頭に単一ベンダ構成であることを明記する。
 - 各敵対者は `role: "review"`、`mode: "async"` で、1回の応答でまとめて起動する。ブリーフの先頭行は [`poteto-mode`](../poteto-mode/SKILL.md) の契約どおり `worker.md` の読み込み指示にし、ペルソナ（`agents/*.md`）は付けない。
 - 各敵対者に専用の worktree を与える（`isolation: "worktree"`、または t3-dispatch の手順による `git worktree add`）。T3 の worktree は `HEAD` から作られ未コミット変更を含まないので、範囲に未コミット変更があれば、その差分を各 worktree に適用してから作業させる（たとえば `git diff HEAD > <patch>` を各 worktree で `git apply <patch>`）。手動 worktree の場合は `isolation: "shared"` とし、その絶対パスの中だけで作業するようブリーフに書く。
 - 各敵対者には、範囲、意図、そして次のブリーフを渡す。

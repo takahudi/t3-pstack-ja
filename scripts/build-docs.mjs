@@ -68,7 +68,7 @@ const SKILL_GUIDES = [
     mechanism:
       "orchestrator_capabilities で現在利用可能なプロバイダ・モデル一覧を取得し、9ロール構成の ~/.config/t3-pstack-ja/models.md を生成して t3-sheet.mjs で機械検証します。旧 t3-pstack の設定がある場合は1回だけ安全な引き継ぎを提案します。",
     contractVsPrinciple:
-      "確定的契約: 9ロールキー名・# defaults: 3・session hook: on|off・2モデルファミリ多様性。導出原理: 予算感と手持ちモデルに合わせた無理のない配分。",
+      "確定的契約: 9ロールキー名・# defaults: 3・session hook: on|off・既定2ファミリ多様性（社内制約等で1ベンダのみの環境は確認のうえ single vendor: allow で明示オプトイン可）。導出原理: 予算感と手持ちモデルに合わせた無理のない配分。",
     prompt: "/t3-pstack-ja:setup-pstack バランス予算でモデルシートを作成して",
     related: ["poteto-mode", "poteto-help", "arena", "deep-review"],
     refs: [],

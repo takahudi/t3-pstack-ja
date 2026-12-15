@@ -55,6 +55,47 @@ session hook: on
     [...panelFamilies([parseEntry("claudeAgent/claude-opus-5-5"), parseEntry("codex/gpt-6.1-sol")])],
     ["claude", "gpt"],
   );
+
+  // Without explicit opt-in, a single-family panel MUST be rejected
+  const singleVendorBase = `# defaults: 3
+# budget: medium (high)
+feature, refactoring: claudeAgent/claude-opus-5-5 effort=medium
+bug-fix: claudeAgent/claude-opus-5-5 effort=medium
+perf-issue: claudeAgent/claude-opus-5-5 effort=medium
+hillclimb: claudeAgent/claude-opus-5-5 effort=high
+judgment and prose: inherit-parent
+arena runners: claudeAgent/claude-opus-5-5 effort=high, claudeAgent/claude-sonnet-5-5 effort=high
+arena cross-judge pool: claudeAgent/claude-opus-5-5 effort=high
+swarm workers: claudeAgent/claude-sonnet-5-5 effort=medium
+interrogate reviewers: claudeAgent/claude-opus-5-5 effort=medium
+session hook: on
+`;
+  const rejected = checkSheet(parseSheet(singleVendorBase), {
+    roles: modelsJson.roles,
+    defaults: modelsJson.tiers,
+    catalog: null,
+    retired: modelsJson.retired,
+  });
+  assert.equal(rejected.length, 3);
+  assert.match(rejected[0], /single vendor: allow/);
+
+  // With explicit "single vendor: allow", single-family multi-model & 1-model panels pass
+  const optedInProblems = checkSheet(parseSheet(singleVendorBase + "single vendor: allow\n"), {
+    roles: modelsJson.roles,
+    defaults: modelsJson.tiers,
+    catalog: null,
+    retired: modelsJson.retired,
+  });
+  assert.deepEqual(optedInProblems, []);
+
+  // Invalid single vendor value is caught
+  const invalidSv = checkSheet(parseSheet(singleVendorBase + "single vendor: maybe\n"), {
+    roles: modelsJson.roles,
+    defaults: modelsJson.tiers,
+    catalog: null,
+    retired: modelsJson.retired,
+  });
+  assert.equal(invalidSv.some((p) => /single vendor: "maybe" is not allow or off/.test(p)), true);
 });
 
 test("session-start.sh injects valid JSON on Antigravity T3, Kiro note on Kiro, and stays silent when off or non-T3", () => {
@@ -64,7 +105,7 @@ test("session-start.sh injects valid JSON on Antigravity T3, Kiro note on Kiro, 
     mkdirSync(join(xdg, "t3-pstack-ja"), { recursive: true });
     writeFileSync(
       join(xdg, "t3-pstack-ja", "models.md"),
-      "# defaults: 3\n# budget: medium (high)\nfeature, refactoring: claudeAgent/claude-opus-5-5 effort=medium\nsession hook: on\n",
+      "# defaults: 3\n# budget: medium (high)\nfeature, refactoring: claudeAgent/claude-opus-5-5 effort=medium\nsingle vendor: allow\nsession hook: on\n",
     );
 
     const hookScript = join(ROOT, "hooks", "session-start.sh");
@@ -97,6 +138,7 @@ test("session-start.sh injects valid JSON on Antigravity T3, Kiro note on Kiro, 
     assert.match(sysMsg, /t3-pstack-ja:poteto-mode/);
     assert.match(sysMsg, /Model sheet/);
     assert.match(sysMsg, /feature, refactoring: claudeAgent\/claude-opus-5-5 effort=medium/);
+    assert.match(sysMsg, /single vendor: allow/);
     assert.doesNotMatch(sysMsg, /session hook: on/);
 
     // 3. Kiro T3 session -> includes namespaced adapter guidance t3-pstack-ja-<name>

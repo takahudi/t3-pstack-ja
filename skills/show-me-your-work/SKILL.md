@@ -82,7 +82,7 @@ ts	phase	decision	why	evidence	result
 
 ### 3.2 異ベンダのサブエージェントによる監査
 
-作業したモデルとは**別ベンダ**のモデルで `delegate_task` を起動し、ログとこの実行のトランスクリプトを読ませる。ベンダ判定・ターゲット解決・ブリーフ契約は [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。自己レビューは代用にならない。異ベンダのモデルを実行できなければ `BLOCKED: independent review` と報告する。
+作業したモデルとは**別ベンダ**のモデルで `delegate_task` を起動し、ログとこの実行のトランスクリプトを読ませる。ベンダ判定・ターゲット解決・ブリーフ契約は [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。自己レビューは代用にならない。異ベンダのモデルを実行できない場合、モデルシートに `single vendor: allow` が明示されていれば同ベンダの独立ワーカー（可能なら別モデル）で監査し `## Attention` に「単一ベンダ監査（異ベンダ独立保証なし）」と明記して続行してよい。オプトインが無い場合は `BLOCKED: independent review` と報告する。
 
 監査者の仕事は作業のやり直しではなく、ユーザーが見落としやすい点の指摘である。
 

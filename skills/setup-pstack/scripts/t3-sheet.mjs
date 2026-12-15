@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 
 const INHERIT = ["inherit-parent", "auto"];
 const HOOK_VALUES = ["on", "off"];
+const SINGLE_VENDOR_VALUES = ["allow", "off"];
 
 // Throws on a malformed entry; returns null for an inherit alias.
 export function parseEntry(text) {
@@ -80,6 +81,7 @@ export function checkSheet(sheet, { roles, defaults, catalog, retired = [] }) {
   const problems = [];
   const byRole = new Map(roles.flatMap((r) => [[r.role, r], ...(r.alias ? [[r.alias, r]] : [])]));
   const seen = new Set();
+  const allowSingleVendor = sheet.some((r) => r.key === "single vendor" && r.value === "allow");
   for (const { line, key, value } of sheet) {
     if (!key) {
       problems.push(`line ${line}: not a "<role>: <value>" line (lowercase role, one space after the colon, no indent or markup)`);
@@ -91,6 +93,10 @@ export function checkSheet(sheet, { roles, defaults, catalog, retired = [] }) {
     seen.add(canonical);
     if (key === "session hook") {
       if (!HOOK_VALUES.includes(value)) problems.push(`session hook: "${value}" is not on or off`);
+      continue;
+    }
+    if (key === "single vendor") {
+      if (!SINGLE_VENDOR_VALUES.includes(value)) problems.push(`single vendor: "${value}" is not allow or off`);
       continue;
     }
     if (key === "default effort") {
@@ -123,10 +129,12 @@ export function checkSheet(sheet, { roles, defaults, catalog, retired = [] }) {
     if (new Set(targets).size < targets.length) problems.push(`${key}: lists the same target twice`);
     if (isList) {
       const families = panelFamilies(runnable);
-      if (families.size < 2) {
+      if (!allowSingleVendor && families.size < 2) {
         problems.push(
-          `${key}: a panel needs at least two model families among its targets (inherit-parent does not count), got ${[...families].join(", ") || "none"}`,
+          `${key}: a panel needs at least two model families among its targets (inherit-parent does not count), got ${[...families].join(", ") || "none"} (or opt in explicitly with "single vendor: allow")`,
         );
+      } else if (allowSingleVendor && entries.length === 0) {
+        problems.push(`${key}: a panel needs at least one valid entry`);
       }
     }
   }
@@ -177,7 +185,8 @@ if (invoked === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   const { roles, tiers, retired } = JSON.parse(readFileSync(new URL("../../../models.json", import.meta.url), "utf8"));
-  const problems = checkSheet(parseSheet(readFileSync(sheetPath, "utf8")), {
+  const parsedSheet = parseSheet(readFileSync(sheetPath, "utf8"));
+  const problems = checkSheet(parsedSheet, {
     roles,
     defaults: tiers,
     catalog: JSON.parse(readFileSync(catalogPath, "utf8")),
@@ -185,5 +194,10 @@ if (invoked === fileURLToPath(import.meta.url)) {
   });
   for (const problem of problems) console.log(problem);
   if (problems.length) process.exit(1);
-  console.log("ok: every role line parses and dispatches on this T3");
+  const singleVendor = parsedSheet.some((r) => r.key === "single vendor" && r.value === "allow");
+  console.log(
+    singleVendor
+      ? "ok: every role line parses and dispatches on this T3 (single vendor: allow; cross-vendor diversity relaxed)"
+      : "ok: every role line parses and dispatches on this T3",
+  );
 }
