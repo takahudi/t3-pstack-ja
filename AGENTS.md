@@ -9,10 +9,25 @@
 
 ## バージョン更新
 
-- 配布物（`skills/`, `agents/`, `hooks/`, `hooks.json`, `models.json`, `assets/`, `.antigravity-plugin/`, `.claude-plugin/`, `.codex-plugin/`, `tools/install.mjs`）を変更する PR では、必ず版を上げる。
+- 配布物（`skills/`, `agents/`, `hooks/`, `hooks.json`, `models.json`, `assets/`, `.agents/`, `.antigravity-plugin/`, `.claude-plugin/`, `.codex-plugin/`, `tools/install.mjs`）を変更する PR では、必ず版を上げる。
 - 手編集はしない。`npm run version:bump -- patch|minor|major`（または `X.Y.Z`）で全マニフェスト5ファイルと `docs/index.html` を一括更新する。
-- 判断基準: 互換を壊さない修正は `patch`、スキル・機能の追加は `minor`、スキル名・CLI・設定パスの破壊的変更は `major`。
-- docs・README・CI・テストのみの PR は版据え置きでよい。CI で誤検知した場合のみ `skip-version-check` ラベルで回避する。
+- docs・README・`AGENTS.md`・CI・テスト・`scripts/` のみの PR は版据え置きでよい。CI で誤検知した場合のみ `skip-version-check` ラベルで回避する。
+
+### 判定基準（SemVer for Plugin）
+
+公開契約（スキル名・設定ファイル文法・同梱 CLI・フック契約）への影響で判定する。迷ったら低い方（`patch` 寄り）を選ぶが、`major` 条件に1つでも該当したら必ず `major` とする。
+
+| 区分 | 判断の軸 | 主な該当例 |
+| :--- | :--- | :--- |
+| **`major`** (`X.0.0`) | 既存の設定・呼び出し・自動化が動かなくなる／移行が必要な破壊的変更 | スキル名の削除・改名・廃止／名前空間や設定パス（`~/.config/t3-pstack-ja/models.md`）の変更／モデルシート（`models.md`・`models.json`）のロールキー・構文の非互換変更／同梱 CLI（`install.mjs`, `watch-pr`, `statechart`, `log.sh` 等）の既存オプション・出力スキーマの非互換変更／2層構成など前提構造の全面刷新・対応プロバイダの打ち切り |
+| **`minor`** (`0.X.0`) | 後方互換を保ったまま機能・選択肢・対応範囲が増える変更 | 新スキル・新プレイブック・新エージェント定義・新フックの追加／既存スキルへの新ワークフロー・対応領域追加／同梱 CLI・インストーラーへの新サブコマンド・オプション・対応プロバイダ追加／`models.json` への新ロール・新モデルファミリ・オプション対応／常駐自動呼び出しスキルの追加・変更 |
+| **`patch`** (`0.0.X`) | 機能を増減させず品質・正確性・表現・不具合を改善する変更 | 既存スキル・プレイブック・エージェント定義の文面推敲・原則の明確化・誤字やリンク修正／スクリプト・フック・インストーラーのバグ修正・エッジケース補強／`models.json` の既定値微調整や `retired` 更新／アセット差し替え・振る舞い不変のリファクタリング |
+| **据え置き** | 配布物に触れない変更 | `README.md`・`docs/`・`AGENTS.md`・`.github/`・`tests/`・`scripts/` のみの変更 |
+
+### エージェントの自律判断ルール
+
+- `patch` / `minor` は上記基準に従いエージェントが自律判断して `npm run version:bump` を実行してよい。PR 本文に根拠を1行添える（例: `Version bump: minor (add --target option to install.mjs)`）。
+- `major` に該当する破壊的変更のみ、移行コストを伴うため実行前に人間へ確認する。
 
 ## PR 前の検証
 
