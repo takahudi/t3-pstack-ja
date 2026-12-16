@@ -38,15 +38,9 @@ disable-model-invocation: true
 
 ## 6. T3 HTML 出力の規約（`html_preview` → `html_render`）
 
-1. **自己完結の 1 文書にする**: `<style>` と `<script>` はすべてインラインにし、外部 CDN やネットワーク読み込みに依存させない。ファイルに書き出す場合はリポジトリ外（スクラッチ領域など）に置き、作業ツリーを汚さない。
-2. **T3 スレッドの見た目に馴染ませる**:
-   - `html`・`body`・最外要素に背景色・外枠カード・ボーダー・バナー見出し・左右パディングを付けない（スレッド背景にそのまま載せる）。
-   - 配色・フォント・角丸はハードコードせず、T3 の `:root` テーマ変数（`--background`, `--foreground`, `--muted`, `--card`, `--secondary`, `--border`, `--primary`, `--accent`, `--destructive`, `--warning`, `--success`, `--info`, `--code-background` および `-foreground` / `-surface`、`--chart-1`〜`--chart-6`、`--radius`、`--font-sans`、`--font-mono`）を使い、ライト／ダーク両モードで読みやすいコントラストを保つ。
-   - 幅は可変（デスクトップ 728px・モバイル約 360px 想定）とし、横幅の広い表やコードは `overflow-x: auto` で包む。背景を持つ内側ブロックには `padding: 16px` と `border-radius: var(--radius)` を付ける。
-   - 高さはコンテンツに任せる（`html`/`body` に `vh` や `height: 100%` を指定しない）。SVG は `viewBox` と `width: 100%; height: auto` を使い、ノード幅に対して長文を詰め込まない（短いラベルは図に置き、補足は本文に書く）。
-3. **`html_preview` で実物確認してから `html_render` する**:
-   - 必ず先に `html_preview`（既定 `width: 728`、必要なら `appearance: "dark"` / `"light"` や `width: 390` も確認）を呼び、返った PNG 画像・`contentHeight`・コンソール出力を目で検品する。文字の重なり・切れ・はみ出し・コントラスト不良・JS エラーがあれば直して再確認する。
-   - 確認後に `html_render` へ `title` と `height`（`html_preview` の `contentHeight`、80〜2000 の範囲に収めるか 2000 でクランプする）を渡してスレッド内へ表示する。
+1. **自己完結の 1 文書にし、作業ツリーを汚さない**: `<style>` と `<script>` はすべてインラインにし、外部 CDN に依存させない。ファイルに書き出す場合はリポジトリ外（スクラッチ領域など）に置く。
+2. **T3 の `html_render` スキーマに馴染ませ、図の文字を詰め込まない**: テーマ CSS 変数・外枠なし・可変幅・高さの制約は `html_render` のツール仕様に従う。SVG は `viewBox` と可変幅を使い、ノード幅に対して日本語の長文を詰め込まない（短いラベルは図に置き、補足は本文に書く）。
+3. **`html_preview` で目視検品してから `html_render` する**: 先に `html_preview`（必要なら `appearance: "dark"` / `"light"` やモバイル幅も確認）で PNG・`contentHeight`・コンソール出力を確かめ、文字の重なり・切れ・コントラスト不良・JS エラーを潰してから `html_render` で表示する。
 
 ## 7. 語り口と応答
 
