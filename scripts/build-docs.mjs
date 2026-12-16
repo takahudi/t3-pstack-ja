@@ -271,12 +271,12 @@ const SKILL_GUIDES = [
   {
     name: "teach",
     cat: "理解・対話",
-    subtitle: "how と why を統合し、段階的な図解と平易な日本語で腑に落とす",
+    subtitle: "how と why を統合し、インライン SVG/HTML 図解付きの HTML と平易な日本語で腑に落とす",
     when: "未知のサブシステムや難解なアルゴリズムを、単なる要約ではなく本質から理解したいときに使います。",
     mechanism:
-      "現在の仕組み（how）と設計理由（why）を1つのストーリーに統合し、全体像 → 核心データ構造 → 具体例トレースの順で段階的に説明します。専門用語は平易な日本語で噛み砕きます。",
+      "現在の仕組み（how）と設計理由（why）を1つの説明に統合し、利用者から見た目的から内部へ1層ずつ下ります。既定で T3 の html_preview → html_render で自己完結 HTML を表示し、図はインライン SVG / HTML+CSS で段階的に組み立てます。",
     contractVsPrinciple:
-      "規約: 実コード・一次記録に裏打ちされた正確な説明。原則: 相手の現在地に合わせて認知負荷を階段状に積む教育設計。",
+      "規約: 実コード・一次記録に裏打ちされた正確な説明と、html_preview 確認後の html_render 出力。原則: 相手の現在地に合わせて認知負荷を階段状に積む教育設計。",
     prompt: "/t3-pstack-ja:teach このリポジトリのリアクティブ状態管理の仕組みを初心者にも腑に落ちる順で解説して",
     related: ["how", "why", "reframe", "technical-writing"],
     refs: [],
@@ -692,8 +692,8 @@ const SITE_DATA = {
   })),
 };
 
-// Escape closing script tags safely for inline JSON
-const serializedData = JSON.stringify(SITE_DATA).replace(/<\/script>/gi, "<\\/script>");
+// Escape "<" as "\u003c" so inline JSON can never contain raw <script>, </script>, or <!--
+const serializedData = JSON.stringify(SITE_DATA).replace(/</g, "\\u003c");
 
 const template = readUtf8("scripts/docs-template.html");
 if (!template.includes("<!--__SITE_DATA__-->")) {
@@ -704,7 +704,7 @@ const html = template.replace("<!--__SITE_DATA__-->", () => serializedData);
 // Self-verify emitted client JS syntax and JSON integrity
 const dataMatch = html.match(/<script id="site-data" type="application\/json">([\s\S]*?)<\/script>/);
 if (!dataMatch) throw new Error("Built HTML missing site-data script");
-JSON.parse(dataMatch[1].replace(/<\\\/script>/g, "</script>"));
+JSON.parse(dataMatch[1]);
 const mainScriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 if (!mainScriptMatch) throw new Error("Built HTML missing main script");
 new Function(mainScriptMatch[1]);

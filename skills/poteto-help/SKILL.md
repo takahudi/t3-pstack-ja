@@ -44,7 +44,7 @@ disable-model-invocation: true
 | コミット前に AI スロップ・言い訳コメント・危険な抑制を除去する | [`deslop`](../deslop/SKILL.md) |
 | 現在のコード構造・実行フロー・責務配置を解明する | [`how`](../how/SKILL.md) |
 | git・PR・Issue の一次記録から設計意図や閾値の根拠を辿る | [`why`](../why/SKILL.md) |
-| `how` と `why` を束ね、段階的な図解と平易な言葉で解説する | [`teach`](../teach/SKILL.md) |
+| `how` と `why` を束ね、段階的な SVG/HTML 図解付きの HTML と平易な言葉で解説する | [`teach`](../teach/SKILL.md) |
 | スコープを広げず専門家の視点と検証条件でプロンプトを深める | [`sharpen`](../sharpen/SKILL.md) |
 | 専門用語と隣接分野の類推を裏取り付きで示し問題を捉え直す | [`reframe`](../reframe/SKILL.md) |
 | 最近の作業文脈や期間内の出荷成果を履歴と実状態から復元する | [`recall`](../recall/SKILL.md) |
