@@ -38,7 +38,25 @@ node tools/install.mjs install --dry-run
 node tools/install.mjs install
 node tools/install.mjs doctor
 node tools/install.mjs uninstall
+
+# 特定プロバイダだけに適用（antigravity / claude / codex / kiro、カンマ区切り・複数指定可）
+node tools/install.mjs update --target antigravity
+node tools/install.mjs doctor --target claude,codex
 ```
+
+`doctor` はインストール済みの版とリポジトリの版を比較し、ズレがあれば `update` を促します。
+
+## 開発フローとバージョン管理
+
+`main` へは PR 経由でのみ変更します（詳細は [AGENTS.md](AGENTS.md)）。
+
+1. 作業ブランチで変更する。配布物（`skills/`, `agents/`, `hooks/`, `models.json`, `tools/install.mjs` など）を変えた場合は版を上げる:
+   ```bash
+   npm run version:bump -- patch      # minor / major / X.Y.Z も可。--dry-run で事前確認
+   ```
+   全マニフェスト（`package.json`・各 `plugin.json`・`marketplace.json`）と `docs/index.html` が一括更新されます。
+2. `npm run validate`・`npm test`・`npm run check:version` を通して PR を作成する。CI（`validate` ジョブ）が同じ検証と版の増加を確認します。
+3. `main` へマージされると `v<version>` タグと GitHub Release が自動作成されます。
 
 ## ライセンス
 

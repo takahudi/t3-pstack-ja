@@ -674,8 +674,13 @@ const runtimeDocs = [
   { label: "hooks/session-start-context.md", role: "セッション開始時の軽量常駐コンテキスト", path: "hooks/session-start-context.md", raw: readUtf8("hooks/session-start-context.md") },
 ];
 
+const SITE_VERSION = JSON.parse(readUtf8("package.json")).version;
+if (typeof SITE_VERSION !== "string" || !/^\d+\.\d+\.\d+$/.test(SITE_VERSION)) {
+  throw new Error(`package.json version must be strict SemVer X.Y.Z, got ${JSON.stringify(SITE_VERSION)}`);
+}
+
 const SITE_DATA = {
-  version: JSON.parse(readUtf8("package.json")).version || "1.0.0",
+  version: SITE_VERSION,
   categories: CATEGORIES,
   skills: skillsData,
   playbooks: playbooksData,
@@ -699,7 +704,12 @@ const template = readUtf8("scripts/docs-template.html");
 if (!template.includes("<!--__SITE_DATA__-->")) {
   throw new Error("Missing <!--__SITE_DATA__--> placeholder in scripts/docs-template.html");
 }
-const html = template.replace("<!--__SITE_DATA__-->", () => serializedData);
+if (!template.includes("<!--__SITE_VERSION__-->")) {
+  throw new Error("Missing <!--__SITE_VERSION__--> placeholder in scripts/docs-template.html");
+}
+const html = template
+  .replace("<!--__SITE_DATA__-->", () => serializedData)
+  .replaceAll("<!--__SITE_VERSION__-->", SITE_VERSION);
 
 // Self-verify emitted client JS syntax and JSON integrity
 const dataMatch = html.match(/<script id="site-data" type="application\/json">([\s\S]*?)<\/script>/);

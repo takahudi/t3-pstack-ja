@@ -3,10 +3,12 @@
 // Safely coexists with upstream t3-pstack across Antigravity, Claude Code, Codex, and Kiro.
 //
 // Commands:
-//   node tools/install.mjs install [--dry-run]
-//   node tools/install.mjs update  [--dry-run]
-//   node tools/install.mjs doctor
-//   node tools/install.mjs uninstall [--dry-run]
+//   node tools/install.mjs install   [--dry-run] [--target <kind>]
+//   node tools/install.mjs update    [--dry-run] [--target <kind>]
+//   node tools/install.mjs doctor    [--target <kind>]
+//   node tools/install.mjs uninstall [--dry-run] [--target <kind>]
+//
+// --target limits the run to antigravity | claude | codex | kiro (comma-separated or repeated).
 
 import {
   cpSync,
@@ -45,6 +47,29 @@ const PLUGIN_ITEMS = [
   "models.json",
   "skills",
 ];
+
+export const TARGET_KINDS = ["antigravity", "claude", "codex", "kiro"];
+const INSTALL_RECEIPT = ".t3-pstack-ja-install.json";
+
+// Normalizes --target values (strings, possibly comma-separated) into a validated kind list.
+export function parseTargetFilter(values) {
+  const kinds = values
+    .flatMap((v) => String(v).split(","))
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const invalid = kinds.filter((k) => !TARGET_KINDS.includes(k));
+  if (invalid.length > 0) {
+    throw new Error(`unknown --target: ${invalid.join(", ")} (allowed: ${TARGET_KINDS.join(", ")})`);
+  }
+  if (kinds.length === 0) {
+    throw new Error(`--target requires a value (allowed: ${TARGET_KINDS.join(", ")})`);
+  }
+  return [...new Set(kinds)];
+}
+
+function selectTargets(targets, targetFilter) {
+  return Array.isArray(targetFilter) ? targets.filter((t) => targetFilter.includes(t.kind)) : targets;
+}
 
 function readPkgVersion() {
   const pkg = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
@@ -163,7 +188,7 @@ function copyPluginTree(dest, extraMeta = {}) {
     }
     cpSync(src, join(dest, item), { recursive: true });
   }
-  writeJsonAtomic(join(dest, ".t3-pstack-ja-install.json"), {
+  writeJsonAtomic(join(dest, INSTALL_RECEIPT), {
     name: PLUGIN_NAME,
     version: readPkgVersion(),
     installedAt: new Date().toISOString(),
@@ -439,7 +464,7 @@ function installKiro(t) {
   });
 
   // Record owned paths in install receipt
-  writeJsonAtomic(join(t.dest, ".t3-pstack-ja-install.json"), {
+  writeJsonAtomic(join(t.dest, INSTALL_RECEIPT), {
     name: PLUGIN_NAME,
     version: readPkgVersion(),
     installedAt: new Date().toISOString(),
@@ -451,7 +476,7 @@ function installKiro(t) {
 
 function uninstallKiro(t) {
   let touched = false;
-  const receiptPath = join(t.dest, ".t3-pstack-ja-install.json");
+  const receiptPath = join(t.dest, INSTALL_RECEIPT);
   const receipt = readJsonOr(receiptPath, {});
 
   // Remove recorded adapters (and scan for any adapter with .t3-pstack-ja-owned marker)
@@ -505,11 +530,28 @@ function checkKiroHealth(t) {
   return problems;
 }
 
+// Claude/Codex cache dirs are versioned, so read the receipt from the stable marketplace copy.
+function checkInstalledVersion(t, repoVersion) {
+  const dir = t.marketplaceDir || t.dest;
+  const receiptPath = join(dir, INSTALL_RECEIPT);
+  if (!existsSync(receiptPath) && !lstatExists(dir)) return [];
+  const installedVersion = readJsonOr(receiptPath, {})?.version;
+  if (installedVersion === repoVersion) return [];
+  const shown = installedVersion ? `v${installedVersion}` : "v(不明)";
+  return [`インストール済み ${shown} != リポジトリ v${repoVersion}（node tools/install.mjs update で更新してください）`];
+}
+
 // --- Public CLI Operations ---
-export function runInstall({ env = process.env, dryRun = false, log = console.log } = {}) {
-  const { targets, version, sheetPath, legacySheetPath } = resolveHomes(env);
+export function runInstall({ env = process.env, dryRun = false, log = console.log, targetFilter = null } = {}) {
+  const homes = resolveHomes(env);
+  const { version, sheetPath, legacySheetPath } = homes;
+  const targets = selectTargets(homes.targets, targetFilter);
   if (targets.length === 0) {
-    log("検出された対象ホームがありません（~/.t3, ~/.claude, ~/.codex, ~/.kiro のいずれも未作成）。");
+    log(
+      targetFilter
+        ? `指定ターゲット（${targetFilter.join(", ")}）の対象ホームが検出されませんでした。`
+        : "検出された対象ホームがありません（~/.t3, ~/.claude, ~/.codex, ~/.kiro のいずれも未作成）。",
+    );
     return { installed: [], dryRun };
   }
   const installed = [];
@@ -544,8 +586,8 @@ export function runInstall({ env = process.env, dryRun = false, log = console.lo
   return { installed, dryRun };
 }
 
-export function runUninstall({ env = process.env, dryRun = false, log = console.log } = {}) {
-  const { targets } = resolveHomes(env);
+export function runUninstall({ env = process.env, dryRun = false, log = console.log, targetFilter = null } = {}) {
+  const targets = selectTargets(resolveHomes(env).targets, targetFilter);
   const removed = [];
   for (const t of targets) {
     if (dryRun) {
@@ -583,10 +625,12 @@ export function runUninstall({ env = process.env, dryRun = false, log = console.
   return { removed, dryRun };
 }
 
-export function runDoctor({ env = process.env, log = console.log } = {}) {
-  const { targets, sheetPath } = resolveHomes(env);
+export function runDoctor({ env = process.env, log = console.log, targetFilter = null } = {}) {
+  const homes = resolveHomes(env);
+  const { sheetPath, version } = homes;
+  const targets = selectTargets(homes.targets, targetFilter);
   const issues = [];
-  log(`=== ${PLUGIN_NAME} doctor (v${readPkgVersion()}) ===`);
+  log(`=== ${PLUGIN_NAME} doctor (v${version}) ===`);
   if (targets.length === 0) {
     log("対象ホーム: 検出なし");
     issues.push("対象ホームが1つも検出されませんでした");
@@ -604,6 +648,7 @@ export function runDoctor({ env = process.env, log = console.log } = {}) {
       } else if (t.kind === "kiro") {
         problems = checkKiroHealth(t);
       }
+      problems.push(...checkInstalledVersion(t, version));
 
       if (problems.length === 0) {
         log(`- ${t.label}: OK (${t.dest})`);
@@ -641,19 +686,48 @@ export function runDoctor({ env = process.env, log = console.log } = {}) {
 
 const invoked = process.argv[1] && existsSync(process.argv[1]) ? resolve(process.argv[1]) : null;
 if (invoked === fileURLToPath(import.meta.url)) {
+  const usage = `usage: t3-pstack-ja <install|update|doctor|uninstall> [--dry-run] [--target <${TARGET_KINDS.join("|")}>]`;
   const args = process.argv.slice(2);
-  const dryRun = args.includes("--dry-run");
-  const cmd = args.find((a) => !a.startsWith("-")) || "doctor";
+  let dryRun = false;
+  const targetValues = [];
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--dry-run") dryRun = true;
+    else if (a === "--target") {
+      const v = args[i + 1];
+      if (!v || v.startsWith("-")) {
+        console.error(`ERROR: --target requires a value\n${usage}`);
+        process.exit(2);
+      }
+      targetValues.push(v);
+      i++;
+    } else if (a.startsWith("--target=")) targetValues.push(a.slice("--target=".length));
+    else if (a.startsWith("-")) {
+      console.error(`ERROR: unknown option ${a}\n${usage}`);
+      process.exit(2);
+    } else positional.push(a);
+  }
+  let targetFilter = null;
+  if (targetValues.length > 0) {
+    try {
+      targetFilter = parseTargetFilter(targetValues);
+    } catch (err) {
+      console.error(`ERROR: ${err.message}`);
+      process.exit(2);
+    }
+  }
+  const cmd = positional[0] || "doctor";
 
   if (cmd === "install" || cmd === "update") {
-    runInstall({ dryRun });
+    runInstall({ dryRun, targetFilter });
   } else if (cmd === "uninstall") {
-    runUninstall({ dryRun });
+    runUninstall({ dryRun, targetFilter });
   } else if (cmd === "doctor") {
-    const res = runDoctor();
+    const res = runDoctor({ targetFilter });
     if (!res.ok) process.exit(1);
   } else {
-    console.error("usage: t3-pstack-ja <install|update|doctor|uninstall> [--dry-run]");
+    console.error(usage);
     process.exit(2);
   }
 }

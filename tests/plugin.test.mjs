@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -17,7 +18,9 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { validateRepository } from "../scripts/validate.mjs";
 import { checkSheet, family, panelFamilies, parseEntry, parseSheet } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
-import { runDoctor, runInstall, runUninstall } from "../tools/install.mjs";
+import { bumpVersion, compareSemver, computeNextVersion, parseSemver } from "../scripts/bump-version.mjs";
+import { evaluateVersionBump, isDistributedPath } from "../scripts/check-version-bump.mjs";
+import { parseTargetFilter, runDoctor, runInstall, runUninstall } from "../tools/install.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -304,6 +307,187 @@ test("tools/install.mjs registers Claude/Codex/Kiro/Antigravity, coexists with t
     const codexTomlAfter = readFileSync(join(codexDir, "config.toml"), "utf8");
     assert.match(codexTomlAfter, /\[plugins\."t3-pstack@local-personal"\]/);
     assert.doesNotMatch(codexTomlAfter, /t3-pstack-ja/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+function copyRepo(prefix) {
+  const tmp = mkdtempSync(join(tmpdir(), prefix));
+  cpSync(ROOT, tmp, {
+    recursive: true,
+    filter: (src) => !/[\\/](\.git|node_modules)$/.test(src),
+  });
+  return tmp;
+}
+
+function readJson(p) {
+  return JSON.parse(readFileSync(p, "utf8"));
+}
+
+function writeJson(p, data) {
+  writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
+}
+
+test("validateRepository detects marketplace.json version drift and invalid SemVer", () => {
+  const tmp = copyRepo("t3-pstack-ja-validate-");
+  try {
+    const mktPath = join(tmp, ".claude-plugin", "marketplace.json");
+    const pkgPath = join(tmp, "package.json");
+    const original = readJson(mktPath);
+
+    writeJson(mktPath, { ...original, version: "9.9.9" });
+    assert.ok(validateRepository(tmp).some((e) => /marketplace\.json: version "9\.9\.9"/.test(e)));
+
+    writeJson(mktPath, { ...original, plugins: [{ ...original.plugins[0], version: "9.9.9" }] });
+    assert.ok(validateRepository(tmp).some((e) => /marketplace\.json: plugins\[0\]\.version "9\.9\.9"/.test(e)));
+
+    writeJson(mktPath, original);
+    assert.deepEqual(validateRepository(tmp), []);
+
+    writeJson(pkgPath, { ...readJson(pkgPath), version: "1.0" });
+    assert.ok(validateRepository(tmp).some((e) => /package\.json: version must be strict SemVer/.test(e)));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("bump-version.mjs computes SemVer bumps and rejects invalid input", () => {
+  assert.deepEqual(parseSemver("1.2.3"), [1, 2, 3]);
+  assert.throws(() => parseSemver("1.2"), /invalid SemVer/);
+  assert.throws(() => parseSemver("v1.2.3"), /invalid SemVer/);
+  assert.throws(() => parseSemver("1.2.3-beta"), /invalid SemVer/);
+  assert.equal(compareSemver("1.10.0", "1.9.9"), 1);
+  assert.equal(compareSemver("1.0.0", "1.0.0"), 0);
+  assert.equal(compareSemver("0.9.9", "1.0.0"), -1);
+  assert.equal(computeNextVersion("1.2.3", "patch"), "1.2.4");
+  assert.equal(computeNextVersion("1.2.3", "minor"), "1.3.0");
+  assert.equal(computeNextVersion("1.2.3", "major"), "2.0.0");
+  assert.equal(computeNextVersion("1.2.3", "1.5.0"), "1.5.0");
+  assert.throws(() => computeNextVersion("1.2.3", "1.2.3"), /must be greater/);
+  assert.throws(() => computeNextVersion("1.2.3", "bogus"), /invalid SemVer/);
+});
+
+test("bump-version.mjs --dry-run leaves files untouched and real bump syncs all manifests", () => {
+  const tmp = copyRepo("t3-pstack-ja-bump-");
+  try {
+    const files = [
+      "package.json",
+      ".antigravity-plugin/plugin.json",
+      ".claude-plugin/plugin.json",
+      ".claude-plugin/marketplace.json",
+      ".codex-plugin/plugin.json",
+    ];
+    const before = Object.fromEntries(files.map((f) => [f, readFileSync(join(tmp, f), "utf8")]));
+    const current = readJson(join(tmp, "package.json")).version;
+    const expected = computeNextVersion(current, "minor");
+
+    const dry = bumpVersion({ root: tmp, spec: "minor", dryRun: true });
+    assert.equal(dry.to, expected);
+    assert.deepEqual(dry.files, files);
+    for (const f of files) assert.equal(readFileSync(join(tmp, f), "utf8"), before[f]);
+
+    // CLI dry-run against the real repo must not modify anything either
+    const out = execFileSync(process.execPath, [join(ROOT, "scripts", "bump-version.mjs"), "patch", "--dry-run"], {
+      encoding: "utf8",
+    });
+    assert.match(out, /\[dry-run\] version: \d+\.\d+\.\d+ -> \d+\.\d+\.\d+/);
+
+    const res = bumpVersion({ root: tmp, spec: "minor" });
+    assert.equal(res.to, expected);
+    for (const f of files) assert.equal(readJson(join(tmp, f)).version, expected);
+    assert.equal(readJson(join(tmp, ".claude-plugin/marketplace.json")).plugins[0].version, expected);
+    assert.deepEqual(validateRepository(tmp), []);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("check-version-bump.mjs requires a bump only for distributed plugin changes", () => {
+  assert.equal(isDistributedPath("skills/poteto-mode/SKILL.md"), true);
+  assert.equal(isDistributedPath("tools/install.mjs"), true);
+  assert.equal(isDistributedPath("hooks.json"), true);
+  assert.equal(isDistributedPath("docs/index.html"), false);
+  assert.equal(isDistributedPath("README.md"), false);
+  assert.equal(isDistributedPath("skills-extra.md"), false);
+
+  const pluginChange = ["skills/poteto-mode/SKILL.md", "README.md"];
+  const stay = evaluateVersionBump({ baseVersion: "1.0.0", headVersion: "1.0.0", changedFiles: pluginChange });
+  assert.equal(stay.ok, false);
+  assert.match(stay.message, /npm run version:bump -- patch/);
+
+  const bumped = evaluateVersionBump({ baseVersion: "1.0.0", headVersion: "1.0.1", changedFiles: pluginChange });
+  assert.equal(bumped.ok, true);
+
+  const docsOnly = evaluateVersionBump({
+    baseVersion: "1.0.0",
+    headVersion: "1.0.0",
+    changedFiles: ["docs/index.html", "README.md", ".github/workflows/ci.yml", "tests/plugin.test.mjs"],
+  });
+  assert.equal(docsOnly.ok, true);
+
+  const downgrade = evaluateVersionBump({ baseVersion: "1.2.0", headVersion: "1.1.9", changedFiles: ["README.md"] });
+  assert.equal(downgrade.ok, false);
+  assert.match(downgrade.message, /downgrade/);
+});
+
+test("tools/install.mjs honors --target filters and doctor flags installed version drift", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "t3-pstack-ja-target-"));
+  try {
+    const claudeDir = join(tmp, ".claude");
+    const t3AgyConfig = join(tmp, ".t3", "userdata", "providers", "antigravity", "inst1", "config");
+    const kiroDir = join(tmp, ".kiro");
+    mkdirSync(join(claudeDir, "plugins"), { recursive: true });
+    mkdirSync(t3AgyConfig, { recursive: true });
+    mkdirSync(join(kiroDir, "skills"), { recursive: true });
+    const env = {
+      HOME: tmp,
+      XDG_CONFIG_HOME: join(tmp, ".config"),
+      CLAUDE_CONFIG_DIR: claudeDir,
+      CODEX_HOME: join(tmp, ".codex-absent"),
+      AGENTS_HOME: join(tmp, ".agents"),
+      T3CODE_HOME: join(tmp, ".t3"),
+      KIRO_HOME: kiroDir,
+    };
+
+    assert.deepEqual(parseTargetFilter(["antigravity,kiro", "kiro"]), ["antigravity", "kiro"]);
+    assert.throws(() => parseTargetFilter(["bogus"]), /unknown --target: bogus/);
+    assert.throws(() => parseTargetFilter([""]), /requires a value/);
+
+    const res = runInstall({ env, log: () => {}, targetFilter: ["antigravity"] });
+    assert.equal(res.installed.length, 1);
+    const agyDest = join(t3AgyConfig, "plugins", "t3-pstack-ja");
+    assert.equal(existsSync(join(agyDest, ".antigravity-plugin", "plugin.json")), true);
+    assert.equal(existsSync(join(claudeDir, "plugins", "marketplaces", "t3-pstack-ja")), false);
+    assert.equal(existsSync(join(kiroDir, "t3-pstack-ja")), false);
+
+    assert.equal(runDoctor({ env, log: () => {}, targetFilter: ["antigravity"] }).ok, true);
+    assert.equal(runDoctor({ env, log: () => {}, targetFilter: ["claude"] }).ok, false);
+
+    // Simulate a stale install: receipt version differs from repository version
+    const receiptPath = join(agyDest, ".t3-pstack-ja-install.json");
+    const repoVersion = readJson(join(ROOT, "package.json")).version;
+    writeJson(receiptPath, { ...readJson(receiptPath), version: "0.0.1" });
+    const stale = runDoctor({ env, log: () => {}, targetFilter: ["antigravity"] });
+    assert.equal(stale.ok, false);
+    assert.ok(
+      stale.issues.includes(
+        `インストール済み v0.0.1 != リポジトリ v${repoVersion}（node tools/install.mjs update で更新してください）`,
+      ),
+    );
+
+    // Receipt without a version is also NG
+    const { version: _drop, ...noVersion } = readJson(receiptPath);
+    writeJson(receiptPath, noVersion);
+    const unknown = runDoctor({ env, log: () => {}, targetFilter: ["antigravity"] });
+    assert.ok(unknown.issues.some((i) => /インストール済み v\(不明\) != リポジトリ/.test(i)));
+
+    const un = runUninstall({ env, log: () => {}, targetFilter: ["kiro"] });
+    assert.equal(un.removed.length, 0);
+    assert.equal(existsSync(agyDest), true);
+    const unAgy = runUninstall({ env, log: () => {}, targetFilter: ["antigravity"] });
+    assert.equal(unAgy.removed.length, 1);
+    assert.equal(existsSync(agyDest), false);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
