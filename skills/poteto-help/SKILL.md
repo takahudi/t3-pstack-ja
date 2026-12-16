@@ -18,11 +18,11 @@ disable-model-invocation: true
 ## 2. 導入・始め方・コスト調整
 
 - **導入と設定**: [`README.md`](../../README.md) に従い `node tools/install.mjs install` で導入し（旧 `t3-pstack` と共存可能）、`/t3-pstack-ja:setup-pstack` でロール別モデルと推論予算を設定する（設定は新規チャットから有効）。
-- **呼び出し方**: 自動でモデルに露出するのは `poteto-mode` と `setup-pstack` の2つのみ。残り33スキルは `disable-model-invocation: true` で、スラッシュコマンド（Claude Code: `/t3-pstack-ja:<name>`、Codex: `$t3-pstack-ja:<name>`、Kiro: `/t3-pstack-ja-<name>`）か `poteto-mode` 経由でのみ読み込まれる。
+- **呼び出し方**: 自動でモデルに露出するのは `poteto-mode` と `setup-pstack` の2つのみ。残り34スキルは `disable-model-invocation: true` で、スラッシュコマンド（Claude Code: `/t3-pstack-ja:<name>`、Codex: `$t3-pstack-ja:<name>`、Kiro: `/t3-pstack-ja-<name>`）か `poteto-mode` 経由でのみ読み込まれる。
 - **良いプロンプト**: ゴールと反証可能な完了条件を書き、手順やスキル列をマイクロマネジメントしない（[`references/prompting.md`](references/prompting.md)）。会話の途中で切り替えるときは「新しいタスク」と伝える。
 - **コスト抑制**: `setup-pstack` で予算を下げる、安価な親チャットで `inherit-parent` を使う、パネルリストを短くする、`poteto-mode` を規模のある作業に絞る。
 
-## 3. 全35スキルと5プレイブックの対応表
+## 3. 全36スキルと6プレイブックの対応表
 
 基本は `poteto-mode` に任せ、特定の働きを明示的に増減したいときだけ個別スキルを指定する。表にないスキルが同じ `skills/` 配下にあればフロントマターの `description` で振り分ける。
 
@@ -51,6 +51,7 @@ disable-model-invocation: true
 | 前回発言以降の変化と判断待ち事項を要約（または字幕動画）で伝える | [`ketchup`](../ketchup/SKILL.md) |
 | 安価な振る舞いテストが書けるバグを失敗テスト先行で直す | [`tdd`](../tdd/SKILL.md) |
 | 性能数値を7観点（律速・再現性・実在性等）で検算する | [`benchmark-checklist`](../benchmark-checklist/SKILL.md) |
+| 精度・LLM 評価・データ集計値を7観点（リーク・データ健全性・本番制約等）で検算する | [`experiment-checklist`](../experiment-checklist/SKILL.md) |
 | 実アプリを操作して動作証明する `verify-<app>` を生成・保守する | [`verification-skill`](../verification-skill/SKILL.md) |
 | 並行処理・不変条件向けの変異テスト済み形式検証を生成・同期する | [`formal-verification`](../formal-verification/SKILL.md) |
 | TLA+ モデルや Lean 4 証明を検査し平易な Mermaid 図と反例を出す | [`statechart`](../statechart/SKILL.md) |
@@ -64,9 +65,9 @@ disable-model-invocation: true
 | セッションの教訓を既存スキルへの編集案へ還元する | [`reflect`](../reflect/SKILL.md) |
 | 会話履歴から自分専用の `<handle>-mode` スキルを作る | [`automate-me`](../automate-me/SKILL.md) |
 
-**紛らわしい使い分け**: `how`（仕組み）／`why`（経緯）／`teach`（両方を平易解説）。`interrogate`（実行で実証した不具合のみ）／`deep-review`（2軸の静的深層監査）／`blast-radius`（差分外の安全前提実証）。`arena`（同課題の競作＋接ぎ木）／`swarm`（分割網羅またはレース）。`recall`（過去スレッド横断・期間成果）／`ketchup`（本チャットの差分キャッチアップ）。`correct`（失敗から構造防御）／`no-prose`（既存散文の棚卸しと削減）。
+**紛らわしい使い分け**: `how`（仕組み）／`why`（経緯）／`teach`（両方を平易解説）。`interrogate`（実行で実証した不具合のみ）／`deep-review`（2軸の静的深層監査）／`blast-radius`（差分外の安全前提実証）。`arena`（同課題の競作＋接ぎ木）／`swarm`（分割網羅またはレース）。`recall`（過去スレッド横断・期間成果）／`ketchup`（本チャットの差分キャッチアップ）。`correct`（失敗から構造防御）／`no-prose`（既存散文の棚卸しと削減）。`benchmark-checklist`（速度・資源の数値）／`experiment-checklist`（精度・評価スコア・集計値と本番制約）。
 
-**5つのプレイブック（`poteto-mode` が自動選択、コマンドなし）**: [`code-and-design.md`](../poteto-mode/playbooks/code-and-design.md)（実装・リファクタ・試作・段階計画）、[`debug-and-perf.md`](../poteto-mode/playbooks/debug-and-perf.md)（バグ・解析・性能・ヒルクライム）、[`pr-and-shipping.md`](../poteto-mode/playbooks/pr-and-shipping.md)（PR 作成・Babysit・スタック出荷）、[`autonomous-ops.md`](../poteto-mode/playbooks/autonomous-ops.md)（自律ループ・Autopilot・引き継ぎ・一時停止・worktree 整理）、[`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md)（スキル執筆・盲検評価）。5つの基本原則は [`poteto-mode`](../poteto-mode/SKILL.md) と [`principles.md`](../poteto-mode/references/principles.md) に集約されている。
+**6つのプレイブック（`poteto-mode` が自動選択、コマンドなし）**: [`code-and-design.md`](../poteto-mode/playbooks/code-and-design.md)（実装・リファクタ・試作・パリティ移行・段階計画）、[`debug-and-perf.md`](../poteto-mode/playbooks/debug-and-perf.md)（バグ・解析・性能・ヒルクライム）、[`data-and-ml.md`](../poteto-mode/playbooks/data-and-ml.md)（大規模データパイプライン・ML／LLM 実験ループ）、[`pr-and-shipping.md`](../poteto-mode/playbooks/pr-and-shipping.md)（PR 作成・Babysit・スタック出荷）、[`autonomous-ops.md`](../poteto-mode/playbooks/autonomous-ops.md)（自律ループ・Autopilot・引き継ぎ・一時停止・worktree 整理）、[`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md)（スキル執筆・盲検評価）。5つの基本原則は [`poteto-mode`](../poteto-mode/SKILL.md) と [`principles.md`](../poteto-mode/references/principles.md) に集約されている。
 
 ## 4. トラブルシュートと自分用カスタマイズ
 

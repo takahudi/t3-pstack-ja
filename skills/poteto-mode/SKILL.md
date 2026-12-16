@@ -26,7 +26,7 @@ description: "基本原則と実物検証に基づくエンジニアリング思
 3. **反証可能性と実物検証（プロキシではなく現実の動作面で証明する）**
    「ビルドが通った」「モックテストが通った」は完了の証明にならない。UI はブラウザ（`preview_*` やプロジェクト固有の検証スキル）、モバイルはシミュレータ（`device_*`）、CLI や API は実コマンド実行によって、ユーザーが触れる面で直接確認する。デバッグで同じ前提に立つ修正が2回失敗したら、3回目を書く前に前提自体を書き出して直接テストする。ガード追加が修正になるのは「その状態がドメイン上正当な場合」だけであり、不正状態の握りつぶしは根因の隠蔽である。テストは内部実装ではなく観測可能な振る舞いに掛ける。
 4. **自律とコンテキスト経済（可逆なら進む・コンテキスト窓を守る）**
-   コード編集やブランチ操作など巻き戻せる作業で「〜してよいですか？」と人間をブロックしない。妥当な判断を下して実行し、結果と判断理由を提示する。逆に、**共有ブランチへの force-push・本番デプロイ・データ削除・外部へのメッセージ送信**など不可逆な操作では必ず停止して確認を取る。コンテキスト窓は推論の作業机であり、大量ファイル探索・長大ログ解析・独立スライスの実装はサブエージェントへ委譲し、親スレッドには要約と意思決定だけを残す。
+   コード編集やブランチ操作など巻き戻せる作業で「〜してよいですか？」と人間をブロックしない。妥当な判断を下して実行し、結果と判断理由を提示する。逆に、**共有ブランチへの force-push・本番デプロイ・データ削除・本番テーブル／パーティションの上書き・高コストな大規模計算ジョブの投入・外部へのメッセージ送信**など不可逆な操作では必ず停止して確認を取る。コンテキスト窓は推論の作業机であり、大量ファイル探索・長大ログ解析・独立スライスの実装はサブエージェントへ委譲し、親スレッドには要約と意思決定だけを残す。
 5. **教訓の構造化（散文を増やすな、間違えられない仕組みにせよ）**
    同じ注意や手作業を2回繰り返したら、ドキュメントに注意書きを足すのではなく、アーキテクチャ・型・修正方法を示す Lint・テスト・再実行可能なスクリプト（てこ）へ落とし込む。構造で防げるようになったら散文の注意書きは消す。
 
@@ -46,6 +46,7 @@ description: "基本原則と実物検証に基づくエンジニアリング思
   - コミット前のコードスロップ・言い訳コメント整理 → [`deslop`](../deslop/SKILL.md)
   - TypeScript（`.ts` / `.tsx`）の型設計 → [`typescript-best-practices`](../typescript-best-practices/SKILL.md)
   - 性能数値の妥当性検証 → [`benchmark-checklist`](../benchmark-checklist/SKILL.md)
+  - 精度・LLM 評価・データ集計値の妥当性検証 → [`experiment-checklist`](../experiment-checklist/SKILL.md)
   - 長時間・自律作業の意思決定ログ → [`show-me-your-work`](../show-me-your-work/SKILL.md)
   - 定型に収まらない大規模・未知タスクの計画設計 → [`figure-it-out`](../figure-it-out/SKILL.md)
 - **PR 運用・検証・振り返り**
@@ -54,8 +55,9 @@ description: "基本原則と実物検証に基づくエンジニアリング思
   - 失敗テスト先行の振る舞い検証 → [`tdd`](../tdd/SKILL.md) / 実アプリ E2E 検証スキルの作成・保守 → [`verification-skill`](../verification-skill/SKILL.md)
   - 繰り返す失敗の構造的な再発防止 → [`correct`](../correct/SKILL.md) / 同プロジェクトの過去文脈・期間成果の復元 → [`recall`](../recall/SKILL.md)
 - **領域別プレイブック（`playbooks/`）**
-  - 機能実装・リファクタリング・プロトタイプ・視覚パリティ・段階計画 → [`playbooks/code-and-design.md`](playbooks/code-and-design.md)
+  - 機能実装・リファクタリング・プロトタイプ・パリティ移行と無停止変更・段階計画 → [`playbooks/code-and-design.md`](playbooks/code-and-design.md)
   - バグ調査・ライブ／トレース解析・性能改善・ヒルクライム → [`playbooks/debug-and-perf.md`](playbooks/debug-and-perf.md)
+  - 大規模データパイプライン・ML／LLM 実験ループ → [`playbooks/data-and-ml.md`](playbooks/data-and-ml.md)
   - PR 作成・Babysit・スタックマージ → [`playbooks/pr-and-shipping.md`](playbooks/pr-and-shipping.md)
   - 自律ループ・Autopilot・セッション引き継ぎ・一時停止・worktree 整理 → [`playbooks/autonomous-ops.md`](playbooks/autonomous-ops.md)
   - スキル作成・盲検アブレーション評価 → [`playbooks/eval-and-skills.md`](playbooks/eval-and-skills.md)

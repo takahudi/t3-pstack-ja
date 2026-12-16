@@ -24,7 +24,7 @@ AI エージェントに与えるスキルをすべて「ステップ1、ステ�
 1. **24個の `principle-*` 細切れスキルの統合**
    1ファイル10行前後の原則スキルを毎回 `read_file` しないと引用すら許さない儀式を廃止し、`poteto-mode` 内の「5つの基本原則」および参照用の [principles.md](../skills/poteto-mode/references/principles.md) に統合した。
 2. **22個の細分化プレイブックを5つのガイドへ再編**
-   定型ボイラープレート（`throughput checkpoint: n/a` 等）を廃し、実装・デバッグ＆性能・PR運用・自律実行・評価の5領域に整理した。
+   定型ボイラープレート（`throughput checkpoint: n/a` 等）を廃し、実装・デバッグ＆性能・PR運用・自律実行・評価の5領域に整理した。その後、大規模データパイプラインと ML／LLM 実験の失敗モードを扱う `data-and-ml` を加え、現在は6プレイブックである。
 3. **重複スキルの統合（68スキル → 35スキル）**
    - `thermos` + `thermo-nuclear-review` + `thermo-nuclear-code-quality-review` → [`deep-review`](../skills/deep-review/SKILL.md)
    - `deslop` + `no-comments`（+ `comment-sicko`） → [`deslop`](../skills/deslop/SKILL.md)
@@ -34,7 +34,9 @@ AI エージェントに与えるスキルをすべて「ステップ1、ステ�
    - `ketchup` + `ketchup-video` → [`ketchup`](../skills/ketchup/SKILL.md)
    - `teach` + `bro` → [`teach`](../skills/teach/SKILL.md)
    - `babysit` プレイブック + `get-pr-comments` → [`babysit`](../skills/babysit/SKILL.md)
+
+   統合後、精度・評価・集計値の検算を担う [`experiment-checklist`](../skills/experiment-checklist/SKILL.md) を [`benchmark-checklist`](../skills/benchmark-checklist/SKILL.md) の対として新設し、現在は36スキルである。
 4. **平常時コンテキスト消費の最小化**
-   常にモデルへ自動露出するスキルを `poteto-mode` と `setup-pstack` の2つだけに限定し、残り33スキルは `disable-model-invocation: true` によって必要なときだけ読み込まれる構造にした。
+   常にモデルへ自動露出するスキルを `poteto-mode` と `setup-pstack` の2つだけに限定し、残り34スキルは `disable-model-invocation: true` によって必要なときだけ読み込まれる構造にした。
 5. **T3 委譲規約の単一情報源化**
    5スキル以上にコピペされていたモデルシート解決ルールと worktree 分離手順を [`t3-dispatch.md`](../skills/poteto-mode/references/t3-dispatch.md) に一元化した。
