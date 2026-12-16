@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate repository structure
+        run: npm run validate
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check docs are up to date
+        run: npm run docs:build && git diff --exit-code docs/
+
+      - name: Check version bump
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'skip-version-check')
+        run: node scripts/check-version-bump.mjs --base "origin/${{ github.base_ref }}" --head HEAD

@@ -68,9 +68,10 @@ export function validateRepository(root = ROOT) {
   const agyPath = join(root, ".antigravity-plugin", "plugin.json");
   const claudePath = join(root, ".claude-plugin", "plugin.json");
   const codexPath = join(root, ".codex-plugin", "plugin.json");
+  const marketplacePath = join(root, ".claude-plugin", "marketplace.json");
   const hooksRootPath = join(root, "hooks.json");
 
-  for (const p of [pkgPath, agyPath, claudePath, codexPath, hooksRootPath]) {
+  for (const p of [pkgPath, agyPath, claudePath, codexPath, marketplacePath, hooksRootPath]) {
     if (!existsSync(p)) errors.push(`missing manifest: ${rel(p)}`);
   }
   if (errors.length > 0) return errors;
@@ -79,12 +80,18 @@ export function validateRepository(root = ROOT) {
   const agy = JSON.parse(readFileSync(agyPath, "utf8"));
   const claude = JSON.parse(readFileSync(claudePath, "utf8"));
   const codex = JSON.parse(readFileSync(codexPath, "utf8"));
+  const marketplace = JSON.parse(readFileSync(marketplacePath, "utf8"));
   const hooksRoot = JSON.parse(readFileSync(hooksRootPath, "utf8"));
+
+  if (typeof pkg.version !== "string" || !/^\d+\.\d+\.\d+$/.test(pkg.version)) {
+    errors.push(`package.json: version must be strict SemVer X.Y.Z, got ${JSON.stringify(pkg.version)}`);
+  }
 
   for (const [label, manifest] of [
     ["package.json", pkg],
     [".antigravity-plugin/plugin.json", agy],
     [".claude-plugin/plugin.json", claude],
+    [".claude-plugin/marketplace.json", marketplace],
     [".codex-plugin/plugin.json", codex],
   ]) {
     if (manifest.name !== PLUGIN_NAME) {
@@ -93,6 +100,17 @@ export function validateRepository(root = ROOT) {
     if (manifest.version !== pkg.version) {
       errors.push(`${label}: version "${manifest.version}" != package.json version "${pkg.version}"`);
     }
+  }
+  if (!Array.isArray(marketplace.plugins) || marketplace.plugins.length === 0) {
+    errors.push(`.claude-plugin/marketplace.json: plugins must be a non-empty array`);
+  } else {
+    marketplace.plugins.forEach((entry, i) => {
+      if (entry?.version !== pkg.version) {
+        errors.push(
+          `.claude-plugin/marketplace.json: plugins[${i}].version "${entry?.version}" != package.json version "${pkg.version}"`,
+        );
+      }
+    });
   }
   if (!(PLUGIN_NAME in hooksRoot)) {
     errors.push(`hooks.json: top-level key must be "${PLUGIN_NAME}"`);
