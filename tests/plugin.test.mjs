@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -252,7 +253,13 @@ test("tools/install.mjs registers Claude/Codex/Antigravity, coexists with t3-pst
     assert.match(codexToml, /\[plugins\."t3-pstack@local-personal"\]/);
     assert.match(codexToml, /\[plugins\."t3-pstack-ja@local-personal"\]/);
     const agentsMkt = JSON.parse(readFileSync(join(agentsDir, "plugins", "marketplace.json"), "utf8"));
-    assert.equal(agentsMkt.plugins.some((p) => p.name === "t3-pstack-ja"), true);
+    const jaEntry = agentsMkt.plugins.find((p) => p.name === "t3-pstack-ja");
+    assert.ok(jaEntry);
+    assert.match(jaEntry.source.path, /^\.\//);
+    assert.equal(resolve(dirname(agentsDir), jaEntry.source.path), join(codexDir, "plugins", "marketplaces", "t3-pstack-ja"));
+    const codexCache = join(codexDir, "plugins", "cache", agentsMkt.name, "t3-pstack-ja");
+    const [codexVersionDir] = readdirSync(codexCache);
+    assert.equal(existsSync(join(codexCache, codexVersionDir, ".codex-plugin", "plugin.json")), true);
 
     // Uninstall and verify every pre-existing t3-pstack / user file survived untouched
     const un = runUninstall({ env, log: () => {} });
@@ -447,4 +454,119 @@ test("tools/install.mjs honors --target filters and doctor flags installed versi
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+function installerFixture(t) {
+  const home = mkdtempSync(join(tmpdir(), "t3-install-regression-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const env = { HOME: home, CODEX_HOME: join(home, ".codex"), CLAUDE_CONFIG_DIR: join(home, ".claude"), AGENTS_HOME: join(home, ".agents"), T3CODE_HOME: join(home, ".t3"), XDG_CONFIG_HOME: join(home, ".config") };
+  for (const dir of [env.CODEX_HOME, env.CLAUDE_CONFIG_DIR]) mkdirSync(dir);
+  const options = { env, log: () => {} };
+  const version = readJson(join(ROOT, "package.json")).version;
+  return { home, env, options, version, config: join(env.CODEX_HOME, "config.toml"), marketplace: join(env.AGENTS_HOME, "plugins", "marketplace.json") };
+}
+
+test("install twice preserves hook trust inside managed TOML and uninstall preserves other plugins", (t) => {
+  const f = installerFixture(t);
+  runInstall(f.options);
+  const trust = '[hooks.state."t3-pstack-ja@local-personal:hooks/codex-hooks.json:0"]\ntrusted_hash = "approved"\ntrusted_content_hash = "content"\n';
+  const other = '[hooks.state."other@local:hooks.json:0"]\ntrusted_hash = "other"\n';
+  writeFileSync(f.config, readFileSync(f.config, "utf8").replace("# END", trust + other + "# END"));
+  for (let i = 0; i < 2; i++) {
+    runInstall(f.options);
+    const config = readFileSync(f.config, "utf8");
+    assert.ok(config.includes(trust));
+    assert.ok(config.indexOf(trust) < config.indexOf("# BEGIN"));
+  }
+  runUninstall(f.options);
+  const config = readFileSync(f.config, "utf8");
+  assert.ok(!config.includes("approved"));
+  assert.ok(config.includes(other));
+});
+
+test("doctor reads enabled only from the target Codex section", (t) => {
+  const f = installerFixture(t);
+  runInstall(f.options);
+  writeFileSync(f.config, readFileSync(f.config, "utf8").replace("enabled = true", "enabled = false") + '\n[plugins."other@local"]\nenabled = true\n');
+  assert.equal(runDoctor(f.options).ok, false);
+});
+
+test("doctor rejects wrong registration paths and unreadable plugin trees", (t) => {
+  const f = installerFixture(t);
+  runInstall(f.options);
+  assert.equal(runDoctor(f.options).ok, true);
+  const mkt = readJson(f.marketplace);
+  mkt.plugins[0].source.path = "./missing";
+  writeJson(f.marketplace, mkt);
+  assert.equal(runDoctor({ ...f.options, targetFilter: ["codex"] }).ok, false);
+  runInstall(f.options);
+  const installedPath = join(f.env.CLAUDE_CONFIG_DIR, "plugins", "installed_plugins.json");
+  const installed = readJson(installedPath);
+  installed.plugins["t3-pstack-ja@t3-pstack-ja"][0].installPath = join(f.home, "missing");
+  writeJson(installedPath, installed);
+  assert.equal(runDoctor({ ...f.options, targetFilter: ["claude"] }).ok, false);
+  runInstall(f.options);
+  for (const kind of ["codex", "claude"]) {
+    const base = kind === "codex" ? f.env.CODEX_HOME : f.env.CLAUDE_CONFIG_DIR;
+    const cache = join(base, "plugins", "cache", kind === "codex" ? "local-personal" : "t3-pstack-ja", "t3-pstack-ja", f.version);
+    const marketplace = join(base, "plugins", "marketplaces", "t3-pstack-ja");
+    for (const dir of [cache, marketplace]) {
+      const manifest = join(dir, `.${kind}-plugin`, "plugin.json");
+      const original = readFileSync(manifest, "utf8");
+      writeFileSync(manifest, "{broken");
+      assert.equal(runDoctor({ ...f.options, targetFilter: [kind] }).ok, false);
+      writeFileSync(manifest, original);
+      for (const name of ["hooks", "skills"]) {
+        rmSync(join(dir, name), { recursive: true });
+        assert.equal(runDoctor({ ...f.options, targetFilter: [kind] }).ok, false);
+        mkdirSync(join(dir, name));
+      }
+    }
+  }
+});
+
+test("Codex source validation fails before deleting or copying files", (t) => {
+  const f = installerFixture(t);
+  const legacy = join(f.env.CODEX_HOME, "plugins", "cache", "t3-pstack-ja");
+  mkdirSync(legacy, { recursive: true });
+  writeFileSync(join(legacy, "sentinel"), "keep");
+  const env = { ...f.env, AGENTS_HOME: join(f.home, "outside-root", ".agents") };
+  assert.throws(() => runInstall({ ...f.options, env, targetFilter: ["codex"] }), /外にある/);
+  assert.equal(readFileSync(join(legacy, "sentinel"), "utf8"), "keep");
+  assert.equal(existsSync(join(f.env.CODEX_HOME, "plugins", "marketplaces")), false);
+  assert.equal(existsSync(join(env.AGENTS_HOME, "plugins", "marketplace.json")), false);
+});
+
+test("uninstall removes Codex caches from old marketplace names only for this plugin", (t) => {
+  const f = installerFixture(t);
+  runInstall(f.options);
+  const cache = join(f.env.CODEX_HOME, "plugins", "cache");
+  const old = join(cache, "local-personal", "t3-pstack-ja");
+  const upstream = join(cache, "local-personal", "t3-pstack");
+  mkdirSync(upstream);
+  const mkt = readJson(f.marketplace);
+  mkt.name = "renamed";
+  writeJson(f.marketplace, mkt);
+  runUninstall(f.options);
+  assert.equal(existsSync(old), false);
+  assert.equal(existsSync(upstream), true);
+});
+
+test("uninstall dry-run lists registrations marketplaces and old caches without changing them", (t) => {
+  const f = installerFixture(t);
+  runInstall(f.options);
+  const legacy = join(f.env.CODEX_HOME, "plugins", "cache", "t3-pstack-ja");
+  const old = join(f.env.CODEX_HOME, "plugins", "cache", "old", "t3-pstack-ja");
+  for (const dir of [legacy, old]) mkdirSync(dir, { recursive: true });
+  const lines = [];
+  runUninstall({ ...f.options, dryRun: true, log: (line) => lines.push(line) });
+  for (const path of [f.config, f.marketplace, legacy, old,
+    join(f.env.CODEX_HOME, "plugins", "marketplaces", "t3-pstack-ja"),
+    ...["known_marketplaces.json", "installed_plugins.json"].map((name) => join(f.env.CLAUDE_CONFIG_DIR, "plugins", name)),
+    join(f.env.CLAUDE_CONFIG_DIR, "settings.json"),
+    join(f.env.CLAUDE_CONFIG_DIR, "plugins", "marketplaces", "t3-pstack-ja")]) {
+    assert.ok(lines.some((line) => line.endsWith(path)), path);
+    assert.ok(existsSync(path));
+  }
+  assert.equal(runDoctor(f.options).ok, true);
 });
