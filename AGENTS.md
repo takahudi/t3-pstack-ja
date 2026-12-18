@@ -39,5 +39,5 @@ node scripts/check-version-bump.mjs --base origin/main
 
 ## ローカル反映
 
-- `node tools/install.mjs update` で全検出プロバイダへ反映する。単一プロバイダのみは `--target antigravity`（`claude` / `codex` / `kiro`、カンマ区切り可）。
+- `node tools/install.mjs update` で全検出プロバイダへ反映する。単一プロバイダのみは `--target antigravity`（`claude` / `codex`、カンマ区切り可）。
 - 反映状況とインストール済み版のズレは `node tools/install.mjs doctor` で確認する。

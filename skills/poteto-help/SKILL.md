@@ -18,7 +18,7 @@ disable-model-invocation: true
 ## 2. 導入・始め方・コスト調整
 
 - **導入と設定**: [`README.md`](../../README.md) に従い `node tools/install.mjs install` で導入し（旧 `t3-pstack` と共存可能）、`/t3-pstack-ja:setup-pstack` でロール別モデルと推論予算を設定する（設定は新規チャットから有効）。
-- **呼び出し方**: 自動でモデルに露出するのは `poteto-mode` と `setup-pstack` の2つのみ。残り34スキルは `disable-model-invocation: true` で、スラッシュコマンド（Claude Code: `/t3-pstack-ja:<name>`、Codex: `$t3-pstack-ja:<name>`、Kiro: `/t3-pstack-ja-<name>`）か `poteto-mode` 経由でのみ読み込まれる。
+- **呼び出し方**: 自動でモデルに露出するのは `poteto-mode` と `setup-pstack` の2つのみ。残り34スキルは `disable-model-invocation: true` で、スラッシュコマンド（Claude Code: `/t3-pstack-ja:<name>`、Codex: `$t3-pstack-ja:<name>`）か `poteto-mode` 経由でのみ読み込まれる。
 - **良いプロンプト**: ゴールと反証可能な完了条件を書き、手順やスキル列をマイクロマネジメントしない（[`references/prompting.md`](references/prompting.md)）。会話の途中で切り替えるときは「新しいタスク」と伝える。
 - **コスト抑制**: `setup-pstack` で予算を下げる、安価な親チャットで `inherit-parent` を使う、パネルリストを短くする、`poteto-mode` を規模のある作業に絞る。
 

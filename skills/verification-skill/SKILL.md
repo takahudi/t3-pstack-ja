@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # 検証スキルの生成と保守
 
-プロジェクト固有の `<skills dir>/verify-<app>/`（`<skills dir>` は Claude Code が `.claude/skills`、Kiro が `.kiro/skills`、その他が `.agents/skills`）を**新規生成**し、アプリの変化に合わせて**保守・監査**する。
+プロジェクト固有の `<skills dir>/verify-<app>/`（`<skills dir>` は Claude Code が `.claude/skills`、その他が `.agents/skills`）を**新規生成**し、アプリの変化に合わせて**保守・監査**する。
 
 すべての記述は**「アプリを一度も見たことのないエージェントが、推測ゼロで起動・操作・証拠取得・後片付けまで完走できるか」**を基準に導く。対象リポジトリに検証スキルがなければ第1部、あれば第2部へ進む（保守依頼でスキル不在なら新規生成を提案して止まる）。
 

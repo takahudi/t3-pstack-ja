@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // t3-pstack-ja installer / doctor / uninstaller CLI (Node.js >= 20, zero external dependencies).
-// Safely coexists with upstream t3-pstack across Antigravity, Claude Code, Codex, and Kiro.
+// Safely coexists with upstream t3-pstack across Antigravity, Claude Code, and Codex.
 //
 // Commands:
 //   node tools/install.mjs install   [--dry-run] [--target <kind>]
@@ -8,7 +8,7 @@
 //   node tools/install.mjs doctor    [--target <kind>]
 //   node tools/install.mjs uninstall [--dry-run] [--target <kind>]
 //
-// --target limits the run to antigravity | claude | codex | kiro (comma-separated or repeated).
+// --target limits the run to antigravity | claude | codex (comma-separated or repeated).
 
 import {
   cpSync,
@@ -17,9 +17,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
-  readlinkSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
@@ -48,7 +46,7 @@ const PLUGIN_ITEMS = [
   "skills",
 ];
 
-export const TARGET_KINDS = ["antigravity", "claude", "codex", "kiro"];
+export const TARGET_KINDS = ["antigravity", "claude", "codex"];
 const INSTALL_RECEIPT = ".t3-pstack-ja-install.json";
 
 // Normalizes --target values (strings, possibly comma-separated) into a validated kind list.
@@ -85,12 +83,6 @@ function lstatExists(p) {
   }
 }
 
-function isWithinDir(candidatePath, parentDir) {
-  const resolvedCandidate = resolve(candidatePath);
-  const resolvedParent = resolve(parentDir);
-  return resolvedCandidate === resolvedParent || resolvedCandidate.startsWith(resolvedParent + sep);
-}
-
 function readJsonOr(filePath, fallback) {
   if (!existsSync(filePath)) return fallback;
   try {
@@ -113,7 +105,6 @@ export function resolveHomes(env = process.env) {
   const codexHome = env.CODEX_HOME || join(home, ".codex");
   const agentsHome = env.AGENTS_HOME || join(home, ".agents");
   const t3Home = env.T3CODE_HOME || join(home, ".t3");
-  const kiroHome = env.KIRO_HOME || join(home, ".kiro");
 
   const antigravityTargets = [];
   const agyProvidersDir = join(t3Home, "userdata", "providers", "antigravity");
@@ -156,16 +147,6 @@ export function resolveHomes(env = process.env) {
       marketplaceDir: join(codexHome, "plugins", "marketplaces", PLUGIN_NAME),
       agentsMarketplacePath: join(agentsHome, "plugins", "marketplace.json"),
       configTomlPath: join(codexHome, "config.toml"),
-    });
-  }
-  if (existsSync(kiroHome)) {
-    targets.push({
-      kind: "kiro",
-      label: "Kiro",
-      kiroHome,
-      dest: join(kiroHome, PLUGIN_NAME),
-      skillsDir: join(kiroHome, "skills"),
-      hookPath: join(kiroHome, "hooks", `${PLUGIN_NAME}.json`),
     });
   }
 
@@ -395,141 +376,6 @@ function checkCodexHealth(t) {
   return problems;
 }
 
-// --- Kiro Registration (Namespaced adapters + SessionStart hook, 100% coexistence-safe) ---
-function rewriteSkillFrontmatterName(markdown, namespacedName) {
-  return markdown.replace(
-    /^(---\r?\n[\s\S]*?^name:\s*)([^\r\n]+)(\r?\n[\s\S]*?^---\r?\n)/m,
-    `$1${namespacedName}$3`,
-  );
-}
-
-function installKiro(t) {
-  copyPluginTree(t.dest);
-  mkdirSync(t.skillsDir, { recursive: true });
-
-  const ownedAdapters = [];
-  const skillsRoot = join(t.dest, "skills");
-  for (const entry of readdirSync(skillsRoot, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const adapterName = `${PLUGIN_NAME}-${entry.name}`;
-    const adapterDir = join(t.skillsDir, adapterName);
-    const sourceSkillDir = join(skillsRoot, entry.name);
-
-    // Only replace if absent or already owned by t3-pstack-ja
-    if (lstatExists(adapterDir)) {
-      const marker = join(adapterDir, ".t3-pstack-ja-owned");
-      const st = lstatSync(adapterDir);
-      if (st.isSymbolicLink()) {
-        const target = resolve(dirname(adapterDir), readlinkSync(adapterDir));
-        if (!isWithinDir(target, skillsRoot)) {
-          throw new Error(`Kiro skill path collision on unowned symlink: ${adapterDir}`);
-        }
-        rmSync(adapterDir, { force: true });
-      } else if (existsSync(marker)) {
-        rmSync(adapterDir, { recursive: true, force: true });
-      } else {
-        throw new Error(`Kiro skill path collision on unowned directory: ${adapterDir}`);
-      }
-    }
-
-    mkdirSync(adapterDir, { recursive: true });
-    const rawSkill = readFileSync(join(sourceSkillDir, "SKILL.md"), "utf8");
-    writeFileSync(join(adapterDir, "SKILL.md"), rewriteSkillFrontmatterName(rawSkill, adapterName), "utf8");
-    writeFileSync(join(adapterDir, ".t3-pstack-ja-owned"), `${PLUGIN_NAME}\n`, "utf8");
-
-    // Link sibling subdirectories/files (references, scripts, playbooks, worker.md)
-    for (const sub of readdirSync(sourceSkillDir, { withFileTypes: true })) {
-      if (sub.name === "SKILL.md") continue;
-      const targetSub = join(sourceSkillDir, sub.name);
-      const linkSub = join(adapterDir, sub.name);
-      symlinkSync(targetSub, linkSub, sub.isDirectory() ? "dir" : "file");
-    }
-    ownedAdapters.push(adapterDir);
-  }
-
-  // Register Kiro v1 SessionStart hook
-  const hookCommand = `sh "${join(t.dest, "hooks", "session-start.sh")}" kiro "${t.dest}"`;
-  writeJsonAtomic(t.hookPath, {
-    version: "v1",
-    hooks: [
-      {
-        name: `${PLUGIN_NAME}-session-start`,
-        trigger: "SessionStart",
-        action: {
-          type: "command",
-          command: hookCommand,
-        },
-      },
-    ],
-  });
-
-  // Record owned paths in install receipt
-  writeJsonAtomic(join(t.dest, INSTALL_RECEIPT), {
-    name: PLUGIN_NAME,
-    version: readPkgVersion(),
-    installedAt: new Date().toISOString(),
-    source: REPO_ROOT,
-    ownedAdapters,
-    ownedHook: t.hookPath,
-  });
-}
-
-function uninstallKiro(t) {
-  let touched = false;
-  const receiptPath = join(t.dest, INSTALL_RECEIPT);
-  const receipt = readJsonOr(receiptPath, {});
-
-  // Remove recorded adapters (and scan for any adapter with .t3-pstack-ja-owned marker)
-  const candidates = new Set(Array.isArray(receipt.ownedAdapters) ? receipt.ownedAdapters : []);
-  if (existsSync(t.skillsDir)) {
-    for (const name of readdirSync(t.skillsDir)) {
-      if (name.startsWith(`${PLUGIN_NAME}-`)) {
-        candidates.add(join(t.skillsDir, name));
-      }
-    }
-  }
-  for (const adapterDir of candidates) {
-    if (!lstatExists(adapterDir)) continue;
-    const st = lstatSync(adapterDir);
-    if (st.isSymbolicLink()) {
-      const target = resolve(dirname(adapterDir), readlinkSync(adapterDir));
-      if (isWithinDir(target, join(t.dest, "skills"))) {
-        rmSync(adapterDir, { force: true });
-        touched = true;
-      }
-    } else if (existsSync(join(adapterDir, ".t3-pstack-ja-owned"))) {
-      rmSync(adapterDir, { recursive: true, force: true });
-      touched = true;
-    }
-  }
-
-  if (lstatExists(t.hookPath)) {
-    rmSync(t.hookPath, { force: true });
-    touched = true;
-  }
-  if (lstatExists(t.dest)) {
-    rmSync(t.dest, { recursive: true, force: true });
-    touched = true;
-  }
-  return touched;
-}
-
-function checkKiroHealth(t) {
-  const problems = [];
-  if (!existsSync(join(t.dest, ".claude-plugin", "plugin.json"))) {
-    problems.push(`Kiro プラグイン本体未配置 (${t.dest})`);
-  }
-  if (!existsSync(join(t.skillsDir, `${PLUGIN_NAME}-poteto-mode`, "SKILL.md"))) {
-    problems.push(`Kiro 名前空間スキルアダプター未配置 (${join(t.skillsDir, `${PLUGIN_NAME}-poteto-mode`)})`);
-  }
-  const hook = readJsonOr(t.hookPath, null);
-  const hasStart = Array.isArray(hook?.hooks) && hook.hooks.some((h) => h?.trigger === "SessionStart");
-  if (!hasStart) {
-    problems.push(`Kiro SessionStart フック未登録 (${t.hookPath})`);
-  }
-  return problems;
-}
-
 // Claude/Codex cache dirs are versioned, so read the receipt from the stable marketplace copy.
 function checkInstalledVersion(t, repoVersion) {
   const dir = t.marketplaceDir || t.dest;
@@ -550,7 +396,7 @@ export function runInstall({ env = process.env, dryRun = false, log = console.lo
     log(
       targetFilter
         ? `指定ターゲット（${targetFilter.join(", ")}）の対象ホームが検出されませんでした。`
-        : "検出された対象ホームがありません（~/.t3, ~/.claude, ~/.codex, ~/.kiro のいずれも未作成）。",
+        : "検出された対象ホームがありません（~/.t3, ~/.claude, ~/.codex のいずれも未作成）。",
     );
     return { installed: [], dryRun };
   }
@@ -565,8 +411,6 @@ export function runInstall({ env = process.env, dryRun = false, log = console.lo
         registerClaude(t, version);
       } else if (t.kind === "codex") {
         registerCodex(t);
-      } else if (t.kind === "kiro") {
-        installKiro(t);
       }
       log(`installed (${t.label}): ${t.dest}`);
     }
@@ -592,7 +436,7 @@ export function runUninstall({ env = process.env, dryRun = false, log = console.
   for (const t of targets) {
     if (dryRun) {
       const checkDir = t.cacheRoot || t.dest;
-      if (lstatExists(checkDir) || (t.hookPath && lstatExists(t.hookPath))) {
+      if (lstatExists(checkDir)) {
         log(`[dry-run] remove (${t.label}): ${checkDir}`);
         removed.push(checkDir);
       }
@@ -609,8 +453,6 @@ export function runUninstall({ env = process.env, dryRun = false, log = console.
       didRemove = unregisterClaude(t);
     } else if (t.kind === "codex") {
       didRemove = unregisterCodex(t);
-    } else if (t.kind === "kiro") {
-      didRemove = uninstallKiro(t);
     }
 
     if (didRemove) {
@@ -645,8 +487,6 @@ export function runDoctor({ env = process.env, log = console.log, targetFilter =
         problems = checkClaudeHealth(t);
       } else if (t.kind === "codex") {
         problems = checkCodexHealth(t);
-      } else if (t.kind === "kiro") {
-        problems = checkKiroHealth(t);
       }
       problems.push(...checkInstalledVersion(t, version));
 

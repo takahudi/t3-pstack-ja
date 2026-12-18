@@ -1,6 +1,6 @@
 {
   "name": "t3-pstack-ja",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "description": "ツール仕様は厳密に、設計判断は原則で。規約・安全境界と判断原則を分離して日本語で再設計した T3 Code 向けエンジニアリングスキル群。",
   "author": {
     "name": "TAKAFUJI Masaya"

@@ -28,13 +28,8 @@ case "${1:-}" in
     reply_head='{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":'
     reply_tail='}}'
     ;;
-  kiro)
-    home_sheet=
-    reader="$2/skills/setup-pstack/scripts/read-sheet.sh"
-    context="$2/hooks/session-start-context.md"
-    ;;
-  *)
-    echo "session-start.sh: unknown runtime '${1:-}' (expected claude, codex, antigravity, devin, or kiro)" >&2
+ *)
+    echo "session-start.sh: unknown runtime '${1:-}' (expected claude, codex, antigravity, or devin)" >&2
     exit 2
     ;;
 esac
@@ -78,11 +73,5 @@ if [ -n "$reply_head" ]; then
   fi
 elif ! $off; then
   cat "$context"
-  if [ "$1" = kiro ]; then
-    printf '\n%s%s%s\n' \
-      "Kiro 環境ではスキル名にプラグイン名前空間がないため、共存用のアダプター名 \`t3-pstack-ja-<name>\` として登録されています。\`t3-pstack-ja:<name>\` は \`t3-pstack-ja-<name>\`、\`/t3-pstack-ja:<name>\` は \`/t3-pstack-ja-<name>\` として呼び出します。\`<plugin root>\` は \`" \
-      "$2" \
-      "\` です。T3 のツールは \`t3-code\` MCP サーバーから提供されるため、\`delegate_task\` 等の初回呼び出し前にツール読み込みを実行してください。"
-  fi
   sheet_lines
 fi
