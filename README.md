@@ -12,7 +12,7 @@ Lauren Tan の [pstack](https://github.com/cursor/plugins/tree/main/pstack) お�
 
 1. **規約層（厳密に固定する領域）**
    推論では当てられない外部仕様と安全境界だけを厳密に定義します。
-   - T3 Code の `delegate_task`・worktree 分離・モデルシート（`~/.config/t3-pstack-ja/models.md`）の文法とロール解決
+   - T3 Code の `delegate_task`・worktree 分離・モデルシート（共通の `~/.config/t3-pstack-ja/models.md`、または親プロバイダ別の `t3-pstack-ja-models.md`）の文法とロール解決
    - 同梱ツール（`t3-sheet.mjs`, `watch-pr`, `worktree-audit.sh`, `statechart`, `log.sh`）の CLI 引数・終了コード・出力スキーマ
    - 不可逆操作（共有ブランチへの force-push・本番デプロイ・データ削除・外部送信）における人間確認ゲート
 2. **原則層（状況に応じて判断する領域）**
@@ -44,7 +44,19 @@ node tools/install.mjs update --target antigravity
 node tools/install.mjs doctor --target claude,codex
 ```
 
-`doctor` はインストール済みの版とリポジトリの版を比較し、ズレがあれば `update` を促します。
+`doctor` はインストール済みの版とリポジトリの版を比較し、ズレがあれば `update` を促します。あわせて共通モデルシートと、存在する親プロバイダ別シートの文法を検査します。
+
+## モデルシートの解決順
+
+ロールごとの委譲先モデルは `/t3-pstack-ja:setup-pstack` で書くモデルシートで決まります。セッション開始時に、親スレッドのプロバイダ別シートがあればそれ、なければ共通シートの1枚だけがファイル単位で効きます（ロール単位のマージはしません。シートで行のないロールは `models.json` の既定値になります）。
+
+| 親プロバイダ | 親プロバイダ別シート（優先） |
+| :--- | :--- |
+| Claude Code | `${CLAUDE_CONFIG_DIR:-~/.claude}/t3-pstack-ja-models.md` |
+| Codex | `${CODEX_HOME:-~/.codex}/t3-pstack-ja-models.md` |
+| Antigravity | `~/.gemini/config/t3-pstack-ja-models.md`（T3 の `GEMINI_HOME` ではなく実ホーム基準） |
+
+共通シートは `~/.config/t3-pstack-ja/models.md`（`$XDG_CONFIG_HOME` 設定時は `$XDG_CONFIG_HOME/t3-pstack-ja/models.md`）です。旧版の setup-pstack が作った「共通シートを指すリンク」の親プロバイダ別シートは、中身が共通シートと同じなのでそのまま動きます。
 
 ## 開発フローとバージョン管理
 

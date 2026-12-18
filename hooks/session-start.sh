@@ -15,7 +15,7 @@ case "${1:-}" in
     context="${CLAUDE_PLUGIN_ROOT}/hooks/session-start-context.md"
     ;;
   antigravity)
-    home_sheet=
+    home_sheet="$HOME/.gemini/config/t3-pstack-ja-models.md"
     reader="${PLUGIN_ROOT}/skills/setup-pstack/scripts/read-sheet.sh"
     context="${PLUGIN_ROOT}/hooks/session-start-context.md"
     reply_head='{"injectSteps":[{"systemMessage":{"systemMessage":'
@@ -34,8 +34,11 @@ case "${1:-}" in
     ;;
 esac
 
-sheet="${XDG_CONFIG_HOME:-$HOME/.config}/t3-pstack-ja/models.md"
-[ -f "$sheet" ] || sheet=$home_sheet
+# The parent provider's own sheet replaces the shared one as a whole.
+sheet=$home_sheet
+if [ -z "$sheet" ] || [ ! -f "$sheet" ]; then
+  sheet="${XDG_CONFIG_HOME:-$HOME/.config}/t3-pstack-ja/models.md"
+fi
 
 if ! { [ -n "$sheet" ] && [ -f "$sheet" ] && [ -r "$sheet" ] && normalized=$(sh "$reader" "$sheet"); }; then
   normalized=

@@ -66,7 +66,7 @@ const SKILL_GUIDES = [
     subtitle: "T3 利用可能モデルの自動検出と models.md 生成・検証",
     when: "t3-pstack-ja を導入した直後、新しいモデルを追加したいとき、または推論予算（軽め〜最大）を切り替えたいときに使います。",
     mechanism:
-      "orchestrator_capabilities で現在利用可能なプロバイダ・モデル一覧を取得し、9ロール構成の ~/.config/t3-pstack-ja/models.md を生成して t3-sheet.mjs で機械検証します。旧 t3-pstack の設定がある場合は1回だけ安全な引き継ぎを提案します。",
+      "orchestrator_capabilities で現在利用可能なプロバイダ・モデル一覧を取得し、9ロール構成の共通シート ~/.config/t3-pstack-ja/models.md、または親プロバイダ別の上書きシート t3-pstack-ja-models.md を生成して t3-sheet.mjs で機械検証します。旧 t3-pstack の設定がある場合は1回だけ安全な引き継ぎを提案します。",
     contractVsPrinciple:
       "規約: 9ロールキー名・# defaults: 3・session hook: on|off・既定2ファミリ多様性（社内制約等で1ベンダのみの環境は確認のうえ single vendor: allow で明示オプトイン可）。原則: 予算感と手持ちモデルに合わせた無理のない配分。",
     prompt: "/t3-pstack-ja:setup-pstack バランス予算でモデルシートを作成して",

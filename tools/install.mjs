@@ -18,6 +18,7 @@ import {
   statSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -160,6 +161,12 @@ export function resolveHomes(env = process.env) {
     home,
     version,
     sheetPath: join(xdgConfig, PLUGIN_NAME, "models.md"),
+    // Per-parent-provider sheets; each replaces the shared sheet for that parent.
+    parentSheets: [
+      { label: "Claude Code", path: join(claudeHome, `${PLUGIN_NAME}-models.md`) },
+      { label: "Codex", path: join(codexHome, `${PLUGIN_NAME}-models.md`) },
+      { label: "Antigravity", path: join(home, ".gemini", "config", `${PLUGIN_NAME}-models.md`) },
+    ],
     legacySheetPath: join(xdgConfig, "t3-pstack", "models.md"),
     targets,
   };
@@ -576,9 +583,9 @@ export function runDoctor({ env = process.env, log = console.log, targetFilter =
     }
   }
 
-  if (existsSync(sheetPath)) {
-    const modelsJson = JSON.parse(readFileSync(join(REPO_ROOT, "models.json"), "utf8"));
-    const parsed = parseSheet(readFileSync(sheetPath, "utf8"));
+  const modelsJson = JSON.parse(readFileSync(join(REPO_ROOT, "models.json"), "utf8"));
+  const checkSheetFile = (title, path) => {
+    const parsed = parseSheet(readFileSync(path, "utf8"));
     const problems = checkSheet(parsed, {
       roles: modelsJson.roles,
       defaults: modelsJson.tiers,
@@ -586,16 +593,29 @@ export function runDoctor({ env = process.env, log = console.log, targetFilter =
       retired: modelsJson.retired,
     });
     if (problems.length > 0) {
-      log(`モデルシート (${sheetPath}): 文法エラー ${problems.length} 件`);
+      log(`${title} (${path}): 文法エラー ${problems.length} 件`);
       for (const p of problems) {
         log(`  ! ${p}`);
-        issues.push(p);
+        issues.push(`${path}: ${p}`);
       }
     } else {
-      log(`モデルシート (${sheetPath}): 文法 OK (${parsed.length} 行)`);
+      log(`${title} (${path}): 文法 OK (${parsed.length} 行)`);
     }
+  };
+
+  if (existsSync(sheetPath)) {
+    checkSheetFile("モデルシート（共通）", sheetPath);
   } else {
-    log(`モデルシート (${sheetPath}): 未作成（スキル既定値を使用）`);
+    log(`モデルシート（共通） (${sheetPath}): 未作成（スキル既定値を使用）`);
+  }
+  for (const { label, path } of homes.parentSheets) {
+    if (!existsSync(path)) continue;
+    const linked = lstatSync(path).isSymbolicLink() && existsSync(sheetPath) && realpathSync(path) === realpathSync(sheetPath);
+    if (linked) {
+      log(`モデルシート（親 ${label}） (${path}): 共通シートへのリンク`);
+    } else {
+      checkSheetFile(`モデルシート（親 ${label}、共通より優先）`, path);
+    }
   }
 
   return { ok: issues.length === 0, issues };

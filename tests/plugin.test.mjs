@@ -8,6 +8,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -569,4 +570,96 @@ test("uninstall dry-run lists registrations marketplaces and old caches without 
     assert.ok(existsSync(path));
   }
   assert.equal(runDoctor(f.options).ok, true);
+});
+
+test("session-start.sh prefers the parent provider's sheet over the shared sheet for each runtime", () => {
+  const hookScript = join(ROOT, "hooks", "session-start.sh");
+  const sheetText = (role) => `# defaults: 3\n# budget: medium (high)\nfeature, refactoring: ${role}\nsession hook: on\n`;
+  const runtimes = [
+    { runtime: "claude", parent: (tmp) => join(tmp, ".claude", "t3-pstack-ja-models.md"), env: (tmp) => ({ CLAUDE_PLUGIN_ROOT: ROOT, T3CODE_THREAD_ID: "x" }) },
+    { runtime: "codex", parent: (tmp) => join(tmp, ".codex", "t3-pstack-ja-models.md"), env: (tmp) => ({ CLAUDE_PLUGIN_ROOT: ROOT, T3CODE_THREAD_ID: "x" }) },
+    {
+      runtime: "antigravity",
+      parent: (tmp) => join(tmp, ".gemini", "config", "t3-pstack-ja-models.md"),
+      env: (tmp) => ({ PLUGIN_ROOT: ROOT, GEMINI_HOME: join(tmp, ".t3", "userdata", "providers", "antigravity", "x") }),
+    },
+  ];
+  const cases = [
+    { name: "shared only", shared: true, parent: false, expect: "shared" },
+    { name: "shared and parent", shared: true, parent: true, expect: "parent" },
+    { name: "parent only", shared: false, parent: true, expect: "parent" },
+  ];
+  for (const r of runtimes) {
+    for (const c of cases) {
+      const tmp = mkdtempSync(join(tmpdir(), "t3-pstack-ja-sheet-"));
+      try {
+        const shared = join(tmp, ".config", "t3-pstack-ja", "models.md");
+        const parent = r.parent(tmp);
+        if (c.shared) {
+          mkdirSync(dirname(shared), { recursive: true });
+          writeFileSync(shared, sheetText("claudeAgent/claude-opus-5-5 effort=low"));
+        }
+        if (c.parent) {
+          mkdirSync(dirname(parent), { recursive: true });
+          writeFileSync(parent, sheetText("codex/gpt-6.1-sol reasoningEffort=low"));
+        }
+        let out = execFileSync("sh", [hookScript, r.runtime], {
+          env: { PATH: process.env.PATH, HOME: tmp, ...r.env(tmp) },
+          encoding: "utf8",
+        });
+        if (r.runtime === "antigravity") out = JSON.parse(out).injectSteps[0].systemMessage.systemMessage;
+        const label = `${r.runtime}: ${c.name}`;
+        const chosen = c.expect === "parent" ? parent : shared;
+        assert.ok(out.includes(`Model sheet (${chosen}):`), `${label}\n${out}`);
+        assert.ok(
+          out.includes(c.expect === "parent" ? "codex/gpt-6.1-sol reasoningEffort=low" : "claudeAgent/claude-opus-5-5 effort=low"),
+          label,
+        );
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    }
+  }
+});
+
+test("session-start.sh decides session hook: off from the chosen parent sheet", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "t3-pstack-ja-sheet-off-"));
+  try {
+    const shared = join(tmp, ".config", "t3-pstack-ja", "models.md");
+    const parent = join(tmp, ".claude", "t3-pstack-ja-models.md");
+    mkdirSync(dirname(shared), { recursive: true });
+    mkdirSync(dirname(parent), { recursive: true });
+    writeFileSync(shared, "feature, refactoring: claudeAgent/claude-opus-5-5 effort=low\nsession hook: on\n");
+    writeFileSync(parent, "feature, refactoring: claudeAgent/claude-opus-5-5 effort=low\nsession hook: off\n");
+    const out = execFileSync("sh", [join(ROOT, "hooks", "session-start.sh"), "claude"], {
+      env: { PATH: process.env.PATH, HOME: tmp, CLAUDE_PLUGIN_ROOT: ROOT, T3CODE_THREAD_ID: "x" },
+      encoding: "utf8",
+    });
+    assert.equal(out, "");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("doctor checks the grammar of existing parent provider sheets and names the file", (t) => {
+  const f = installerFixture(t);
+  runInstall(f.options);
+  const shared = join(f.env.XDG_CONFIG_HOME, "t3-pstack-ja", "models.md");
+  mkdirSync(dirname(shared), { recursive: true });
+  writeFileSync(shared, "# defaults: 3\n# budget: medium (high)\nfeature, refactoring: claudeAgent/claude-opus-5-5 effort=medium\nsession hook: on\n");
+  const claudeSheet = join(f.env.CLAUDE_CONFIG_DIR, "t3-pstack-ja-models.md");
+  symlinkSync(shared, claudeSheet);
+  const lines = [];
+  assert.equal(runDoctor({ ...f.options, log: (line) => lines.push(line) }).ok, true, lines.join("\n"));
+  assert.ok(lines.some((line) => line.includes(claudeSheet) && line.includes("共通シートへのリンク")), lines.join("\n"));
+
+  const agySheet = join(f.home, ".gemini", "config", "t3-pstack-ja-models.md");
+  mkdirSync(dirname(agySheet), { recursive: true });
+  writeFileSync(agySheet, "# defaults: 3\nbogus role: claudeAgent/claude-opus-5-5\nsession hook: on\n");
+  lines.length = 0;
+  const result = runDoctor({ ...f.options, log: (line) => lines.push(line) });
+  assert.equal(result.ok, false);
+  assert.ok(lines.some((line) => line.includes(agySheet) && line.includes("文法エラー")), lines.join("\n"));
+  assert.ok(result.issues.every((issue) => issue.startsWith(`${agySheet}: `)), result.issues.join("\n"));
+  assert.ok(lines.some((line) => line.includes(shared) && line.includes("文法 OK")), lines.join("\n"));
 });
