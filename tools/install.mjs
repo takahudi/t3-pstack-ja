@@ -15,6 +15,7 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
+  statSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -258,7 +259,7 @@ function unregisterClaude(t) {
 }
 
 function checkClaudeHealth(t) {
-  const problems = [];
+  const problems = [t.dest, t.marketplaceDir].flatMap((dir) => checkPluginTree(dir, "claude"));
   if (!existsSync(join(t.dest, ".claude-plugin", "plugin.json"))) {
     problems.push(`Claude キャッシュ未配置 (${t.dest})`);
   }
@@ -274,6 +275,9 @@ function checkClaudeHealth(t) {
   if (!Array.isArray(entries) || entries.length === 0) {
     problems.push(`installed_plugins.json に ${CLAUDE_PLUGIN_KEY} が未登録`);
   }
+  if (Array.isArray(entries) && !entries.some((entry) => typeof entry.installPath === "string" && resolve(entry.installPath) === resolve(t.dest))) {
+    problems.push(`installed_plugins.json の installPath が配置先と一致しない (${t.dest})`);
+  }
   const settings = readJsonOr(t.settingsPath, {});
   if (settings?.enabledPlugins?.[CLAUDE_PLUGIN_KEY] !== true) {
     problems.push(`settings.json の enabledPlugins["${CLAUDE_PLUGIN_KEY}"] が有効化されていない`);
@@ -285,11 +289,43 @@ function checkClaudeHealth(t) {
 const CODEX_TOML_BEGIN = `# BEGIN ${PLUGIN_NAME} managed block`;
 const CODEX_TOML_END = `# END ${PLUGIN_NAME} managed block`;
 
-function stripManagedTomlBlock(tomlText) {
-  const escapedBegin = CODEX_TOML_BEGIN.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const escapedEnd = CODEX_TOML_END.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`\\n?${escapedBegin}[\\s\\S]*?${escapedEnd}\\n?`, "g");
-  return tomlText.replace(re, "\n").replace(/\n{3,}/g, "\n\n").trim();
+// Preserve host-written tables inside our markers; only plugin enablement is ours.
+function tomlSections(text) {
+  return text.split(/(?=^\s*\[[^\n]+\]\s*(?:#.*)?$)/m);
+}
+
+function stripManagedTomlBlock(tomlText, uninstall = false) {
+  const cleaned = tomlText.replace(
+    /# BEGIN t3-pstack-ja managed block\r?\n([\s\S]*?)# END t3-pstack-ja managed block/g,
+    (_, body) => tomlSections(body).filter((section) =>
+      !/^\s*\[plugins\."t3-pstack-ja@/.test(section)).join(""),
+  );
+  return (uninstall ? tomlSections(cleaned).filter((section) =>
+    !/^\s*\[hooks\.state\."t3-pstack-ja@/.test(section)).join("") : cleaned).trim();
+}
+
+function codexRemovalDirs(t) {
+  const cache = join(t.codexHome, "plugins", "cache");
+  const dirs = [t.cacheRoot, t.legacyCacheRoot, t.marketplaceDir];
+  if (existsSync(cache)) {
+    for (const entry of readdirSync(cache, { withFileTypes: true })) {
+      if (entry.isDirectory()) dirs.push(join(cache, entry.name, PLUGIN_NAME));
+    }
+  }
+  return [...new Set(dirs)].filter(lstatExists);
+}
+
+function checkPluginTree(dir, kind) {
+  const problems = [];
+  const manifest = join(dir, `.${kind}-plugin`, "plugin.json");
+  if (!readJsonOr(manifest, null)) problems.push(`プラグインマニフェストが読めない (${manifest})`);
+  for (const name of ["hooks", "skills"]) {
+    try {
+      if (statSync(join(dir, name)).isDirectory()) continue;
+    } catch {}
+    problems.push(`ディレクトリ未配置 (${join(dir, name)})`);
+  }
+  return problems;
 }
 
 // Codex resolves local marketplace sources relative to the marketplace root (the
@@ -304,6 +340,7 @@ export function codexMarketplaceSourcePath(agentsMarketplacePath, marketplaceDir
 }
 
 function registerCodex(t) {
+  const sourcePath = codexMarketplaceSourcePath(t.agentsMarketplacePath, t.marketplaceDir);
   if (lstatExists(t.legacyCacheRoot)) rmSync(t.legacyCacheRoot, { recursive: true, force: true });
   copyPluginTree(t.marketplaceDir);
   copyPluginTree(t.dest);
@@ -320,7 +357,7 @@ function registerCodex(t) {
     name: PLUGIN_NAME,
     source: {
       source: "local",
-      path: codexMarketplaceSourcePath(t.agentsMarketplacePath, t.marketplaceDir),
+      path: sourcePath,
     },
     policy: {
       installation: "AVAILABLE",
@@ -356,13 +393,13 @@ function unregisterCodex(t) {
   }
   if (existsSync(t.configTomlPath)) {
     const existing = readFileSync(t.configTomlPath, "utf8");
-    if (existing.includes(CODEX_TOML_BEGIN)) {
-      const cleaned = stripManagedTomlBlock(existing);
+    const cleaned = stripManagedTomlBlock(existing, true);
+    if (cleaned !== existing.trim()) {
       writeFileSync(t.configTomlPath, cleaned ? `${cleaned}\n` : "", "utf8");
       touched = true;
     }
   }
-  for (const dir of [t.cacheRoot, t.legacyCacheRoot, t.marketplaceDir]) {
+  for (const dir of codexRemovalDirs(t)) {
     if (lstatExists(dir)) {
       rmSync(dir, { recursive: true, force: true });
       touched = true;
@@ -372,7 +409,7 @@ function unregisterCodex(t) {
 }
 
 function checkCodexHealth(t) {
-  const problems = [];
+  const problems = [t.dest, t.marketplaceDir].flatMap((dir) => checkPluginTree(dir, "codex"));
   if (!existsSync(join(t.dest, ".codex-plugin", "plugin.json"))) {
     problems.push(`Codex キャッシュ未配置 (${t.dest})`);
   }
@@ -383,13 +420,15 @@ function checkCodexHealth(t) {
   const entry = Array.isArray(mkt?.plugins) ? mkt.plugins.find((p) => p?.name === PLUGIN_NAME) : null;
   if (!entry) {
     problems.push(`${t.agentsMarketplacePath} に ${PLUGIN_NAME} が未登録`);
-  } else if (typeof entry.source?.path !== "string" || !entry.source.path.startsWith("./")) {
-    problems.push(`${t.agentsMarketplacePath} の ${PLUGIN_NAME} の source.path が \`./\` 始まりでない（Codex が読み込めない）`);
+  } else if (typeof entry.source?.path !== "string" || !entry.source.path.startsWith("./") ||
+    resolve(dirname(dirname(dirname(t.agentsMarketplacePath))), entry.source.path) !== resolve(t.marketplaceDir)) {
+    problems.push(`${t.agentsMarketplacePath} の ${PLUGIN_NAME} の source.path が配置先と一致しない、または \`./\` 始まりでない（Codex が読み込めない）`);
   }
   const mktName = mkt?.name || "local-personal";
   const expectedSection = `[plugins."${PLUGIN_NAME}@${mktName}"]`;
   const toml = existsSync(t.configTomlPath) ? readFileSync(t.configTomlPath, "utf8") : "";
-  if (!toml.includes(expectedSection) || !/enabled\s*=\s*true/.test(toml)) {
+  const section = tomlSections(toml).find((part) => part.trimStart().startsWith(expectedSection));
+  if (!section || !/^enabled\s*=\s*true\s*(?:#.*)?$/m.test(section)) {
     problems.push(`${t.configTomlPath} で ${expectedSection} が有効化されていない`);
   }
   return problems;
@@ -418,6 +457,9 @@ export function runInstall({ env = process.env, dryRun = false, log = console.lo
         : "検出された対象ホームがありません（~/.t3, ~/.claude, ~/.codex のいずれも未作成）。",
     );
     return { installed: [], dryRun };
+  }
+  for (const t of targets) {
+    if (t.kind === "codex") codexMarketplaceSourcePath(t.agentsMarketplacePath, t.marketplaceDir);
   }
   const installed = [];
   for (const t of targets) {
@@ -453,12 +495,28 @@ export function runUninstall({ env = process.env, dryRun = false, log = console.
   const targets = selectTargets(resolveHomes(env).targets, targetFilter);
   const removed = [];
   for (const t of targets) {
-    if (dryRun) {
-      const checkDir = t.cacheRoot || t.dest;
-      if (lstatExists(checkDir)) {
-        log(`[dry-run] remove (${t.label}): ${checkDir}`);
-        removed.push(checkDir);
+    const dirs = t.kind === "codex" ? codexRemovalDirs(t)
+      : (t.kind === "claude" ? [t.cacheRoot, t.marketplaceDir] : [t.dest]).filter(lstatExists);
+    const registrations = [];
+    if (t.kind === "codex") {
+      const plugins = readJsonOr(t.agentsMarketplacePath, {})?.plugins;
+      if (Array.isArray(plugins) && plugins.some((p) => p?.name === PLUGIN_NAME)) {
+        registrations.push(t.agentsMarketplacePath);
       }
+      if (existsSync(t.configTomlPath)) {
+        const text = readFileSync(t.configTomlPath, "utf8");
+        if (stripManagedTomlBlock(text, true) !== text.trim()) registrations.push(t.configTomlPath);
+      }
+    } else if (t.kind === "claude") {
+      if (PLUGIN_NAME in readJsonOr(t.knownMarketplacesPath, {})) registrations.push(t.knownMarketplacesPath);
+      if (CLAUDE_PLUGIN_KEY in (readJsonOr(t.installedPluginsPath, {})?.plugins || {})) registrations.push(t.installedPluginsPath);
+      if (CLAUDE_PLUGIN_KEY in (readJsonOr(t.settingsPath, {})?.enabledPlugins || {})) registrations.push(t.settingsPath);
+    }
+    if (dryRun) {
+      for (const path of [...dirs, ...registrations.filter(existsSync)]) {
+        log(`[dry-run] remove/update (${t.label}): ${path}`);
+      }
+      if (dirs.length || registrations.some(existsSync)) removed.push(t.cacheRoot || t.dest);
       continue;
     }
 
@@ -497,7 +555,7 @@ export function runDoctor({ env = process.env, log = console.log, targetFilter =
     issues.push("対象ホームが1つも検出されませんでした");
   } else {
     for (const t of targets) {
-      let problems = [];
+      let problems = t.kind === "antigravity" ? checkPluginTree(t.dest, "antigravity") : [];
       if (t.kind === "antigravity") {
         if (!existsSync(join(t.dest, ".antigravity-plugin", "plugin.json"))) {
           problems.push(`Antigravity プラグイン未配置 (${t.dest})`);
