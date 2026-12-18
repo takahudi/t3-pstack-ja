@@ -219,6 +219,20 @@ export function validateRepository(root = ROOT) {
     } else if (dmi !== "true") {
       errors.push(`${rel(skillMd)}: non-entrypoint skill must set "disable-model-invocation: true" to guard idle context`);
     }
+
+    // Codex ignores disable-model-invocation; it reads policy.allow_implicit_invocation
+    // from agents/openai.yaml (default true). Keep both hosts in sync.
+    const openaiYaml = join(skillsDir, dirName, "agents", "openai.yaml");
+    const codexImplicit = existsSync(openaiYaml)
+      ? readFileSync(openaiYaml, "utf8").match(/^\s*allow_implicit_invocation:\s*(\S+)\s*$/m)?.[1] ?? "true"
+      : "true";
+    if (AUTO_INVOCABLE_SKILLS.has(dirName)) {
+      if (codexImplicit === "false") {
+        errors.push(`${rel(openaiYaml)}: ${dirName} must stay auto-invocable on Codex (allow_implicit_invocation must not be false)`);
+      }
+    } else if (codexImplicit !== "false") {
+      errors.push(`skills/${dirName}: non-entrypoint skill must have agents/openai.yaml with "policy.allow_implicit_invocation: false" for Codex`);
+    }
   }
 
   // 5. Validate Markdown relative links and namespace leaks across all .md files
