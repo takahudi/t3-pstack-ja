@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## 0. 既存スキルの確認
 
-プロジェクトとユーザーのスキルディレクトリ（`.claude/skills`、`.kiro/skills`、`.agents/skills` と各ユーザー階層）を再帰的に探し、ユーザーのハンドルに一致する `*-mode/SKILL.md` を見つける。個人用カテゴリ（`<skills dir>/<handle>/`）の下にあることもある。
+プロジェクトとユーザーのスキルディレクトリ（`.claude/skills`、`.agents/skills` と各ユーザー階層）を再帰的に探し、ユーザーのハンドルに一致する `*-mode/SKILL.md` を見つける。個人用カテゴリ（`<skills dir>/<handle>/`）の下にあることもある。
 
 見つかったら、ユーザーが既に「更新して」と言っていない限り、「既存を更新（既定）」か「作り直す（まれなので理由を聞く）」かを確認する。
 
@@ -44,7 +44,7 @@ disable-model-invocation: true
 
 ### 配置とフロントマター（規約）
 
-- **パス**: 既存スキルのカテゴリを保つ。新規なら、そのハンドルの個人用カテゴリがリポジトリに既にあれば `<skills dir>/<handle>/<handle>-mode/SKILL.md`、なければ `<skills dir>/<handle>-mode/SKILL.md`。ユーザーが個人用を望めばユーザー階層のスキルディレクトリに置く。`<skills dir>` は Claude Code なら `.claude/skills`、Kiro なら `.kiro/skills`、それ以外は `.agents/skills`。
+- **パス**: 既存スキルのカテゴリを保つ。新規なら、そのハンドルの個人用カテゴリがリポジトリに既にあれば `<skills dir>/<handle>/<handle>-mode/SKILL.md`、なければ `<skills dir>/<handle>-mode/SKILL.md`。ユーザーが個人用を望めばユーザー階層のスキルディレクトリに置く。`<skills dir>` は Claude Code なら `.claude/skills`、それ以外は `.agents/skills`。
 - **`name`**: ディレクトリ名（`<handle>-mode`）と一致させる。
 - **`description`**: 1つの YAML スカラーにし、句読点や折り返しが必要なら引用符か `>-` を使う。発火条件はユーザーの名前・`/<handle>-mode`・「その人のスタイルで作業する」とし、「コードを書く」「PR をレビューする」のような汎用語で発火させない。
 - **`disable-model-invocation: true`** を既定にする。ユーザーが全ターンに適用したいと明言したときだけ外す。

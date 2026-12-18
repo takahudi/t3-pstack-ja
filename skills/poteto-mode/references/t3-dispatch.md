@@ -39,7 +39,7 @@
   - `mode: "async"` を基本とし、それぞれ一意でリトライ時に安定した `clientRequestId` を付与し、返却された `taskId` を保持する。
   - 子タスク完了時はスレッドが自動で再開されるため、`task_status` や `sleep` によるポーリングは行わない。
   - 子エージェントは親の会話履歴を持たないため、対象パスはすべて**絶対パス**で渡す（大きなファイル本文をプロンプトへ直接貼り付けず、ファイルパスを渡す）。
-  - ブリーフ1行目は `まず <poteto-mode ディレクトリの絶対パス>/worker.md を読んで従うこと（見つからない場合は ${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/、${CODEX_HOME:-~/.codex}/plugins/、${T3CODE_HOME:-~/.t3}/userdata/providers/antigravity/*/config/plugins/、${KIRO_HOME:-~/.kiro}/t3-pstack-ja/ 配下の skills/poteto-mode/worker.md を読むこと）。` とする。
+  - ブリーフ1行目は `まず <poteto-mode ディレクトリの絶対パス>/worker.md を読んで従うこと（見つからない場合は ${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/、${CODEX_HOME:-~/.codex}/plugins/、${T3CODE_HOME:-~/.t3}/userdata/providers/antigravity/*/config/plugins/ 配下の skills/poteto-mode/worker.md を読むこと）。` とする。
 - **Worktree 分離（書き込み競合の防止）**:
   - 親が一切ファイルを編集せず、単一の実装ワーカーだけが動く場合は `isolation: "shared"` でよい。
   - 複数の書き込みワーカーを並列起動する場合、または親や他ワーカーと並行して動く場合は `isolation: "worktree"` を指定する。T3 は親の `HEAD` コミットから新しい worktree とブランチを作成するため、**土台となる未コミット変更は起動前に必ずコミットする**。

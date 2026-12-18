@@ -1,6 +1,6 @@
 # そのまま使えるプロンプト例
 
-`<...>` を実際のパス・対象・完了条件に置き換えて使う。くだけた言い回しでよい。スキル名は Claude Code の書き方（`/t3-pstack-ja:<name>`）で示す。Codex では `$t3-pstack-ja:<name>`、Kiro では `/t3-pstack-ja-<name>` に読み替える。
+`<...>` を実際のパス・対象・完了条件に置き換えて使う。くだけた言い回しでよい。スキル名は Claude Code の書き方（`/t3-pstack-ja:<name>`）で示す。Codex では `$t3-pstack-ja:<name>` に読み替える。
 
 ## 理解する
 

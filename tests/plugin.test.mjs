@@ -3,13 +3,10 @@ import { execFileSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readlinkSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -101,7 +98,7 @@ session hook: on
   assert.equal(invalidSv.some((p) => /single vendor: "maybe" is not allow or off/.test(p)), true);
 });
 
-test("session-start.sh injects valid JSON on Antigravity T3, Kiro note on Kiro, and stays silent when off or non-T3", () => {
+test("session-start.sh injects valid JSON on Antigravity T3 and stays silent when off or non-T3", () => {
   const tmp = mkdtempSync(join(tmpdir(), "t3-pstack-ja-hook-"));
   try {
     const xdg = join(tmp, "config");
@@ -144,19 +141,7 @@ test("session-start.sh injects valid JSON on Antigravity T3, Kiro note on Kiro, 
     assert.match(sysMsg, /single vendor: allow/);
     assert.doesNotMatch(sysMsg, /session hook: on/);
 
-    // 3. Kiro T3 session -> includes namespaced adapter guidance t3-pstack-ja-<name>
-    const kiroOut = execFileSync("sh", [hookScript, "kiro", ROOT], {
-      env: {
-        PATH: process.env.PATH,
-        HOME: tmp,
-        XDG_CONFIG_HOME: xdg,
-        T3CODE_THREAD_ID: "thread-1",
-      },
-      encoding: "utf8",
-    });
-    assert.match(kiroOut, /t3-pstack-ja-<name>/);
-
-    // 4. session hook: off -> returns {}
+    // 3. session hook: off -> returns {}
     writeFileSync(
       join(xdg, "t3-pstack-ja", "models.md"),
       "feature, refactoring: claudeAgent/claude-opus-5-5 effort=medium\nsession hook: off\n",
@@ -199,21 +184,19 @@ test("show-me-your-work log.sh writes TSV header and guards spreadsheet formula 
   }
 });
 
-test("tools/install.mjs registers Claude/Codex/Kiro/Antigravity, coexists with t3-pstack, and uninstalls cleanly", () => {
+test("tools/install.mjs registers Claude/Codex/Antigravity, coexists with t3-pstack, and uninstalls cleanly", () => {
   const tmp = mkdtempSync(join(tmpdir(), "t3-pstack-ja-install-"));
   try {
     const claudeDir = join(tmp, ".claude");
     const codexDir = join(tmp, ".codex");
     const agentsDir = join(tmp, ".agents");
     const t3AgyConfig = join(tmp, ".t3", "userdata", "providers", "antigravity", "inst1", "config");
-    const kiroDir = join(tmp, ".kiro");
 
     mkdirSync(join(claudeDir, "plugins"), { recursive: true });
     mkdirSync(codexDir, { recursive: true });
     mkdirSync(t3AgyConfig, { recursive: true });
-    mkdirSync(join(kiroDir, "skills"), { recursive: true });
 
-    // Pre-populate existing t3-pstack & user settings across Claude, Codex, and Kiro
+    // Pre-populate existing t3-pstack & user settings across Claude and Codex
     writeFileSync(
       join(claudeDir, "settings.json"),
       JSON.stringify({ theme: "dark", enabledPlugins: { "t3-pstack@t3-pstack": true } }, null, 2),
@@ -231,15 +214,6 @@ test("tools/install.mjs registers Claude/Codex/Kiro/Antigravity, coexists with t
     );
     writeFileSync(join(codexDir, "config.toml"), 'model = "gpt-6.1-sol"\n\n[plugins."t3-pstack@local-personal"]\nenabled = true\n');
 
-    // Kiro: existing t3-pstack bare symlink, a dangling symlink, and a prefix-trap symlink (skills-backup)
-    const fakeUpstreamSkill = join(kiroDir, "t3-pstack", "skills", "poteto-mode");
-    mkdirSync(fakeUpstreamSkill, { recursive: true });
-    symlinkSync(fakeUpstreamSkill, join(kiroDir, "skills", "poteto-mode"), "dir");
-    symlinkSync(join(tmp, "does-not-exist"), join(kiroDir, "skills", "dangling-skill"), "dir");
-    const prefixTrapTarget = join(kiroDir, "t3-pstack-ja", "skills-backup", "custom");
-    mkdirSync(prefixTrapTarget, { recursive: true });
-    symlinkSync(prefixTrapTarget, join(kiroDir, "skills", "t3-pstack-ja-custom-unowned"), "dir");
-
     const env = {
       HOME: tmp,
       XDG_CONFIG_HOME: join(tmp, ".config"),
@@ -247,7 +221,6 @@ test("tools/install.mjs registers Claude/Codex/Kiro/Antigravity, coexists with t
       CODEX_HOME: codexDir,
       AGENTS_HOME: agentsDir,
       T3CODE_HOME: join(tmp, ".t3"),
-      KIRO_HOME: kiroDir,
     };
 
     // Before install, doctor MUST detect unconfigured homes and return ok: false
@@ -257,7 +230,7 @@ test("tools/install.mjs registers Claude/Codex/Kiro/Antigravity, coexists with t
 
     // Run install
     const res = runInstall({ env, log: () => {} });
-    assert.equal(res.installed.length, 4);
+    assert.equal(res.installed.length, 3);
 
     // Doctor MUST pass now
     const postDoc = runDoctor({ env, log: () => {} });
@@ -281,24 +254,10 @@ test("tools/install.mjs registers Claude/Codex/Kiro/Antigravity, coexists with t
     const agentsMkt = JSON.parse(readFileSync(join(agentsDir, "plugins", "marketplace.json"), "utf8"));
     assert.equal(agentsMkt.plugins.some((p) => p.name === "t3-pstack-ja"), true);
 
-    // Verify Kiro coexistence, namespaced adapter frontmatter, and SessionStart hook
-    assert.equal(readlinkSync(join(kiroDir, "skills", "poteto-mode")), fakeUpstreamSkill);
-    assert.equal(lstatSync(join(kiroDir, "skills", "dangling-skill")).isSymbolicLink(), true);
-    const kiroAdapterMd = readFileSync(join(kiroDir, "skills", "t3-pstack-ja-poteto-mode", "SKILL.md"), "utf8");
-    assert.match(kiroAdapterMd, /^name: t3-pstack-ja-poteto-mode$/m);
-    const kiroHook = JSON.parse(readFileSync(join(kiroDir, "hooks", "t3-pstack-ja.json"), "utf8"));
-    assert.equal(kiroHook.version, "v1");
-    assert.equal(kiroHook.hooks[0].trigger, "SessionStart");
-
     // Uninstall and verify every pre-existing t3-pstack / user file survived untouched
     const un = runUninstall({ env, log: () => {} });
-    assert.equal(un.removed.length, 4);
+    assert.equal(un.removed.length, 3);
     assert.equal(existsSync(join(t3AgyConfig, "plugins", "t3-pstack-ja")), false);
-    assert.equal(readlinkSync(join(kiroDir, "skills", "poteto-mode")), fakeUpstreamSkill);
-    assert.equal(lstatSync(join(kiroDir, "skills", "dangling-skill")).isSymbolicLink(), true);
-    assert.equal(lstatSync(join(kiroDir, "skills", "t3-pstack-ja-custom-unowned")).isSymbolicLink(), true);
-    assert.equal(existsSync(join(kiroDir, "skills", "t3-pstack-ja-poteto-mode")), false);
-    assert.equal(existsSync(join(kiroDir, "hooks", "t3-pstack-ja.json")), false);
 
     const claudeSettingsAfter = JSON.parse(readFileSync(join(claudeDir, "settings.json"), "utf8"));
     assert.equal(claudeSettingsAfter.enabledPlugins["t3-pstack@t3-pstack"], true);
@@ -436,10 +395,8 @@ test("tools/install.mjs honors --target filters and doctor flags installed versi
   try {
     const claudeDir = join(tmp, ".claude");
     const t3AgyConfig = join(tmp, ".t3", "userdata", "providers", "antigravity", "inst1", "config");
-    const kiroDir = join(tmp, ".kiro");
     mkdirSync(join(claudeDir, "plugins"), { recursive: true });
     mkdirSync(t3AgyConfig, { recursive: true });
-    mkdirSync(join(kiroDir, "skills"), { recursive: true });
     const env = {
       HOME: tmp,
       XDG_CONFIG_HOME: join(tmp, ".config"),
@@ -447,10 +404,10 @@ test("tools/install.mjs honors --target filters and doctor flags installed versi
       CODEX_HOME: join(tmp, ".codex-absent"),
       AGENTS_HOME: join(tmp, ".agents"),
       T3CODE_HOME: join(tmp, ".t3"),
-      KIRO_HOME: kiroDir,
     };
 
-    assert.deepEqual(parseTargetFilter(["antigravity,kiro", "kiro"]), ["antigravity", "kiro"]);
+    assert.deepEqual(parseTargetFilter(["antigravity,codex", "codex"]), ["antigravity", "codex"]);
+    assert.throws(() => parseTargetFilter(["kiro"]), /unknown --target: kiro/);
     assert.throws(() => parseTargetFilter(["bogus"]), /unknown --target: bogus/);
     assert.throws(() => parseTargetFilter([""]), /requires a value/);
 
@@ -459,7 +416,6 @@ test("tools/install.mjs honors --target filters and doctor flags installed versi
     const agyDest = join(t3AgyConfig, "plugins", "t3-pstack-ja");
     assert.equal(existsSync(join(agyDest, ".antigravity-plugin", "plugin.json")), true);
     assert.equal(existsSync(join(claudeDir, "plugins", "marketplaces", "t3-pstack-ja")), false);
-    assert.equal(existsSync(join(kiroDir, "t3-pstack-ja")), false);
 
     assert.equal(runDoctor({ env, log: () => {}, targetFilter: ["antigravity"] }).ok, true);
     assert.equal(runDoctor({ env, log: () => {}, targetFilter: ["claude"] }).ok, false);
@@ -482,7 +438,7 @@ test("tools/install.mjs honors --target filters and doctor flags installed versi
     const unknown = runDoctor({ env, log: () => {}, targetFilter: ["antigravity"] });
     assert.ok(unknown.issues.some((i) => /インストール済み v\(不明\) != リポジトリ/.test(i)));
 
-    const un = runUninstall({ env, log: () => {}, targetFilter: ["kiro"] });
+    const un = runUninstall({ env, log: () => {}, targetFilter: ["claude"] });
     assert.equal(un.removed.length, 0);
     assert.equal(existsSync(agyDest), true);
     const unAgy = runUninstall({ env, log: () => {}, targetFilter: ["antigravity"] });

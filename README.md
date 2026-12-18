@@ -39,7 +39,7 @@ node tools/install.mjs install
 node tools/install.mjs doctor
 node tools/install.mjs uninstall
 
-# 特定プロバイダだけに適用（antigravity / claude / codex / kiro、カンマ区切り・複数指定可）
+# 特定プロバイダだけに適用（antigravity / claude / codex、カンマ区切り・複数指定可）
 node tools/install.mjs update --target antigravity
 node tools/install.mjs doctor --target claude,codex
 ```
