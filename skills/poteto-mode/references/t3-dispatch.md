@@ -4,8 +4,10 @@
 
 ## 1. モデル設定シートの解決順序と文法
 
-1. マシン共通の設定ファイル `~/.config/t3-pstack-ja/models.md`（`$XDG_CONFIG_HOME` 設定時は `$XDG_CONFIG_HOME/t3-pstack-ja/models.md`）を読む。セッション開始フックですでにシステムメッセージ末尾に `Model sheet` が注入されている場合は再読込不要。シートに `# defaults: 3` 行がない場合は旧バージョンの設定なので、記載行はそのまま尊重しつつセッション中1回だけ `/t3-pstack-ja:setup-pstack` の再実行を案内する。
-2. 上記が存在しない場合はホスト設定ディレクトリ内の `t3-pstack-ja-models.md`（Claude Code: `${CLAUDE_CONFIG_DIR:-~/.claude}`、Codex: `${CODEX_HOME:-~/.codex}`）を確認し、それもなければプラグインルートの [`models.json`](../../../models.json) に定義されたロール既定値を使用する。
+1. 親スレッドのプロバイダ別シートがあればそれを読む。パスは Claude Code: `${CLAUDE_CONFIG_DIR:-~/.claude}/t3-pstack-ja-models.md`、Codex: `${CODEX_HOME:-~/.codex}/t3-pstack-ja-models.md`、Antigravity: `$HOME/.gemini/config/t3-pstack-ja-models.md`（T3 の `GEMINI_HOME` ではなく実ホーム基準）。
+2. 親プロバイダ別シートがなければマシン共通の `~/.config/t3-pstack-ja/models.md`（`$XDG_CONFIG_HOME` 設定時は `$XDG_CONFIG_HOME/t3-pstack-ja/models.md`）を読む。どちらもなければプラグインルートの [`models.json`](../../../models.json) に定義されたロール既定値を使用する。
+   - 選ばれたシート1枚がファイル単位で丸ごと効く（親プロバイダ別シートと共通シートのロール単位のマージはしない）。親プロバイダ別シートで行のないロールは共通シートではなく `models.json` の既定値になる。
+   - セッション開始フックですでにシステムメッセージ末尾に `Model sheet (<path>)` が注入されている場合は、そのパスが上の順で選ばれたシートなので再読込不要。シートに `# defaults: 3` 行がない場合は旧バージョンの設定なので、記載行はそのまま尊重しつつセッション中1回だけ `/t3-pstack-ja:setup-pstack` の再実行を案内する。
 3. 各エントリの形式は `<providerInstanceId>/<modelId> [<optionId>=<value> ...]`、または親モデルを引き継ぐ `inherit-parent`（別名 `auto`）である。
    - 最初の `/` の前が `delegate_task` の `target.providerInstanceId`、後ろ全体が `target.model`（OpenCode 等の `provider/model` 形式を含む）、キー値ペアが `target.options` に1対1対応する。
    - `inherit-parent` または `auto` の場合は `delegate_task` の `target` を省略する。

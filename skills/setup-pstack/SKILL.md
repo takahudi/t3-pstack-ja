@@ -5,7 +5,12 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
 
 # Setup pstack（モデルシートの構成）
 
-このスキルはマシンに1つのモデルシート `~/.config/t3-pstack-ja/models.md`（`$XDG_CONFIG_HOME` 設定時は `$XDG_CONFIG_HOME/t3-pstack-ja/models.md`）を作る。シートの解釈規則（エントリ文法・ファミリ判定・`inherit-parent`）は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) が単一情報源であり、ここでは書き出し手順だけを扱う。
+このスキルはモデルシートを作る。シートは2種類あり、セッション開始時は親プロバイダ別シートがあればそれ、なければ共通シートの1枚だけが丸ごと効く（ロール単位のマージはしない）。
+
+- 共通シート: `~/.config/t3-pstack-ja/models.md`（`$XDG_CONFIG_HOME` 設定時は `$XDG_CONFIG_HOME/t3-pstack-ja/models.md`）。どの親でも使う既定。
+- 親プロバイダ別シート（上書き用）: Claude Code は `${CLAUDE_CONFIG_DIR:-~/.claude}/t3-pstack-ja-models.md`、Codex は `${CODEX_HOME:-~/.codex}/t3-pstack-ja-models.md`、Antigravity は `$HOME/.gemini/config/t3-pstack-ja-models.md`（T3 の `GEMINI_HOME` ではなく実ホーム基準）。
+
+シートの解釈規則（エントリ文法・ファミリ判定・`inherit-parent`）は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) が単一情報源であり、ここでは書き出し手順だけを扱う。
 
 シートは `node <plugin root>/skills/setup-pstack/scripts/t3-sheet.mjs` が機械検証できる形でなければならない。判断は柔軟でよいが、出力ファイルの形はこのスキルの規約として厳密に守る。`<plugin root>` は本プラグインの `skills/` と `models.json` を含むディレクトリ。
 
@@ -46,10 +51,12 @@ session hook: on
 
 ### 2. 現在の選択を読み込む
 
+まず書き出し先を決める。今の親プロバイダ（このスキルを動かしているチャットのプロバイダ）とその親プロバイダ別シートの有無、共通シートの有無を示し、構造化された選択式の質問で「共通シートを書く」か「今の親プロバイダ用の上書きシートを書く」かを尋ねる。既定は共通シート。ただし今の親プロバイダ別シートが実ファイル（共通シートを指すリンクでないもの）として既にあれば、それが効いているので上書きシートを既定にする。親プロバイダ別シートが共通シートを指すシンボリックリンク（旧版の setup-pstack が作ったもの）なら中身は共通シートと同じなので、共通シートの有無だけで判断する。
+
 出発点は次の優先順で1つ選ぶ。
 
-1. `~/.config/t3-pstack-ja/models.md` がある → その `# budget` 行とロール値を現在の選択とする。
-2. ない → ホスト設定ディレクトリの `t3-pstack-ja-models.md`（Claude Code は `${CLAUDE_CONFIG_DIR:-~/.claude}`、Codex は `${CODEX_HOME:-~/.codex}`）を同様に読む。
+1. 上書きシートを書く場合、今の親プロバイダ別シートがある → その `# budget` 行とロール値を現在の選択とする。
+2. 共通シート `~/.config/t3-pstack-ja/models.md` がある → 同様に読む（上書きシートを新規に作る場合も共通シートを出発点にする）。
 3. どちらもないが、旧プラグインのシート `~/.config/t3-pstack/models.md`（`$XDG_CONFIG_HOME/t3-pstack/models.md`）がある → **引き継ぐかどうかをユーザーに1度だけ尋ねる**。引き継ぐ場合は、9つの現行ロール名に一致し、T3 エントリ文法に合い、手順1のカタログで実行可能な値だけを初期選択として取り込む。旧ファイルは読むだけで、移動・書き換え・削除・リンク張り替えを一切しない（旧 `t3-pstack` と共存させるため）。
 4. いずれもない → `models.json` の既定値から始める。
 
@@ -85,13 +92,14 @@ session hook: on
 
 ### 5. 書き出す
 
+- 書き出し先は手順2で選んだシート（共通シートか、今の親プロバイダ別シート）。
 - シートのパスに対して `realpath` を解決し、ディレクトリを作成した上で、シンボリックリンク越しに実体ファイルを丸ごと上書きする（再実行しても同じ結果に収束させるため、追記や部分編集をしない）。
 - すでに別内容のファイルがあれば、先にチェッカーに掛けてから置き換えてよいかを尋ねる。
-- ホスト設定ディレクトリの `t3-pstack-ja-models.md` をシートへのリンクに置き換える（`ln -sf <sheet> <host config dir>/t3-pstack-ja-models.md`）。旧プラグインの `t3-pstack-models.md` には触れない。
+- 親プロバイダ別シートは上書き用なので、共通シートへのリンクを新たに作らない。共通シートを書いたとき、既存の親プロバイダ別シートが共通シートを指すリンクならそのまま残し（中身は共通シートと同じ）、実ファイルなら共通シートより優先されて今回の変更が効かないことを伝える（消すかどうかはユーザーに委ね、勝手に消さない）。旧プラグインの `t3-pstack-models.md` には触れない。
 
 ### 6. 結果を伝える
 
-シートを書いたパスと、設定は新しいセッションから効くこと、このスキルを再実行すれば更新できることを伝える。
+シートを書いたパスと、それが共通シートか親プロバイダ別シートか、設定は新しいセッションから効くこと、このスキルを再実行すれば更新できることを伝える。
 
 ### 7. 検証スキルを提案する（任意）
 

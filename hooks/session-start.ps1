@@ -1,17 +1,23 @@
 param([ValidateSet('codex', 'antigravity')] [string] $Runtime = 'codex')
 $ErrorActionPreference = 'Stop'
 
-$configRoot = $env:XDG_CONFIG_HOME
-if (-not $configRoot) {
-    $configRoot = Join-Path $env:USERPROFILE '.config'
-}
-$sheet = Join-Path $configRoot 't3-pstack-ja\models.md'
-if ($Runtime -eq 'codex' -and -not (Test-Path -LiteralPath $sheet -PathType Leaf)) {
+$homeRoot = $env:USERPROFILE
+# The parent provider's own sheet replaces the shared one as a whole.
+if ($Runtime -eq 'antigravity') {
+    $sheet = Join-Path $homeRoot '.gemini\config\t3-pstack-ja-models.md'
+} else {
     $sheetRoot = $env:CODEX_HOME
     if (-not $sheetRoot) {
-        $sheetRoot = Join-Path $env:USERPROFILE '.codex'
+        $sheetRoot = Join-Path $homeRoot '.codex'
     }
     $sheet = Join-Path $sheetRoot 't3-pstack-ja-models.md'
+}
+if (-not (Test-Path -LiteralPath $sheet -PathType Leaf)) {
+    $configRoot = $env:XDG_CONFIG_HOME
+    if (-not $configRoot) {
+        $configRoot = Join-Path $homeRoot '.config'
+    }
+    $sheet = Join-Path $configRoot 't3-pstack-ja\models.md'
 }
 
 $t3 = $env:T3CODE_THREAD_ID -or $env:T3_ACP_MCP_ENDPOINT -or

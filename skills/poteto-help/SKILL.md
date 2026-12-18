@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 質問から該当セクションへ直行し、意図が曖昧なときだけ「導入・初期設定／`poteto-mode` の始め方／スキル選び／失敗時の対処／カスタマイズ」から1問で絞る。答えが変わる場合だけ以下を確認して触れる。
 
-- `~/.config/t3-pstack-ja/models.md` 不在（新規・コスト・モデル関連の質問時）: [`setup-pstack`](../setup-pstack/SKILL.md) の実行を1チャット1回だけ案内。
+- モデルシート不在（共通の `~/.config/t3-pstack-ja/models.md` も親プロバイダ別の `t3-pstack-ja-models.md` もない。新規・コスト・モデル関連の質問時）: [`setup-pstack`](../setup-pstack/SKILL.md) の実行を1チャット1回だけ案内。
 - 動作証明や並行不変条件の質問でプロジェクト固有スキル不在: [`verification-skill`](../verification-skill/SKILL.md) / [`formal-verification`](../formal-verification/SKILL.md) を案内。
 
 ## 2. 導入・始め方・コスト調整
