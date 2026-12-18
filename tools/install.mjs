@@ -21,7 +21,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkSheet, parseSheet } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
 
@@ -138,14 +138,19 @@ export function resolveHomes(env = process.env) {
     });
   }
   if (existsSync(codexHome)) {
+    const agentsMarketplacePath = join(agentsHome, "plugins", "marketplace.json");
+    // Codex installs plugins under cache/<marketplace>/<plugin>/<version>.
+    const codexMarketplaceName = readJsonOr(agentsMarketplacePath, {})?.name || "local-personal";
+    const codexCacheRoot = join(codexHome, "plugins", "cache", codexMarketplaceName, PLUGIN_NAME);
     targets.push({
       kind: "codex",
       label: "Codex",
       codexHome,
-      dest: join(codexHome, "plugins", "cache", PLUGIN_NAME, PLUGIN_NAME, version),
-      cacheRoot: join(codexHome, "plugins", "cache", PLUGIN_NAME),
+      dest: join(codexCacheRoot, version),
+      cacheRoot: codexCacheRoot,
+      legacyCacheRoot: join(codexHome, "plugins", "cache", PLUGIN_NAME),
       marketplaceDir: join(codexHome, "plugins", "marketplaces", PLUGIN_NAME),
-      agentsMarketplacePath: join(agentsHome, "plugins", "marketplace.json"),
+      agentsMarketplacePath,
       configTomlPath: join(codexHome, "config.toml"),
     });
   }
@@ -287,7 +292,19 @@ function stripManagedTomlBlock(tomlText) {
   return tomlText.replace(re, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+// Codex resolves local marketplace sources relative to the marketplace root (the
+// directory that contains `.agents/`) and rejects paths that do not start with `./`.
+export function codexMarketplaceSourcePath(agentsMarketplacePath, marketplaceDir) {
+  const root = dirname(dirname(dirname(agentsMarketplacePath)));
+  const rel = relative(root, marketplaceDir).split(sep).join("/");
+  if (rel === "" || rel === ".." || rel.startsWith("../") || resolve(root, rel) !== resolve(marketplaceDir)) {
+    throw new Error(`Codex のマーケットプレイス配置 (${marketplaceDir}) がマーケットプレイスルート (${root}) の外にあるため登録できません`);
+  }
+  return `./${rel}`;
+}
+
 function registerCodex(t) {
+  if (lstatExists(t.legacyCacheRoot)) rmSync(t.legacyCacheRoot, { recursive: true, force: true });
   copyPluginTree(t.marketplaceDir);
   copyPluginTree(t.dest);
 
@@ -303,7 +320,7 @@ function registerCodex(t) {
     name: PLUGIN_NAME,
     source: {
       source: "local",
-      path: t.marketplaceDir,
+      path: codexMarketplaceSourcePath(t.agentsMarketplacePath, t.marketplaceDir),
     },
     policy: {
       installation: "AVAILABLE",
@@ -345,7 +362,7 @@ function unregisterCodex(t) {
       touched = true;
     }
   }
-  for (const dir of [t.cacheRoot, t.marketplaceDir]) {
+  for (const dir of [t.cacheRoot, t.legacyCacheRoot, t.marketplaceDir]) {
     if (lstatExists(dir)) {
       rmSync(dir, { recursive: true, force: true });
       touched = true;
@@ -366,6 +383,8 @@ function checkCodexHealth(t) {
   const entry = Array.isArray(mkt?.plugins) ? mkt.plugins.find((p) => p?.name === PLUGIN_NAME) : null;
   if (!entry) {
     problems.push(`${t.agentsMarketplacePath} に ${PLUGIN_NAME} が未登録`);
+  } else if (typeof entry.source?.path !== "string" || !entry.source.path.startsWith("./")) {
+    problems.push(`${t.agentsMarketplacePath} の ${PLUGIN_NAME} の source.path が \`./\` 始まりでない（Codex が読み込めない）`);
   }
   const mktName = mkt?.name || "local-personal";
   const expectedSection = `[plugins."${PLUGIN_NAME}@${mktName}"]`;

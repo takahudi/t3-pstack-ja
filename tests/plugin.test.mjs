@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -252,7 +253,13 @@ test("tools/install.mjs registers Claude/Codex/Antigravity, coexists with t3-pst
     assert.match(codexToml, /\[plugins\."t3-pstack@local-personal"\]/);
     assert.match(codexToml, /\[plugins\."t3-pstack-ja@local-personal"\]/);
     const agentsMkt = JSON.parse(readFileSync(join(agentsDir, "plugins", "marketplace.json"), "utf8"));
-    assert.equal(agentsMkt.plugins.some((p) => p.name === "t3-pstack-ja"), true);
+    const jaEntry = agentsMkt.plugins.find((p) => p.name === "t3-pstack-ja");
+    assert.ok(jaEntry);
+    assert.match(jaEntry.source.path, /^\.\//);
+    assert.equal(resolve(dirname(agentsDir), jaEntry.source.path), join(codexDir, "plugins", "marketplaces", "t3-pstack-ja"));
+    const codexCache = join(codexDir, "plugins", "cache", agentsMkt.name, "t3-pstack-ja");
+    const [codexVersionDir] = readdirSync(codexCache);
+    assert.equal(existsSync(join(codexCache, codexVersionDir, ".codex-plugin", "plugin.json")), true);
 
     // Uninstall and verify every pre-existing t3-pstack / user file survived untouched
     const un = runUninstall({ env, log: () => {} });
