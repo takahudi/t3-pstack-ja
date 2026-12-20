@@ -319,6 +319,18 @@ test("validateRepository detects marketplace.json version drift and invalid SemV
   }
 });
 
+test("validateRepository rejects manual git worktree add instructions in skill Markdown", () => {
+  const tmp = copyRepo("t3-pstack-ja-wt-guard-");
+  try {
+    const dispatchMd = join(tmp, "skills", "poteto-mode", "references", "t3-dispatch.md");
+    writeFileSync(dispatchMd, readFileSync(dispatchMd, "utf8") + "\nRun `git worktree add /tmp/wt -b tmp HEAD` manually.\n");
+    const errors = validateRepository(tmp);
+    assert.ok(errors.some((e) => /t3-dispatch\.md: instructs manual "git worktree add <path>"/.test(e)), errors.join("\n"));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test("bump-version.mjs computes SemVer bumps and rejects invalid input", () => {
   assert.deepEqual(parseSemver("1.2.3"), [1, 2, 3]);
   assert.throws(() => parseSemver("1.2"), /invalid SemVer/);

@@ -271,7 +271,6 @@ export function validateRepository(root = ROOT) {
       rpath === "NOTICE.md" ||
       rpath === "README.md" ||
       rpath.startsWith("docs/") ||
-      rpath.includes("references/licenses/") ||
       rpath === "skills/setup-pstack/SKILL.md";
 
     if (/\bt3-pstack:[a-z]/.test(raw)) {
@@ -289,6 +288,13 @@ export function validateRepository(root = ROOT) {
       if (retiredSlashMatch) {
         errors.push(
           `${rpath}: references retired slash command "/${retiredSlashMatch[1]}" (use the consolidated skill command instead)`,
+        );
+      }
+
+      // T3 delegate checkouts must use `isolation: "worktree"`, never manual `git worktree add <path>` instructions
+      if (/\bgit worktree add\s+\S/.test(raw)) {
+        errors.push(
+          `${rpath}: instructs manual "git worktree add <path>" (use delegate_task isolation: "worktree" instead)`,
         );
       }
     }

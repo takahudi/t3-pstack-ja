@@ -25,7 +25,7 @@ disable-model-invocation: true
 
 探索は大量のファイル読み込みを伴い、親スレッドのコンテキスト窓を圧迫する。既定では読み取り専用の子に委ねる。
 
-- `delegate_task` で子を1つ起動する。`role: "research"`、`mode: "async"`、**`target` は省略**して親と同じモデルで動かす。
+- [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) の単発探索例外に従い、`delegate_task` で子を1つ起動する（`role: "research"`、`mode: "async"`、**`target` は省略**して親と同じモデルで動かす）。
 - ブリーフ1行目は worker.md の読み込み指示にする。続けてユーザーの質問、対象リポジトリの絶対パス、「読み取り専用。ファイルを一切変更しないこと」、第1節の4点を押さえた説明を返すこと、主張ごとに `file:line` を付けることを渡す。
 - 子の完了でスレッドは起こされるので、ポーリングせずにターンを終える。
 

@@ -5,7 +5,7 @@
 ## ブランチと PR
 
 - `main` への直接コミット・直接 push は禁止。必ず作業ブランチを切り、PR 経由でマージする。
-- `main` は CI の `validate` ジョブ通過を必須とする。マージ時に `package.json` の版から `v<version>` タグと GitHub Release が自動作成される（`.github/workflows/release.yml`）。
+- `main` は CI の `validate` ジョブ通過を必須とする。マージ時、`package.json` の版に対応する `v<version>` タグが未作成の場合（版更新を伴う PR）にタグと GitHub Release が自動作成される（`.github/workflows/release.yml`）。
 
 ## バージョン更新
 

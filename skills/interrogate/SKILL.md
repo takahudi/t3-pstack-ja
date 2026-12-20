@@ -21,7 +21,7 @@ disable-model-invocation: true
 
 - 敵対者のモデルはモデルシートの `interrogate reviewers` 行から取り、エントリ1つにつき1人起動する（解決・フォールバック・`single vendor: allow` 時の扱いと冒頭注記は `t3-dispatch.md` 準拠）。異なるモデルファミリは異なる失敗を見つけるので、通常は2ファミリ以上を保つ。
 - 各敵対者は `role: "review"`、`mode: "async"` で、1回の応答でまとめて起動する。ブリーフの先頭行は [`poteto-mode`](../poteto-mode/SKILL.md) の契約どおり `worker.md` の読み込み指示にし、ペルソナ（`agents/*.md`）は付けない。
-- 各敵対者に専用の worktree を与える（`isolation: "worktree"`、または t3-dispatch の手順による `git worktree add`）。T3 の worktree は `HEAD` から作られ未コミット変更を含まないので、範囲に未コミット変更があれば、その差分を各 worktree に適用してから作業させる（たとえば `git diff HEAD > <patch>` を各 worktree で `git apply <patch>`）。手動 worktree の場合は `isolation: "shared"` とし、その絶対パスの中だけで作業するようブリーフに書く。
+- 各敵対者に `isolation: "worktree"` で専用の worktree を与える（手動の `git worktree add` は使わない）。T3 の worktree は `HEAD` から作られ未コミット変更を含まないので、範囲に未コミット変更があれば、追跡済み差分（`git diff --binary HEAD > <patch>` の `git apply`）とスコープ内の新規未追跡ファイルを各 worktree に反映し、対象ファイル集合が親と一致したことを確認してから作業させる。
 - 各敵対者には、範囲、意図、そして次のブリーフを渡す。
 
 > この変更を壊せ。各指摘は実際のコードに対する実行で証明すること。たとえば失敗するテスト、再現スクリプト、誤った振る舞いを示すコマンド出力。設計や計画が対象なら、プロトタイプを走らせるか現在のツリーを探る。再現物は自分の worktree の中に置く。指摘ごとに、題名、実行した正確なコマンド、それが出力した内容、意図からすれば出力されるべき内容を報告する。実行していないものは書かない。スタイル、命名、構造、将来の変更があって初めて問題になるリスクもこれに含まれる。指摘なしは正当な結果である。
