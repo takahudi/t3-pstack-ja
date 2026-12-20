@@ -66,9 +66,9 @@ const SKILL_GUIDES = [
     subtitle: "T3 利用可能モデルの自動検出と models.md 生成・検証",
     when: "t3-pstack-ja を導入した直後、新しいモデルを追加したいとき、または推論予算（軽め〜最大）を切り替えたいときに使います。",
     mechanism:
-      "orchestrator_capabilities で現在利用可能なプロバイダ・モデル一覧を取得し、9ロール構成の共通シート ~/.config/t3-pstack-ja/models.md、または親プロバイダ別の上書きシート t3-pstack-ja-models.md を生成して t3-sheet.mjs で機械検証します。旧 t3-pstack の設定がある場合は1回だけ安全な引き継ぎを提案します。",
+      "orchestrator_capabilities で現在利用可能なプロバイダ・モデル一覧を取得し、9ロール構成の共通シート ~/.config/t3-pstack-ja/models.md、または親プロバイダ別の上書きシート t3-pstack-ja-models.md（既存の共通シートへのリンクがある場合は分離保護のため unlink して独立実ファイル化）を生成して t3-sheet.mjs で機械検証します。旧 t3-pstack の設定がある場合は1回だけ安全な引き継ぎを提案します。",
     contractVsPrinciple:
-      "規約: 9ロールキー名・# defaults: 3・session hook: on|off・既定2ファミリ多様性（社内制約等で1ベンダのみの環境は確認のうえ single vendor: allow で明示オプトイン可）。原則: 予算感と手持ちモデルに合わせた無理のない配分。",
+      "規約: 9ロールキー名・# defaults: 3・session hook: on|off・親プロバイダ別シートのリンク分離保護・既定2ファミリ多様性（社内制約等で1ベンダのみの環境は確認のうえ single vendor: allow で明示オプトイン可）。原則: 予算感と手持ちモデルに合わせた無理のない配分。",
     prompt: "/t3-pstack-ja:setup-pstack バランス予算でモデルシートを作成して",
     related: ["poteto-mode", "poteto-help", "arena", "deep-review"],
     refs: [],
@@ -112,7 +112,7 @@ const SKILL_GUIDES = [
     mechanism:
       "各モデルに独立した worktree で同一課題を実装させ、実装に関わっていない別ベンダのモデルで審査します。最良の土台を選び、敗者案の優れた着想だけをコピペではなく構造に合わせて再実装（接ぎ木）し、実物で検証します。",
     contractVsPrinciple:
-      "規約: worktree 完全分離、異ベンダ審査（2ファミリ多様性）、t3-dispatch.md 準拠。原則: 勝者総取りではなく拡張しやすい土台に良いアイデアを統合する。",
+      "規約: isolation: 'worktree' 完全分離、異ベンダ審査（2ファミリ多様性、single vendor: allow かつ1要素時は2ワーカー展開）、t3-dispatch.md 準拠。原則: 勝者総取りではなく拡張しやすい土台に良いアイデアを統合する。",
     prompt: "/t3-pstack-ja:arena オフライン同期エンジンの競合解決モジュールを2モデルで競作して最良案に統合して",
     related: ["architect", "swarm", "deep-review"],
     refs: [],
@@ -136,9 +136,9 @@ const SKILL_GUIDES = [
     subtitle: "変更を壊しにかかる攻撃的検証（再現実証できた不具合のみ残す）",
     when: "「テストは通っているが本当に壊れないか不安」な変更を、マージ前に複数モデルで徹底的に突きたいときに使います。",
     mechanism:
-      "未コミット差分も含めて各レビュアーの worktree に再現し、境界値・競合・異常系で実装を壊しにかかります。親が実コードで再現できた指摘だけを残し、同一原因の指摘は統合します（このスキル自体は修正を行いません）。",
+      "未コミット差分（git diff --binary HEAD と新規未追跡ファイル）も含めて各レビュアーの isolation: 'worktree' 環境に再現し、境界値・競合・異常系で実装を壊しにかかります。親が実コードで再現できた指摘だけを残し、同一原因の指摘は統合します（このスキル自体は修正を行いません）。",
     contractVsPrinciple:
-      "規約: git diff HEAD + git apply による作業差分再現、読み取り専用監査、再現確認ゲート。原則: 机上の推測を捨て、反証可能な不具合だけに絞る。",
+      "規約: git diff --binary HEAD + 未追跡ファイル反映による作業差分再現、isolation: 'worktree' 分離、再現確認ゲート。原則: 机上の推測を捨て、反証可能な不具合だけに絞る。",
     prompt: "/t3-pstack-ja:interrogate 今回の決済リトライ変更に対して境界値・二重実行で壊せる箇所を探して",
     related: ["deep-review", "blast-radius", "tdd"],
     refs: [],
@@ -162,9 +162,9 @@ const SKILL_GUIDES = [
     subtitle: "正確性・セキュリティ軸と構造単純化軸を2名に物理分離した深層監査",
     when: "大きめの PR や重要なブランチをマージする前に、バグ・セキュリティ漏れと設計の複雑化を同時に見抜きたいときに使います。",
     mechanism:
-      "別モデルファミリの2名へ並列委譲し、軸A（バグ・破壊的変更・セキュリティ・機能フラグ漏れ）と軸B（コード柔道による単純化・責務混在）を物理的に別ファイルで渡します。互いの軸を読まないため指摘が希釈されず、親が実コード照合して最終報告をまとめます。",
+      "親（実装者）と異なるベンダを優先して別モデルファミリの2名へ並列委譲し、軸A（バグ・破壊的変更・セキュリティ・機能フラグ漏れ）と軸B（コード柔道による単純化・責務混在）を物理的に別ファイルで渡します。互いの軸を読まないため指摘が希釈されず、親が実コード照合して最終報告をまとめます。",
     contractVsPrinciple:
-      "規約: 2ファミリ並列委譲、2軸ファイルの物理分離、PRスレッドは独自監査後に読む。原則: 1000行超は禁止ではなく責務混在の兆候として構造から解く。",
+      "規約: 異ベンダ優先の2ファミリ並列委譲、2軸ファイルの物理分離、PRスレッドは独自監査後に読む。原則: 1000行超は禁止ではなく責務混在の兆候として構造から解く。",
     prompt: "/t3-pstack-ja:deep-review 現在のブランチを main との差分で深層レビューして",
     related: ["interrogate", "blast-radius", "deslop"],
     refs: [
@@ -181,9 +181,9 @@ const SKILL_GUIDES = [
     subtitle: "PR の CI 修正・レビューコメント対応をマージ可能状態まで自動駆動",
     when: "PR を出した後、CI 失敗の修正やレビュー指摘への対応・返信を張り付いて終わらせたいときに使います。",
     mechanism:
-      "T3 環境では watch_pull_request / unwatch_pull_request、外部環境では watch-pr スクリプト（終了コード 0,2,3,4,5,6,7,64）で状態変化を検知します。CI 失敗修正、GraphQL reviewThreads によるレビュー対応、返信までをループし、マージや rebase は明示指示があるまで勝手に実行しません。",
+      "T3 環境では watch_pull_request / unwatch_pull_request（--status-only の STATUS と完了の READY/COMPLETE を区別して NDJSON の rows を検査）、外部環境では watch-pr スクリプト（終了コード 0,2,3,4,5,6,7,64）で状態変化を検知します。CI 失敗修正、ページネーション対応の GraphQL reviewThreads（isResolved: false 基準）によるレビュー対応、返信までをループし、マージや rebase は明示指示があるまで勝手に実行しません。",
     contractVsPrinciple:
-      "規約: watch-pr 終了コード表、GraphQL reviewThreads、--input JSON 返信、競合時停止。原則: 人間のレビュー意図を汲みつつ勝手に危険操作へ踏み込まない。",
+      "規約: watch-pr 終了コード表（READY/COMPLETE と STATUS の分離）、全ページ GraphQL reviewThreads、--input JSON 返信、競合時停止。原則: 人間のレビュー意図を汲みつつ勝手に危険操作へ踏み込まない。",
     prompt: "/t3-pstack-ja:babysit PR #142 の CI が緑になって全レビューコメントに返信が終わるまで面倒をみて",
     related: ["fix-ci", "fix-merge-conflicts", "make-pr-easy-to-review"],
     refs: [],
@@ -235,7 +235,7 @@ const SKILL_GUIDES = [
     mechanism:
       "コメントやワークアラウンドを機械的に消すのではなく、「なぜそれが必要に見えたか」を辿って命名や型や制御フローを整理し、コード自体が意図を語る状態にします。テストと挙動を保ったままノイズだけを削ぎ落とします。",
     contractVsPrinciple:
-      "規約: 既存の公開挙動・テストを壊さない検証。原則: 引き算の原理で読み手の認知負荷と将来の保守地雷を減らす。",
+      "規約: 既存の公開挙動・テストを壊さない検証、大きな差分での独立監査は judgment and prose ロールへ委譲。原則: 引き算の原理で読み手の認知負荷と将来の保守地雷を減らす。",
     prompt: "/t3-pstack-ja:deslop 今回の差分から不要なコメント・過剰な防御コード・場当たり的な型キャストを掃除して",
     related: ["deep-review", "typescript-best-practices", "unslop"],
     refs: [],
@@ -477,9 +477,9 @@ const SKILL_GUIDES = [
     subtitle: "長時間作業の判断を追記専用 TSV に記録し、ログ照合と異ベンダ監査を行う",
     when: "自律ループや大規模調査で「AI が途中でごまかしや思い込みをしていないか」を後から厳密に監査したいときに使います。",
     mechanism:
-      "log.sh を使って意思決定・証拠・保留事項を追記専用 TSV（スプレッドシート数式インジェクション防御付き）へ記録し、作業後にトランスクリプトとの照合および異ベンダモデルによる独立監査を行います。",
+      "log.sh を使って意思決定・証拠・保留事項を追記専用 TSV（スプレッドシート数式インジェクション防御付き）へ記録し、作業後に t3_thread_read（view: 'activity' 全ページ）との照合および arena cross-judge pool の異ベンダモデルによる独立監査を行います。",
     contractVsPrinciple:
-      "規約: log.sh CLI・追記専用 TSV スキーマ・数式セル防御・異ベンダ監査。原則: 事後の綺麗な作文ではなく、実行時の一次証跡で誠実さを検証する。",
+      "規約: log.sh CLI・追記専用 TSV スキーマ・数式セル防御・activity 全ページ照合・arena cross-judge pool による異ベンダ監査。原則: 事後の綺麗な作文ではなく、実行時の一次証跡で誠実さを検証する。",
     prompt: "/t3-pstack-ja:show-me-your-work 今回の大規模移行作業の意思決定ログを監査して漏れや根拠薄弱な箇所を洗い出して",
     related: ["figure-it-out", "ketchup", "deep-review"],
     refs: [],
@@ -492,7 +492,7 @@ const SKILL_GUIDES = [
     mechanism:
       "失敗の根本原因を分析し、①アーキテクチャ変更 → ②型システム → ③修正方法まで示す Lint → ④自動テスト → ⑤スクリプト → ⑥最後の手段として最小散文、の優先順位で強制機構へ落とし込みます。",
     contractVsPrinciple:
-      "規約: 強制機構の適用後に再現テスト・検証で防げることを確認。原則: 原則5『教訓の構造化』を直接実行し、注意書きの肥大化を防ぐ。",
+      "規約: 過去の失敗で実際に落ちるチェックを確認し、構造化できたら散文ルールと追跡行を撤去する。原則: 原則5『教訓の構造化』を直接実行し、注意書きの肥大化を防ぐ。",
     prompt: "/t3-pstack-ja:correct API ハンドラで認可チェックを付け忘れるミスが再発しない構造にして",
     related: ["no-prose", "reflect", "typescript-best-practices"],
     refs: [],
@@ -531,7 +531,7 @@ const SKILL_GUIDES = [
     mechanism:
       "過去のやり取りと数問の対話から好みの判断軸と反復パターンを抽出し、poteto-mode と同じ「規約＋原則」構成で個人用 <handle>-mode スキルを組み立てます。",
     contractVsPrinciple:
-      "規約: スキル構造・frontmatter・露出設計の準拠。原則: 好みの箇条書きを並べるのではなく、一貫した判断につながる原則へ圧縮する。",
+      "規約: ユーザー階層（ローカル保存）とリポジトリ共有（worktree + PR）の分離、frontmatter と Codex 用 agents/openai.yaml による暗黙発火抑止。原則: 好みの箇条書きを並べるのではなく、一貫した判断につながる原則へ圧縮する。",
     prompt: "/t3-pstack-ja:automate-me 自分の普段の開発スタイルを聞き取って専用の個人モードスキルを設計して",
     related: ["poteto-mode", "reflect", "no-prose"],
     refs: [],
@@ -564,14 +564,14 @@ const PLAYBOOKS = [
     slug: "pr-and-shipping",
     title: "PR 作成・Babysit・スタック出荷",
     path: "skills/poteto-mode/playbooks/pr-and-shipping.md",
-    summary: "残存ワーカー停止、非ドラフト PR 作成、watch-pr 終了コード契約、git patch-id 検証引き継ぎ。",
+    summary: "残存ワーカー停止、非ドラフト PR 作成、watch-pr 終了コード契約、git patch-id と実差分・依存境界確認による検証引き継ぎ。",
     when: "変更を PR として出荷し、CI 修正・レビュー対応・スタック PR 連携まで完走するときに自動参照されます。",
   },
   {
     slug: "autonomous-ops",
     title: "自律運用・引き継ぎ・Worktree 整理",
     path: "skills/poteto-mode/playbooks/autonomous-ops.md",
-    summary: "完了述語駆動の自律ループ（interval / webhook）、Autopilot 監査、セッション・リモート引き継ぎ、wip: 一時停止、t3_thread_organize 整理、安全な worktree 削除。",
+    summary: "完了述語駆動の自律ループ（interval / webhook）、Autopilot 監査、セッション・リモート引き継ぎ、wip: 一時停止、t3_thread_organize 整理、ignored/reflog 監査付きの安全な worktree 削除。",
     when: "長時間の自律作業、別セッションへの引き継ぎ、作業後の worktree クリーンアップを行うときに自動参照されます。",
   },
   {
@@ -666,6 +666,27 @@ const skillsData = SKILL_GUIDES.map((guide) => {
     refs,
   };
 });
+
+const EXPECTED_MANUAL_SKILLS = [
+  "automate-me",
+  "formal-verification",
+  "no-prose",
+  "poteto-help",
+  "reflect",
+  "reframe",
+  "sharpen",
+  "statechart",
+  "teach",
+];
+const actualManualSkills = skillsData
+  .filter((s) => s.invocationMode === "manual")
+  .map((s) => s.name)
+  .sort();
+if (JSON.stringify(actualManualSkills) !== JSON.stringify(EXPECTED_MANUAL_SKILLS)) {
+  throw new Error(
+    `3-tier invocation drift: expected manual skills ${JSON.stringify(EXPECTED_MANUAL_SKILLS)}, got ${JSON.stringify(actualManualSkills)}`,
+  );
+}
 
 const philosophyRaw = readUtf8("docs/philosophy.md");
 const runtimeDocs = [
