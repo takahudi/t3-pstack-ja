@@ -32,7 +32,8 @@ PR 監視（`watch-pr`・T3 `watch_pull_request`・コメント取得／返信�
 
 | コード | 判定 | 次の一手 |
 | --- | --- | --- |
-| `0` | `READY` / `COMPLETE` / `--status-only` の `STATUS` | `drive` なら完了報告して止まる |
+| `0` | `READY` / `COMPLETE` | `drive` なら完了報告して止まる |
+| `0` | `STATUS`（`--status-only` 指定時） | 状態取得の成功のみを意味する。出力 NDJSON の `rows` からブロッカーや待機中のチェックを確認する（完了判定には使わない） |
 | `2` | `BLOCKER: merge-conflicts` | 下記「競合」へ |
 | `3` | `BLOCKER: review-threads` | 下記「レビュースレッド」へ |
 | `4` | `BLOCKER: failing-checks` | [`fix-ci`](../fix-ci/SKILL.md) |
@@ -45,7 +46,7 @@ Origin のリポジトリでは `watch-pr` は使えない。`origin pr view <pr
 
 ### T3 の PR 監視
 
-- `drive` で `watch_pull_request` が使えるセッションでは、ループせずに監視へ登録する。登録直後に `check` モードのフラグで `watch-pr` を1回実行し、見えたブロッカーに対処する。**監視は PR がすでに持っている状態では起こしてくれない**ためである。まだ待つ状態ならターンを終え、起こされるたびに同じ1回実行を繰り返す。
+- `drive` で `watch_pull_request` が使えるセッションでは、ループせずに監視へ登録する。登録直後に `check` モードのフラグで `watch-pr` を1回実行し（`--status-only` は常に終了コード `0` の `STATUS` で返るため、出力 NDJSON の `rows` を検査する）、見えたブロッカーに対処する。**監視は PR がすでに持っている状態では起こしてくれない**ためである。まだ待つ状態ならターンを終え、起こされるたびに同じ1回実行を繰り返す。ブロッカーが0件かつチェックがすべて完了していることを確認できたときだけ完了報告して止まる。
 - 残りがレビュー沈静化待ちだけなら、それを知らせるイベントは来ないので `--timeout 540` の1ラウンドだけ回す。
 - Babysit をやめるときは `unwatch_pull_request` で必ず解除する。
 - **`delegate_task` で起動された子は `watch_pull_request` を呼ばずループもしない。** 待ち状態を起動元へ報告して終わる。
@@ -56,16 +57,19 @@ Origin のリポジトリでは `watch-pr` は使えない。`origin pr view <pr
 T3 の `pull_request_*` ツールが使えるならそれを優先する。CLI では次の2系統を取る。
 
 ```bash
-# 行に紐づくレビュースレッド（解決状態つき）
+# 行に紐づくレビュースレッド（解決状態つき。hasNextPage が true なら after で全ページ辿る）
 gh api graphql -F owner='{owner}' -F name='{repo}' -F number=<pr> -f query='
-query($owner:String!,$name:String!,$number:Int!){
+query($owner:String!,$name:String!,$number:Int!,$after:String){
   repository(owner:$owner,name:$name){
     pullRequest(number:$number){
       reviewDecision
-      reviewThreads(first:100){ nodes{
-        id isResolved isOutdated path line
-        comments(first:50){ nodes{ databaseId author{login} body url } }
-      } }
+      reviewThreads(first:100,after:$after){
+        pageInfo{ hasNextPage endCursor }
+        nodes{
+          id isResolved isOutdated path line
+          comments(first:50){ nodes{ databaseId author{login} body url } }
+        }
+      }
     }
   }
 }'
@@ -91,5 +95,5 @@ origin pr thread reply <thread-id> <pr> --body-file <reply-file>
 - **競合は報告で止まる**: 競合とベースの陳腐化は、どのブランチにリベースが要るかを報告して止まる。解消を明示的に頼まれたときだけ [`fix-merge-conflicts`](../fix-merge-conflicts/SKILL.md) に進む。報告には、trunk 側で削除・移動対象のコードに新しい呼び出し元が増えていないか（ドリフト）の確認も含める。
 - **CI は差分起因だけ直す**: フレークの疑いには1回だけ再実行を与える。コミットを積むのは、この PR の差分が原因の失敗だけである。
 - **レビュー指摘は1件ずつ実在性を判定する**: [`bugbot-triage.md`](../poteto-mode/references/bugbot-triage.md) の `fix` / `dismiss` / `ask` で分類する。セキュリティ・認証認可・課金・データは自己判断で却下しない。
-- **`threads-only` の要約は行動に直結させる**: 未解決スレッドを `fix` / `dismiss` / `ask` ごとにまとめ、各項目に `path:line`・指摘の要旨・判定根拠を1行で付ける。解決済みと outdated は件数だけ示す。人間に判断を仰ぐ項目は末尾に集める。
+- **`threads-only` の要約は行動に直結させる**: `watch-pr` の判定と一致させるため `isResolved: false` をすべて未解決スレッドとして扱い（`isOutdated` は現行コードで解消済みかを再確認する補助属性とする）、`fix` / `dismiss` / `ask` ごとにまとめ、各項目に `path:line`・指摘の要旨・判定根拠を1行で付ける。解決済みスレッドは件数だけ示す。人間に判断を仰ぐ項目は末尾に集める。
 - **オーナー承認は待ちであって許可ではない**: 承認が付いてもマージはしない。

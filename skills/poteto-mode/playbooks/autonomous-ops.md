@@ -15,7 +15,7 @@
 
 - **スコープとモード**:
   - **Autopilot-full**: 指定キューの各項目を `trunk` から並列オーナー（`delegate_task`、`mode: "async"`、`isolation: "worktree"`）で実装・PR 作成・独立検証まで進め、条件を満たしたものをマージする。オペレーターが「自分が確認する」と指定した項目やキュー外の PR はマージ可能状態で止める。
-  - **Autopilot-stack**: スタック構成を許可し、独立検証と CI グリーン（マージ可能状態）で停止して**一切自動マージしない**。親の再構成に伴うリベース時は `git patch-id` 一致で検証結果を引き継ぐ。
+  - **Autopilot-stack**: スタック構成を許可し、独立検証と CI グリーン（マージ可能状態）で停止して**一切自動マージしない**。親の再構成に伴うリベース時の検証引き継ぎは [`pr-and-shipping.md`](pr-and-shipping.md) の `git patch-id` と実差分・依存境界の確認条件に従う。
 - **オーナーと独立検証の分離**:
   - 各オーナーは状態を `${XDG_STATE_HOME:-~/.local/state}/t3-pstack-ja/` 配下の意思決定ログに記録しながら、`deslop`・テスト・PR 作成・自己検証を行う。
   - コード完成時の SHA に対し、親スレッドは実装に関与していない独立ベリファイア群（[`swarm`](../../swarm/SKILL.md) 経由で `interrogate reviewers` の複数モデルファミリへラウンドロビン割り当て）を走らせ、実物面での動作証明を取る。CI グリーンだけでは絶対にマージを許可しない。
@@ -35,4 +35,4 @@
 1. **監査スクリプトの実行**: `<poteto-mode ディレクトリ>/scripts/worktree-audit.sh --fetch` を実行する（`GIT_OPTIONAL_LOCKS=0` で安全に9列の TSV `SIZE / AGE / MERGED / DIRTY / REMOTE / PR / LAST_CHAT / BUCKET / WORKTREE` を出力する）。
 2. **T3 アクティブスレッドとの照合**: `t3_thread_list`（`includeSubagents: true`）および `t3_thread_read` で各スレッドの `worktreePath` を確認し、稼働中スレッドが掴んでいる worktree を保護対象にする。
 3. **保護バケットの厳守**: `DIRTY` に `wip:N`・`scratch:N`・`ignored:N`（`.env` 等のビルドキャッシュ外の gitignore ファイル）・`reflog:N`（どのブランチからも到達できない HEAD reflog 限定コミット）・`unknown` が含まれるもの、オープン PR があるもの、アクティブスレッド使用中のものは自動削除候補から外し、人間に一覧を提示して確認を取る。
-4. **`--force` なしの削除**: 人間の承認後、`safe` 対象のみビルドキャッシュ等を掃除した上で通常の `git worktree remove <path>`（**`--force` は使わない**）で削除する。これにより監査後に生じた変更があっても git 側で安全に拒否される。
+4. **`--force` なしの削除**: 人間の承認後、削除直前に稼働中ワーカーの不在（監査から時間が空いた場合は手順1〜3の再監査）を確認した上で、`safe` 対象のみビルドキャッシュ等を掃除して通常の `git worktree remove <path>`（**`--force` は使わない**）を実行する。通常の remove は未コミットの追跡・未追跡ファイルを拒否するが、`.env` 等の gitignore ファイルや HEAD reflog 限定コミットは拒否せず消してしまうため、保護判定は必ず手順1〜3の監査で担保する。

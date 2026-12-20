@@ -57,7 +57,7 @@ git diff --name-only "$(git merge-base origin/main HEAD)"
 
 差分が大きく、書いた本人の目では見落としやすいときは、コメントと抑制の監査を新鮮な目に委ねる。
 
-- `delegate_task` で子を1つ起動する（`mode: "async"`、`role: "review"`、`isolation: "shared"`）。worktree を使わないのは、未コミット変更が worktree に引き継がれないためである。
+- [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従い、`judgment and prose` ロールの `target` で `delegate_task` を1つ起動する（`mode: "async"`、`role: "review"`、`isolation: "shared"`）。worktree を使わないのは、未コミット変更が worktree に引き継がれないためである。
 - ブリーフ1行目は worker.md の読み込み指示にし、対象範囲と第2節の「残してよいコメント」の基準を渡す。子は**報告だけを行い、アプリケーションコードを変更しない**。
 - 親は報告を鵜呑みにせず検証する。範囲外の指摘、残してよい例外に当たるものの削除、根拠の誤った指摘は却下する。報告の質が基準を満たさない場合は理由を添えてやり直させ、繰り返す場合は無限に回さず未解決として報告する。
 

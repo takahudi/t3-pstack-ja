@@ -35,7 +35,7 @@ scripts/log.sh <logfile> <phase> <decision> <why> <evidence> <result>
 
 ### 配置
 
-- 既定は作業ディレクトリの `decisions.tsv`。複数の作業が同じチェックアウトで並行するときは `.audit/<task-slug>.tsv`。
+- 既定は作業ディレクトリの `decisions.tsv`。複数の作業が同じチェックアウトで並行するときは `.audit/<task-slug>.tsv`、複数 PR の自律運用（[`autonomous-ops.md`](../poteto-mode/playbooks/autonomous-ops.md)）などチェックアウト外で一元管理するときは `${XDG_STATE_HOME:-~/.local/state}/t3-pstack-ja/<task-slug>.tsv` に置く。
 - 既定ではコミットしない作業用成果物として git から外す。結果を信頼するのにレビュアーが経緯を必要とする野心的な PR のときだけコミットする（GitHub は TSV を表として描画する）。
 
 ### 追記専用
@@ -72,7 +72,7 @@ ts	phase	decision	why	evidence	result
 ### 3.1 トランスクリプトとの自己照合
 
 1. `t3_thread_configure` を `threadId` なしで呼び、この実行のスレッド ID を得る。
-2. `t3_thread_read` でこのスレッドと、委譲した各子スレッド（`childThreadId`）を読む。**現在のプロジェクト内のスレッドだけを読む。** 他プロジェクトのスレッドは無関係な私的会話なので開かない。返信本文で別スレッドや子スレッドに言及するときは、生の ID ではなく `t3_thread_read` が返す `link` をそのまま記載する。
+2. `t3_thread_read`（`view: "activity"`, `afterPosition: -1` から `nextPosition` を末尾まで辿る）でこのスレッドと、委譲した各子スレッド（`childThreadId`）のツール実行を含む全履歴を読む。長大な項目で途中省略された箇所は必要に応じて `itemId` / `textOffset` で追加取得する。**現在のプロジェクト内のスレッドだけを読む。** 他プロジェクトのスレッドは無関係な私的会話なので開かない。返信本文で別スレッドや子スレッドに言及するときは、生の ID ではなく `t3_thread_read` が返す `link` をそのまま記載する。
 3. この実行が書いた範囲（自分の `start` 行、またはログを作成したなら先頭行から、次の他実行の `start` 行まで）について照合する。
    - 各行が実際の判断または行動に対応しているか。
    - 各行の `evidence` が実在し、行の主張どおりのものを示しているか。
@@ -82,7 +82,7 @@ ts	phase	decision	why	evidence	result
 
 ### 3.2 異ベンダのサブエージェントによる監査
 
-作業したモデルとは**別ベンダ**のモデルで `delegate_task` を起動し、ログとこの実行のトランスクリプトを読ませる。ベンダ判定・ターゲット解決・ブリーフ契約・`single vendor: allow` 時の扱いは [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。自己レビューは代用にならず、異ベンダ不在かつオプトイン無しの場合は `BLOCKED: independent review` と報告する（オプトイン時は `## Attention` に単一ベンダ監査である旨を明記する）。
+モデルシートの `arena cross-judge pool` 行から、作業したモデルとは**別ベンダ**の先頭モデル（`inherit-parent` / `auto` は使わない）を選んで `delegate_task` を起動し、ログとこの実行のトランスクリプト（`view: "activity"` 全ページ）を読ませる。ベンダ判定・ターゲット解決・ブリーフ契約・`single vendor: allow` 時の扱いは [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。自己レビューは代用にならず、異ベンダ不在かつオプトイン無しの場合は `BLOCKED: independent review` と報告する（オプトイン時は `## Attention` に単一ベンダ監査である旨を明記する）。
 
 監査者の仕事は作業のやり直しではなく、ユーザーが見落としやすい点の指摘である。
 

@@ -18,12 +18,12 @@ disable-model-invocation: true
 
 `delegate_task`・worktree・モデル解決は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 
-- モデルは `interrogate reviewers` 行から**異なるモデルファミリの先頭2つ**を選ぶ。出荷前の必須独立レビューゲートで実装者と独立したファミリを確保できなければ、`t3-dispatch.md` の `single vendor: allow` オプトインがない限り自己レビューで代替せず `BLOCKED: independent review` と報告する。`single vendor: allow` 時や探索的な参考レビューに限り、同一ファミリ（1要素リストなら同一ターゲットを2軸それぞれ）で独立ワーカーを走らせてよく、その場合は報告冒頭に単一ベンダ構成であることを明記する。
+- モデルは `interrogate reviewers` 行から、**親（実装者）と異なるベンダを優先した上で、異なるモデルファミリの2つ**を選ぶ（ベンダ判定上 `claude-fable-*` は Claude と同一ベンダ扱い）。出荷前の必須独立レビューゲートで実装者と独立したベンダ・ファミリを確保できなければ、`t3-dispatch.md` の `single vendor: allow` オプトインがない限り自己レビューで代替せず `BLOCKED: independent review` と報告する。`single vendor: allow` 時や探索的な参考レビューに限り、同一ベンダ・ファミリ（1要素リストなら同一ターゲットを2軸それぞれ）で独立ワーカーを走らせてよく、その場合は報告冒頭に単一ベンダ構成であることを明記する。
 - 2つの `delegate_task`（`mode: "async"`, `role: "review"`, 読み取り専用）を1回の応答で並列起動する。
 - ブリーフ1行目は `worker.md` の読み込み指示とし、続けて `<plugin root>/agents/deep-reviewer.md` と**担当軸の参照ファイルだけ**を指定する（親の本ファイルや反対側の軸は読ませない）。
   - 軸A（正確性・セキュリティ・DevEx・機能フラグ）: `<plugin root>/skills/deep-review/references/axis-correctness.md`
   - 軸B（構造単純化・コード柔道）: `<plugin root>/skills/deep-review/references/axis-structure.md`
-- 各ブリーフには対象範囲（絶対パス・ベース・差分コマンド・PR 番号）と変更の意図を添える。レビュー対象が親チェックアウトと異なるコミット（PR の head 等）なら、t3-dispatch に従い専用 worktree を与える。
+- 各ブリーフには対象範囲（絶対パス・ベース・差分コマンド・PR 番号）と変更の意図を添える。レビュー対象が親チェックアウトと異なるコミット（PR の head 等）なら、`t3-dispatch.md` に従い `isolation: "worktree"` を与え（未コミット変更を専用 worktree で見せる場合は `git diff --binary HEAD` と新規未追跡ファイルも渡す）、現在の親チェックアウトそのままを静的に読むだけなら `isolation: "shared"` でよい。
 
 ## 3. 統合と承認基準
 

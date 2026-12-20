@@ -22,8 +22,8 @@ disable-model-invocation: true
 
 ## 1. 履歴を採掘する
 
-- **範囲は現在のプロジェクト内だけ。** `t3_thread_list`（新しい順）と `t3_thread_search` はどちらもこのスレッドのプロジェクト内を対象にする。他プロジェクトのスレッドは無関係な私的会話なので探さない。
-- 親が直近数週間のスレッドを列挙し、素材が足りる程度の複数の時間スライスに分ける。各スライスを並列のサブエージェントに渡し、`t3_thread_read` で担当スレッドを読ませ、見つけたパターンを証拠ポインタ付きの短い構造化リストで返させる。委譲の契約は [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
+- **範囲は現在のプロジェクト内だけ。** 現在のプロジェクトの `projectId` を明示して `t3_thread_list`（新しい順、`allProjects: true` は渡さない）と `t3_thread_search` を呼ぶ。他プロジェクトのスレッドは無関係な私的会話なので探さない。
+- 親が直近数週間のスレッドを列挙し、素材が足りる程度の複数の時間スライスに分ける。各スライスを `swarm workers` ロールの並列サブエージェントに渡し、`t3_thread_read` で担当スレッドを読ませ、見つけたパターンを証拠ポインタ付きの短い構造化リストで返させる。委譲の契約は [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 - 探す信号の例: 応答の長さ・口調・形式への訂正、委譲の癖（サブエージェント・モデル・並列化）、「完了」の基準と検証の姿勢、コードと文章の規律、worktree・コミット・PR の流儀、作業中にスキルを直す習慣。
 - **2つ以上のスライスで観測されたパターンだけを格上げする。** 1回だけの発言、別の場面で否定された好みはノイズとして落とす。1つの会話に過剰適合した mode スキルは、他の場面で誤った行動を強制する。
 
@@ -44,15 +44,15 @@ disable-model-invocation: true
 
 ### 配置とフロントマター（規約）
 
-- **パス**: 既存スキルのカテゴリを保つ。新規なら、そのハンドルの個人用カテゴリがリポジトリに既にあれば `<skills dir>/<handle>/<handle>-mode/SKILL.md`、なければ `<skills dir>/<handle>-mode/SKILL.md`。ユーザーが個人用を望めばユーザー階層のスキルディレクトリに置く。`<skills dir>` は Claude Code なら `.claude/skills`、それ以外は `.agents/skills`。
+- **パス**: 既存スキルのカテゴリを保つ。新規なら、ユーザーが個人用を望めばユーザー階層のスキルディレクトリ（`~/.claude/skills`、`~/.agents/skills`、または Antigravity のユーザー設定配下スキルディレクトリ）に置き、チーム共有リポジトリへ置く場合は個人用カテゴリが既にあれば `<skills dir>/<handle>/<handle>-mode/SKILL.md`、なければ `<skills dir>/<handle>-mode/SKILL.md` に置く（`<skills dir>` は Claude Code なら `.claude/skills`、それ以外は `.agents/skills`）。
 - **`name`**: ディレクトリ名（`<handle>-mode`）と一致させる。
 - **`description`**: 1つの YAML スカラーにし、句読点や折り返しが必要なら引用符か `>-` を使う。発火条件はユーザーの名前・`/<handle>-mode`・「その人のスタイルで作業する」とし、「コードを書く」「PR をレビューする」のような汎用語で発火させない。
-- **`disable-model-invocation: true`** を既定にする。ユーザーが全ターンに適用したいと明言したときだけ外す。
+- **暗黙呼び出しの抑止**: `disable-model-invocation: true` を既定にする。Codex はフロントマターの同キーを読まないため、Codex でも使う環境では同スキル配下に `agents/openai.yaml`（`policy.allow_implicit_invocation: false`）も併せて出力する。ユーザーが全ターンに適用したいと明言したときだけ両方とも外す。
 
 ## 4. 反復して着地させる
 
 - 草稿をユーザーに見せ、フィードバックで削る。複数回の往復を前提にする。評価は定量ベンチマークではなく「本人らしく読めるか、漏れはないか」の確認で十分である。発火精度が実際に問題になったときだけ `description` を最適化する。
-- main から切った worktree で作業し、コミットして PR を開く。main へ直接 push しない。
+- ユーザー階層に個人用として置く場合は、ローカルへの書き出しと確認で完了する（リポジトリへコミットしない）。リポジトリ内に共有配置する場合のみ、main から切った worktree で作業し、コミットして PR を開く（main へ直接 push しない）。
 
 ## 使わない場面
 

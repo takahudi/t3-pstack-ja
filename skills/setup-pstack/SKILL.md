@@ -24,22 +24,15 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
 - 最終行に `session hook: on` または `session hook: off`。
 - 推論オプションは `xhigh` を上限とする。Opus 5.5 は標準速度で動かすため `fastMode` は書かない（T3 では有償の高速モード）。プロバイダが速度オプションを列挙しないモデル（Fable 5.2、Gemini 系）にも書かない。
 
-すべての既定値を保った場合のシートは次のとおりで、`models.json` の `tiers` から機械的に導ける。
+各ロールの既定ターゲットは [`models.json`](../../models.json) の `tiers` と `roles` が単一情報源である。書き出すファイルの構文見本は次のとおり。
 
 ```markdown
-# t3-pstack-ja モデル設定（T3）。1行1ロール。行を消すとそのロールはスキル既定値に戻る。
-# 値が `inherit-parent` または `auto` のロールは親チャットのモデルで動く（delegate_task は target を省略）。パネルのリストに書いた inherit-parent / auto も起動数に数える。
+# t3-pstack-ja モデル設定（T3）。1行1ロール。行を消すとそのロールは models.json の既定値に戻る。
 # defaults: 3
 # budget: large (xhigh)
-feature, refactoring: claudeAgent/claude-opus-5-5 effort=xhigh
-bug-fix: claudeAgent/claude-opus-5-5 effort=xhigh
-perf-issue: claudeAgent/claude-opus-5-5 effort=xhigh
-hillclimb: claudeAgent/claude-opus-5-5 effort=xhigh
-judgment and prose: claudeAgent/claude-opus-5-5 effort=xhigh
-arena runners: claudeAgent/claude-opus-5-5 effort=high, codex/gpt-6.1-sol reasoningEffort=high, antigravity/gemini-4-neon thought_level=xhigh
-arena cross-judge pool: claudeAgent/claude-opus-5-5 effort=high, codex/gpt-6.1-sol reasoningEffort=high, antigravity/gemini-4-neon thought_level=xhigh
-swarm workers: claudeAgent/claude-sonnet-5-5 effort=high
-interrogate reviewers: claudeAgent/claude-opus-5-5 effort=high, codex/gpt-6.1-sol reasoningEffort=high, antigravity/gemini-4-neon thought_level=xhigh
+feature, refactoring: <providerInstanceId>/<modelId> <optionId>=<value>
+judgment and prose: inherit-parent
+interrogate reviewers: <target1>, <target2>, <target3>
 session hook: on
 ```
 
@@ -60,11 +53,11 @@ session hook: on
 3. どちらもないが、旧プラグインのシート `~/.config/t3-pstack/models.md`（`$XDG_CONFIG_HOME/t3-pstack/models.md`）がある → **引き継ぐかどうかをユーザーに1度だけ尋ねる**。引き継ぐ場合は、9つの現行ロール名に一致し、T3 エントリ文法に合い、手順1のカタログで実行可能な値だけを初期選択として取り込む。旧ファイルは読むだけで、移動・書き換え・削除・リンク張り替えを一切しない（旧 `t3-pstack` と共存させるため）。
 4. いずれもない → `models.json` の既定値から始める。
 
-どの経路でも、現行9ロール以外の行（`models.json` の `retired` にある旧ロールなど）、`<providerInstanceId>/<modelId>` 形式でない値、`default effort` 行は取り込まず、落とした行を手順3で一覧する。カタログにないオプション ID は、同じモデルが列挙する同等の推論オプションへそのまま読み替えられるなら引き継ぎ、対応できなければ「要選択」とする。
+どの経路でも、現行9ロール以外の行（`models.json` の `retired` にある旧ロールなど）、`<providerInstanceId>/<modelId>` 形式でも `inherit-parent` / `auto` でもない値、`default effort` 行は取り込まず、落とした行を手順3で一覧する。カタログにないオプション ID は、同じモデルが列挙する同等の推論オプションへそのまま読み替えられるなら引き継ぎ、対応できなければ「要選択」とする。
 
 ### 3. 予算・対応表・確認
 
-**(a) 予算を尋ねる。** 構造化された選択式の質問（Claude Code では `AskUserQuestion`、それ以外では番号付きの選択肢）で次の3つを示す。既存シートの予算があれば現在値として示し、シートがなければ `large` がスキル既定値と同じだと添える。
+**(a) 予算を尋ねる。** ハーネスに構造化質問ツール（`AskUserQuestion` / `ask_question` 等）があればそれを使い、なければ番号付きの選択肢で次の3つを示す。既存シートの予算があれば現在値として示し、シートがなければ `large` がスキル既定値と同じだと添える。
 
 - `large - xhigh reasoning`
 - `medium - high reasoning`
@@ -92,19 +85,11 @@ session hook: on
 
 ### 5. 書き出す
 
-- 書き出し先は手順2で選んだシート（共通シートか、今の親プロバイダ別シート）。
-- シートのパスに対して `realpath` を解決し、ディレクトリを作成した上で、シンボリックリンク越しに実体ファイルを丸ごと上書きする（再実行しても同じ結果に収束させるため、追記や部分編集をしない）。
-- すでに別内容のファイルがあれば、先にチェッカーに掛けてから置き換えてよいかを尋ねる。
-- 親プロバイダ別シートは上書き用なので、共通シートへのリンクを新たに作らない。共通シートを書いたとき、既存の親プロバイダ別シートが共通シートを指すリンクならそのまま残し（中身は共通シートと同じ）、実ファイルなら共通シートより優先されて今回の変更が効かないことを伝える（消すかどうかはユーザーに委ね、勝手に消さない）。旧プラグインの `t3-pstack-models.md` には触れない。
+- 書き出し先は手順2で選んだシート（共通シートか、今の親プロバイダ別シート）。ディレクトリを作成した上でファイル全体を丸ごと書き出す（追記や部分編集はしない）。
+- **親プロバイダ別シートを書く場合の分離保護**: 書き出し先が親プロバイダ別シートであり、既存パスが共通シートを指すシンボリックリンク（旧版が作成したもの）である場合は、`realpath` でリンク先を上書きすると他プロバイダの共通設定まで書き換わってしまう。必ず**先にそのシンボリックリンクを削除（`unlink`）してから**、親プロバイダ専用の独立した実ファイルとして書き出す。共通シート自体を書く場合のみ、`realpath` を解決して実体ファイルを更新する。
+- すでに別内容の実ファイルがあれば、先にチェッカーに掛けてから置き換えてよいかを尋ねる。
+- 共通シートを書いたとき、既存の親プロバイダ別シートが共通シートを指すリンクならそのまま残し、独立した実ファイルなら共通シートより優先されて今回の変更が効かないことを伝える（消すかどうかはユーザーに委ね、勝手に消さない）。旧プラグインの `t3-pstack-models.md` には触れない。
 
 ### 6. 結果を伝える
 
 シートを書いたパスと、それが共通シートか親プロバイダ別シートか、設定は新しいセッションから効くこと、このスキルを再実行すれば更新できることを伝える。
-
-### 7. 検証スキルを提案する（任意）
-
-プロジェクトに実アプリを操作して動作を証明する手段（`verify-*` スキルや既存ハーネス）があるか確認する。なければ1度だけ「エージェントがユーザーと同じようにアプリを操作して変更を証明できる、プロジェクト専用の検証スキルを作りますか？」と提案する。承諾されたら [`../verification-skill/SKILL.md`](../verification-skill/SKILL.md) をファイルとして読んで従う。このスキルはユーザー起動専用で Skill ツールからは拒否されるため、Skill ツールでは呼ばない。断られたら押さずに先へ進む。
-
-### 8. 形式検証スキルを提案する（任意）
-
-プロジェクトに形式検証スキル（モデル検査器や証明系をコードに対して走らせるもの）があるか確認する。なければ1度だけ「テストが届く範囲を超えて、重要な性質が対象範囲のすべての場合で成り立つことを証明する形式検証スキルを作りますか？」と提案する。承諾されたら [`../formal-verification/SKILL.md`](../formal-verification/SKILL.md) をファイルとして読んで従う。Skill ツールでは呼ばない。断られたら先へ進む。
