@@ -41,6 +41,7 @@ description: "基本原則と実物検証に基づくエンジニアリング思
   - 実行で壊れる箇所だけを炙り出す敵対的レビュー → [`interrogate`](../interrogate/SKILL.md)
   - 差分外の波及影響と安全性の核心前提の実証 → [`blast-radius`](../blast-radius/SKILL.md)
   - 正確性・セキュリティ・構造単純化（コード柔道）の深層監査 → [`deep-review`](../deep-review/SKILL.md)
+  - PR Bot・子スレッドから受けたレビュー指摘の採否判定 → [`references/review-triage.md`](references/review-triage.md)
   - 現在のコード構造と責務配置 → [`how`](../how/SKILL.md) / 一次記録からの設計意図 → [`why`](../why/SKILL.md)
 - **文章・コード衛生・計測**
   - 応答・設計メモの推敲 → [`unslop`](../unslop/SKILL.md) / ドキュメント・PR本文・コミット文 → [`technical-writing`](../technical-writing/SKILL.md)

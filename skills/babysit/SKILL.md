@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 PR をマージ可能状態へ近づける。**マージ可能かどうかの判定までが Babysit の仕事で、マージ判断は人間のもの**である。明示的に指示されない限り、マージ・ベースブランチへのリベース・リターゲット・force-push は行わない。
 
-PR 監視（`watch-pr`・T3 `watch_pull_request`・コメント取得／返信）の規約は本スキルを正本とする。レビュー指摘の判定基準は [`bugbot-triage.md`](../poteto-mode/references/bugbot-triage.md) に従う。
+PR 監視（`watch-pr`・T3 `watch_pull_request`・コメント取得／返信）の規約は本スキルを正本とする。レビュー指摘の判定基準は [`review-triage.md`](../poteto-mode/references/review-triage.md) に従う。
 
 ## 1. モードの導出（最初の1行で宣言する）
 
@@ -94,6 +94,6 @@ origin pr thread reply <thread-id> <pr> --body-file <reply-file>
 - **ブロッカーは上流から潰す**: 順序は競合 → スレッド → CI。競合が残ったまま CI を直しても head が変わってやり直しになる。
 - **競合は報告で止まる**: 競合とベースの陳腐化は、どのブランチにリベースが要るかを報告して止まる。解消を明示的に頼まれたときだけ [`fix-merge-conflicts`](../fix-merge-conflicts/SKILL.md) に進む。報告には、trunk 側で削除・移動対象のコードに新しい呼び出し元が増えていないか（ドリフト）の確認も含める。
 - **CI は差分起因だけ直す**: フレークの疑いには1回だけ再実行を与える。コミットを積むのは、この PR の差分が原因の失敗だけである。
-- **レビュー指摘は1件ずつ実在性を判定する**: [`bugbot-triage.md`](../poteto-mode/references/bugbot-triage.md) の `fix` / `dismiss` / `ask` で分類する。セキュリティ・認証認可・課金・データは自己判断で却下しない。
+- **レビュー指摘は1件ずつ実在性を判定する**: [`review-triage.md`](../poteto-mode/references/review-triage.md) の `fix` / `dismiss` / `ask` で分類する。セキュリティ・認証認可・課金・データは自己判断で却下しない。
 - **`threads-only` の要約は行動に直結させる**: `watch-pr` の判定と一致させるため `isResolved: false` をすべて未解決スレッドとして扱い（`isOutdated` は現行コードで解消済みかを再確認する補助属性とする）、`fix` / `dismiss` / `ask` ごとにまとめ、各項目に `path:line`・指摘の要旨・判定根拠を1行で付ける。解決済みスレッドは件数だけ示す。人間に判断を仰ぐ項目は末尾に集める。
 - **オーナー承認は待ちであって許可ではない**: 承認が付いてもマージはしない。
