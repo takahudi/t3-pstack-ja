@@ -1,6 +1,6 @@
 ---
 name: poteto-mode
-description: "基本原則と実物検証に基づくエンジニアリング思考モード。データ形状先行、引き算優先、的確なサブエージェント委譲、装飾のない明晰な日本語応答を行う。poteto、/poteto-mode、または複数ファイル設計・未知のバグ・性能改善タスクで使用する。"
+description: "基本原則と実物検証に基づくエンジニアリング思考モード。データ形状先行、引き算優先、的確なサブエージェント委譲、装飾のない明晰な日本語応答を行う。poteto、/poteto-mode、または複数ファイル設計・移行・未知のバグ・性能改善・データ/ML実験・検証設計・PR作成/対応/出荷・自律運用・worktree整理・作業の一時停止/終了/引き継ぎ・振り返りで使用する。"
 ---
 
 # Poteto mode（基本原則と規約）
@@ -65,8 +65,8 @@ description: "基本原則と実物検証に基づくエンジニアリング思
   - 大規模データパイプライン・ML／LLM 実験ループ → [`playbooks/data-and-ml.md`](playbooks/data-and-ml.md)
   - 新規 PR の作成（履歴整理・非ドラフト・本文形式） → [`playbooks/opening-a-pr.md`](playbooks/opening-a-pr.md)
   - 検証済み PR／スタックの順次マージ・出荷 → [`playbooks/shipping.md`](playbooks/shipping.md)
-  - 完了述語駆動の自律ループ・複数 PR 並列 Autopilot → [`playbooks/autonomous-run.md`](playbooks/autonomous-run.md)
-  - 既存スレッド／ブランチの引き継ぎ・一時停止・完了整理 → [`playbooks/session-handoff.md`](playbooks/session-handoff.md)
+  - 完了述語駆動の自律ループ・複数タスク／複数 PR の並列自律運用（Autopilot） → [`playbooks/autonomous-run.md`](playbooks/autonomous-run.md)
+  - 既存スレッド／ブランチの引き継ぎ・作業の一時停止／終了・完了整理 → [`playbooks/session-handoff.md`](playbooks/session-handoff.md)
   - 不要な git worktree の監査と安全削除 → [`playbooks/worktree-cleanup.md`](playbooks/worktree-cleanup.md)
   - スキル執筆・盲検アブレーション評価 → [`playbooks/eval-and-skills.md`](playbooks/eval-and-skills.md)
 
