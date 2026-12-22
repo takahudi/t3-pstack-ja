@@ -20,7 +20,7 @@ Lauren Tan の [pstack](https://github.com/cursor/plugins/tree/main/pstack) お�
    - 1ファイル修正にも4項目のチェックポイント記入やサブエージェント委譲を強制していた儀式を廃止
    - 原則名を引用するために細切れファイルを毎回開かせる儀式を廃止し、`poteto-mode` の5つの基本原則へ統合
    - 英語特有の禁止語・文字数縛りだった `unslop` / `technical-writing` を、日本語の情報密度・主語明示・事実／推論分離の原則から再設計
-   - 常時システムプロンプトへ露出する自動呼び出しスキルを8個から2個（`poteto-mode`, `setup-pstack`）に絞り、平常時のコンテキスト消費を約75%削減
+   - 常時システムプロンプトへ露出する自動呼び出しスキルを8個から2個（`poteto-mode`, `setup-pstack`）に限定
 
 ## 検証とインストール
 

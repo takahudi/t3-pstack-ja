@@ -1594,7 +1594,7 @@ function renderHome() {
       </div>
       <div class="stats">
         <div class="stat"><div class="stat-num accent">${DATA.skills.length}</div><div class="stat-label">スキル（旧68から統合）</div></div>
-        <div class="stat"><div class="stat-num success">-75%</div><div class="stat-label">常時露出（旧8→2個）</div></div>
+        <div class="stat"><div class="stat-num success">8→2</div><div class="stat-label">自動呼び出しスキル数</div></div>
         <div class="stat"><div class="stat-num success">-32〜70%</div><div class="stat-label">実運用トークン削減</div></div>
         <div class="stat"><div class="stat-num">69 / 69</div><div class="stat-label">構造検証・自動テスト</div></div>
       </div>
@@ -1670,7 +1670,7 @@ function renderHome() {
       <div class="sec-head">
         <p class="sec-kicker">Invocation Model</p>
         <h2>自動発火する領域と明示呼び出しの領域（3層設計）</h2>
-        <p class="sec-desc">平常時のシステムプロンプトを膨らませず、かつ必要なスキルをエージェントが自律選択できるハブ＆スポーク構造です。</p>
+        <p class="sec-desc">平常時の自動露出を2スキルに絞りつつ、必要なスキルをエージェントが自律選択できるハブ＆スポーク構造です。</p>
       </div>
       <div class="inv-grid">
         <div class="inv-card">
@@ -1682,7 +1682,7 @@ function renderHome() {
         <div class="inv-card">
           <div><span class="badge routed">poteto-mode 自動選択 (${nRouted})</span></div>
           <h3>必要なときだけ自動で開く</h3>
-          <p>平常時は露出させずコンテキストを節約しつつ、<code>poteto-mode</code> と${DATA.playbooks.length}つのプレイブックに相対パスを配置。エージェントがタスクの性質から自律判断して読み込みます。単発で確実に使いたいときは <code>/t3-pstack-ja:&lt;name&gt;</code> でも呼べます。</p>
+          <p>平常時は自動露出させず、<code>poteto-mode</code> と${DATA.playbooks.length}つのプレイブックに相対パスを配置。エージェントがタスクの性質から自律判断して読み込みます。単発で確実に使いたいときは <code>/t3-pstack-ja:&lt;name&gt;</code> でも呼べます。</p>
           <div class="inv-examples">例: <code>architect</code> <code>deep-review</code> <code>babysit</code> <code>fix-ci</code> <code>fix-merge-conflicts</code> <code>tdd</code> <code>verification-skill</code> <code>correct</code> <code>recall</code> など</div>
         </div>
         <div class="inv-card">
