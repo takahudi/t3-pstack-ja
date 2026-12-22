@@ -57,7 +57,7 @@ const SKILL_GUIDES = [
       { label: "worker.md（子ワーカー規約）", path: "skills/poteto-mode/worker.md" },
       { label: "t3-dispatch.md（T3 委譲契約）", path: "skills/poteto-mode/references/t3-dispatch.md" },
       { label: "principles.md（5つの基本原則の詳細）", path: "skills/poteto-mode/references/principles.md" },
-      { label: "bugbot-triage.md（自動レビュー選別）", path: "skills/poteto-mode/references/bugbot-triage.md" },
+      { label: "review-triage.md（レビュー指摘の選別）", path: "skills/poteto-mode/references/review-triage.md" },
     ],
   },
   {
@@ -613,7 +613,7 @@ const PLAYBOOKS = [
     slug: "eval-and-skills",
     title: "スキル設計・盲検アブレーション",
     path: "skills/poteto-mode/playbooks/eval-and-skills.md",
-    summary: "判断を変える文だけを残す執筆指針と、事前登録・順序入替・異ベンダ審査による二重盲検比較。",
+    summary: "判断を変える文だけを残す執筆指針と、対照群・過剰反応課題・事前試走・誤差判定を含む二重盲検比較。",
     when: "スキルやプロンプトを新規設計・圧縮し、改悪していないことを盲検評価で確かめるときに自動参照されます。",
   },
 ];
