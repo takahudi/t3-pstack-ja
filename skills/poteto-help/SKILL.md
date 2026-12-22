@@ -22,7 +22,7 @@ disable-model-invocation: true
 - **良いプロンプト**: ゴールと反証可能な完了条件を書き、手順やスキル列をマイクロマネジメントしない（[`references/prompting.md`](references/prompting.md)）。会話の途中で切り替えるときは「新しいタスク」と伝える。
 - **コスト抑制**: `setup-pstack` で予算を下げる、安価な親チャットで `inherit-parent` を使う、パネルリストを短くする、`poteto-mode` を規模のある作業に絞る。
 
-## 3. 全36スキルと6プレイブックの対応表
+## 3. 全36スキルと11プレイブックの対応表
 
 基本は `poteto-mode` に任せ、特定の働きを明示的に増減したいときだけ個別スキルを指定する。表にないスキルが同じ `skills/` 配下にあればフロントマターの `description` で振り分ける。
 
@@ -67,7 +67,7 @@ disable-model-invocation: true
 
 **紛らわしい使い分け**: `how`（仕組み）／`why`（経緯）／`teach`（両方を平易解説）。`interrogate`（実行で実証した不具合のみ）／`deep-review`（2軸の静的深層監査）／`blast-radius`（差分外の安全前提実証）。`arena`（同課題の競作＋接ぎ木）／`swarm`（分割網羅またはレース）。`recall`（過去スレッド横断・期間成果）／`ketchup`（本チャットの差分キャッチアップ）。`correct`（失敗から構造防御）／`no-prose`（既存散文の棚卸しと削減）。`benchmark-checklist`（速度・資源の数値）／`experiment-checklist`（精度・評価スコア・集計値と本番制約）。
 
-**6つのプレイブック（`poteto-mode` が自動選択、コマンドなし）**: [`code-and-design.md`](../poteto-mode/playbooks/code-and-design.md)（実装・リファクタ・試作・パリティ移行・段階計画）、[`debug-and-perf.md`](../poteto-mode/playbooks/debug-and-perf.md)（バグ・解析・性能・ヒルクライム）、[`data-and-ml.md`](../poteto-mode/playbooks/data-and-ml.md)（大規模データパイプライン・ML／LLM 実験ループ）、[`pr-and-shipping.md`](../poteto-mode/playbooks/pr-and-shipping.md)（PR 作成・Babysit・スタック出荷）、[`autonomous-ops.md`](../poteto-mode/playbooks/autonomous-ops.md)（自律ループ・Autopilot・引き継ぎ・一時停止・worktree 整理）、[`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md)（スキル執筆・盲検評価）。5つの基本原則は [`poteto-mode`](../poteto-mode/SKILL.md) と [`principles.md`](../poteto-mode/references/principles.md) に集約されている。
+**11のプレイブック（`poteto-mode` が自動選択、コマンドなし）**: [`code-and-design.md`](../poteto-mode/playbooks/code-and-design.md)（実装・リファクタ・試作・段階計画）、[`migration.md`](../poteto-mode/playbooks/migration.md)（パリティ移行・無停止変更）、[`bug-and-forensics.md`](../poteto-mode/playbooks/bug-and-forensics.md)（バグ修正・調査・フォレンジック）、[`perf-and-hillclimb.md`](../poteto-mode/playbooks/perf-and-hillclimb.md)（性能改善・ヒルクライム）、[`data-and-ml.md`](../poteto-mode/playbooks/data-and-ml.md)（大規模データパイプライン・ML／LLM 実験ループ）、[`opening-a-pr.md`](../poteto-mode/playbooks/opening-a-pr.md)（PR 作成）、[`shipping.md`](../poteto-mode/playbooks/shipping.md)（検証済みスタックの順次出荷）、[`autonomous-run.md`](../poteto-mode/playbooks/autonomous-run.md)（自律ループ・Autopilot）、[`session-handoff.md`](../poteto-mode/playbooks/session-handoff.md)（セッション引き継ぎ・一時停止・完了整理）、[`worktree-cleanup.md`](../poteto-mode/playbooks/worktree-cleanup.md)（worktree 安全整理）、[`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md)（スキル執筆・盲検評価）。5つの基本原則は [`poteto-mode`](../poteto-mode/SKILL.md) と [`principles.md`](../poteto-mode/references/principles.md) に集約されている。
 
 ## 4. トラブルシュートと自分用カスタマイズ
 
@@ -75,5 +75,5 @@ disable-model-invocation: true
 - **設定変更が効かない**: 新しいチャットから反映される。
 - **並列ワーカーが衝突した**: [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) の worktree 分離を使う。
 - **ビルド通過だけで完了と言われた**: 「実物で証明して」と実コマンド・実画面の出力を求める。
-- **自律ループが空回りした**: 時間ではなく合否判定できる完了述語を渡す（[`autonomous-ops.md`](../poteto-mode/playbooks/autonomous-ops.md)）。
+- **自律ループが空回りした**: 時間ではなく合否判定できる完了述語を渡す（[`autonomous-run.md`](../poteto-mode/playbooks/autonomous-run.md)）。
 - **自分用に育てる**: 個人流儀は `automate-me`、セッション後の学び還元は `reflect`、スキルの不具合修正は機能作業と別 PR で行う。

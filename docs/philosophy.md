@@ -24,7 +24,7 @@ AI エージェントに与えるスキルをすべて「ステップ1、ステ�
 1. **24個の `principle-*` 細切れスキルの統合**
    1ファイル10行前後の原則スキルを毎回 `read_file` しないと引用すら許さない儀式を廃止し、`poteto-mode` 内の「5つの基本原則」および参照用の [principles.md](../skills/poteto-mode/references/principles.md) に統合した。
 2. **22個の細分化プレイブックを5つのガイドへ再編**
-   定型ボイラープレート（`throughput checkpoint: n/a` 等）を廃し、実装・デバッグ＆性能・PR運用・自律実行・評価の5領域に整理した。その後、大規模データパイプラインと ML／LLM 実験の失敗モードを扱う `data-and-ml` を加え、現在は6プレイブックである。
+   定型ボイラープレート（`throughput checkpoint: n/a` 等）を廃し、実装・デバッグ＆性能・PR運用・自律実行・評価の5領域に整理した。その後、大規模データパイプラインと ML／LLM 実験の失敗モードを扱う `data-and-ml` を追加し、さらに分野ではなく「1ファイル＝1つの開くきっかけ」を基準に再分割して、現在は11プレイブックである。
 3. **重複スキルの統合（68スキル → 35スキル）**
    - `thermos` + `thermo-nuclear-review` + `thermo-nuclear-code-quality-review` → [`deep-review`](../skills/deep-review/SKILL.md)
    - `deslop` + `no-comments`（+ `comment-sicko`） → [`deslop`](../skills/deslop/SKILL.md)

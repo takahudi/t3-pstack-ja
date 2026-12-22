@@ -1682,7 +1682,7 @@ function renderHome() {
         <div class="inv-card">
           <div><span class="badge routed">poteto-mode 自動選択 (${nRouted})</span></div>
           <h3>必要なときだけ自動で開く</h3>
-          <p>平常時は自動露出させず、<code>poteto-mode</code> と${DATA.playbooks.length}つのプレイブックに相対パスを配置。エージェントがタスクの性質から自律判断して読み込みます。単発で確実に使いたいときは <code>/t3-pstack-ja:&lt;name&gt;</code> でも呼べます。</p>
+          <p>平常時は自動露出させず、<code>poteto-mode</code> と${DATA.playbooks.length}のプレイブックに相対パスを配置。エージェントがタスクの性質から自律判断して読み込みます。単発で確実に使いたいときは <code>/t3-pstack-ja:&lt;name&gt;</code> でも呼べます。</p>
           <div class="inv-examples">例: <code>architect</code> <code>deep-review</code> <code>babysit</code> <code>fix-ci</code> <code>fix-merge-conflicts</code> <code>tdd</code> <code>verification-skill</code> <code>correct</code> <code>recall</code> など</div>
         </div>
         <div class="inv-card">
@@ -1759,7 +1759,7 @@ function renderHome() {
     <section class="block">
       <div class="sec-head">
         <p class="sec-kicker">Playbooks</p>
-        <h2>${DATA.playbooks.length}つの領域別プレイブック</h2>
+        <h2>全${DATA.playbooks.length}プレイブック</h2>
         <p class="sec-desc"><code>poteto-mode</code> がタスクの性質に応じて自動参照する思考ガイド（クリックで全文表示）。</p>
       </div>
       <div class="pb-grid">${pbHtml}</div>
