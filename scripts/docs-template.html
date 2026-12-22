@@ -447,11 +447,12 @@
 
   .stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
   }
   @media (max-width: 700px) {
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat:last-child { grid-column: 1 / -1; }
   }
   .stat {
     background: var(--ui-bg-subtle);
@@ -1595,7 +1596,6 @@ function renderHome() {
       <div class="stats">
         <div class="stat"><div class="stat-num accent">${DATA.skills.length}</div><div class="stat-label">スキル（旧68から統合）</div></div>
         <div class="stat"><div class="stat-num success">8→2</div><div class="stat-label">自動呼び出しスキル数</div></div>
-        <div class="stat"><div class="stat-num success">-32〜70%</div><div class="stat-label">実運用トークン削減</div></div>
         <div class="stat"><div class="stat-num">69 / 69</div><div class="stat-label">構造検証・自動テスト</div></div>
       </div>
     </section>
