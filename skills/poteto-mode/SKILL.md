@@ -56,13 +56,18 @@ description: "基本原則と実物検証に基づくエンジニアリング思
   - 失敗テスト先行の振る舞い検証 → [`tdd`](../tdd/SKILL.md) / 実アプリ E2E 検証スキルの作成・保守 → [`verification-skill`](../verification-skill/SKILL.md)
   - 繰り返す失敗の構造的な再発防止 → [`correct`](../correct/SKILL.md)
   - 過去文脈・期間成果の復元 → [`recall`](../recall/SKILL.md) / 本チャットの差分キャッチアップ → [`ketchup`](../ketchup/SKILL.md)
-- **領域別プレイブック（`playbooks/`）**
-  - 機能実装・リファクタリング・プロトタイプ・パリティ移行と無停止変更・段階計画 → [`playbooks/code-and-design.md`](playbooks/code-and-design.md)
-  - バグ調査・ライブ／トレース解析・性能改善・ヒルクライム → [`playbooks/debug-and-perf.md`](playbooks/debug-and-perf.md)
+- **プレイブック（`playbooks/`）**
+  - 機能実装・リファクタリング・試作・段階計画 → [`playbooks/code-and-design.md`](playbooks/code-and-design.md)
+  - 振る舞い不変の移行・無停止スキーマ／API 切替 → [`playbooks/migration.md`](playbooks/migration.md)
+  - バグ再現と修正・原因調査・ライブ／トレース解析 → [`playbooks/bug-and-forensics.md`](playbooks/bug-and-forensics.md)
+  - 性能ボトルネック改善・数値目標の反復最適化 → [`playbooks/perf-and-hillclimb.md`](playbooks/perf-and-hillclimb.md)
   - 大規模データパイプライン・ML／LLM 実験ループ → [`playbooks/data-and-ml.md`](playbooks/data-and-ml.md)
-  - PR 作成・Babysit・スタックマージ → [`playbooks/pr-and-shipping.md`](playbooks/pr-and-shipping.md)
-  - 自律ループ・Autopilot・セッション引き継ぎ・一時停止・worktree 整理 → [`playbooks/autonomous-ops.md`](playbooks/autonomous-ops.md)
-  - スキル作成・盲検アブレーション評価 → [`playbooks/eval-and-skills.md`](playbooks/eval-and-skills.md)
+  - 新規 PR の作成（履歴整理・非ドラフト・本文形式） → [`playbooks/opening-a-pr.md`](playbooks/opening-a-pr.md)
+  - 検証済み PR／スタックの順次マージ・出荷 → [`playbooks/shipping.md`](playbooks/shipping.md)
+  - 完了述語駆動の自律ループ・複数 PR 並列 Autopilot → [`playbooks/autonomous-run.md`](playbooks/autonomous-run.md)
+  - 既存スレッド／ブランチの引き継ぎ・一時停止・完了整理 → [`playbooks/session-handoff.md`](playbooks/session-handoff.md)
+  - 不要な git worktree の監査と安全削除 → [`playbooks/worktree-cleanup.md`](playbooks/worktree-cleanup.md)
+  - スキル執筆・盲検アブレーション評価 → [`playbooks/eval-and-skills.md`](playbooks/eval-and-skills.md)
 
 ## 3. T3 サブエージェント委譲とモデルの規約
 

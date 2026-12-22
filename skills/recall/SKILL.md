@@ -17,7 +17,7 @@ disable-model-invocation: true
 | **文脈復元（Context Recall）** | 「X の作業を思い出して」「どこまでやったっけ」「再開前に状況を教えて」 | 今どこにいて、次に何をすべきか |
 | **期間成果サマリ（Authored Work Summary）** | 「今週何やったっけ」「先月の成果をまとめて」 | 指定期間に自分が何を出荷したか |
 
-特定の1つの過去スレッドを引き継ぐだけなら、本スキルではなく [`autonomous-ops.md`](../poteto-mode/playbooks/autonomous-ops.md) の「セッション引き継ぎ」を使う。ユーザーがすでに完全な状態（パス・ブランチ・変更内容）を渡しているなら、掘らずにそれを使う。
+特定の1つの過去スレッドを引き継ぐだけなら、本スキルではなく [`session-handoff.md`](../poteto-mode/playbooks/session-handoff.md) の「引き継ぎ」を使う。ユーザーがすでに完全な状態（パス・ブランチ・変更内容）を渡しているなら、掘らずにそれを使う。
 
 ## 2. 規約（範囲とツール仕様）
 

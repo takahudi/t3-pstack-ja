@@ -35,7 +35,7 @@ scripts/log.sh <logfile> <phase> <decision> <why> <evidence> <result>
 
 ### 配置
 
-- 既定は作業ディレクトリの `decisions.tsv`。複数の作業が同じチェックアウトで並行するときは `.audit/<task-slug>.tsv`、複数 PR の自律運用（[`autonomous-ops.md`](../poteto-mode/playbooks/autonomous-ops.md)）などチェックアウト外で一元管理するときは `${XDG_STATE_HOME:-~/.local/state}/t3-pstack-ja/<task-slug>.tsv` に置く。
+- 既定は作業ディレクトリの `decisions.tsv`。複数の作業が同じチェックアウトで並行するときは `.audit/<task-slug>.tsv`、複数 PR の自律運用（[`autonomous-run.md`](../poteto-mode/playbooks/autonomous-run.md)）などチェックアウト外で一元管理するときは `${XDG_STATE_HOME:-~/.local/state}/t3-pstack-ja/<task-slug>.tsv` に置く。
 - 既定ではコミットしない作業用成果物として git から外す。結果を信頼するのにレビュアーが経緯を必要とする野心的な PR のときだけコミットする（GitHub は TSV を表として描画する）。
 
 ### 追記専用
