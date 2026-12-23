@@ -352,6 +352,16 @@ export function validateRepository(root = ROOT) {
     }
   }
 
+  const potetoModePath = join(skillsDir, "poteto-mode", "SKILL.md");
+  if (existsSync(potetoModePath)) {
+    const modeText = readFileSync(potetoModePath, "utf8");
+    for (const pbFile of playbookFiles) {
+      if (!modeText.includes(`playbooks/${pbFile}`)) {
+        errors.push(`skills/poteto-mode/SKILL.md: missing link to playbook "playbooks/${pbFile}"`);
+      }
+    }
+  }
+
   const countSpecs = [
     { file: "README.md", regex: /全(\d+)スキルと(\d+)プレイブック/g, label: "README.md (全NスキルとMプレイブック)" },
     { file: "README.md", regex: /\*\*(\d+)スキル＋(\d+)プレイブック\*\*/g, label: "README.md (**Nスキル＋Mプレイブック**)" },

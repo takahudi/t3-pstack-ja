@@ -709,7 +709,6 @@ const skillsData = SKILL_GUIDES.map((guide) => {
     invocationMode,
     routedSources,
     invocationNote,
-    paths: meta.paths || null,
     subtitle: guide.subtitle,
     when: guide.when,
     mechanism: guide.mechanism,

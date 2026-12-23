@@ -946,6 +946,14 @@ test("validateRepository detects documented skill/playbook count drift, poteto-h
     assert.ok(validateRepository(tmp).some((e) => /docs\/philosophy\.md: states 99 non-auto skills, actual count is 34/.test(e)));
     writeFileSync(philPath, origPhil);
 
+    const modePath = join(tmp, "skills", "poteto-mode", "SKILL.md");
+    const origMode = readFileSync(modePath, "utf8");
+    writeFileSync(modePath, origMode.replaceAll("playbooks/migration.md", "playbooks/removed.md"));
+    assert.ok(
+      validateRepository(tmp).some((e) => /skills\/poteto-mode\/SKILL\.md: missing link to playbook "playbooks\/migration\.md"/.test(e)),
+    );
+    writeFileSync(modePath, origMode);
+
     assert.deepEqual(validateRepository(tmp), []);
   } finally {
     rmSync(tmp, { recursive: true, force: true });

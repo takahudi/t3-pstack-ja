@@ -1857,7 +1857,6 @@ function renderSkillPage(name) {
         <span class="badge">カテゴリ: ${escapeHtml(s.cat)}</span>
         <span class="badge">${escapeHtml(currentDoc.path)}</span>
         <span class="badge">${currentDoc.lines} 行 / 約 ${currentDoc.tokens} tokens</span>
-        ${s.paths ? `<span class="badge">対象パス: ${escapeHtml(s.paths)}</span>` : ""}
       </div>
       <div class="cmd-bar" style="margin-bottom:0;">
         <code>${escapeHtml(invokeCmd)}</code>
