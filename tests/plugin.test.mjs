@@ -22,8 +22,10 @@ import {
   checkSheetHeaders,
   family,
   panelFamilies,
+  panelVendors,
   parseEntry,
   parseSheet,
+  vendor,
 } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
 import { bumpVersion, compareSemver, computeNextVersion, parseSemver } from "../scripts/bump-version.mjs";
 import { evaluateVersionBump, isDistributedPath } from "../scripts/check-version-bump.mjs";
@@ -61,9 +63,15 @@ session hook: on
   assert.deepEqual(problems, []);
   assert.equal(family("claude-fable-5-2"), "claude-fable");
   assert.equal(family("openrouter/claude-opus-5-5"), "claude");
+  assert.equal(vendor("claude-fable-5-2"), "claude");
+  assert.equal(vendor("codex/gpt-6.1-sol"), "gpt");
   assert.deepEqual(
     [...panelFamilies([parseEntry("claudeAgent/claude-opus-5-5"), parseEntry("codex/gpt-6.1-sol")])],
     ["claude", "gpt"],
+  );
+  assert.deepEqual(
+    [...panelVendors([parseEntry("claudeAgent/claude-opus-5-5"), parseEntry("claudeAgent/claude-fable-5-2")])],
+    ["claude"],
   );
 
   // Without explicit opt-in, a single-family panel MUST be rejected
@@ -106,6 +114,63 @@ session hook: on
     retired: modelsJson.retired,
   });
   assert.equal(invalidSv.some((p) => /single vendor: "maybe" is not allow or off/.test(p)), true);
+
+  // Under single vendor: allow, inherit-parent alone has 0 concrete targets and MUST be rejected
+  const inheritOnlySingleVendor = `# defaults: 3
+# budget: medium (high)
+arena runners: inherit-parent
+arena cross-judge pool: inherit-parent
+interrogate reviewers: auto
+single vendor: allow
+session hook: on
+`;
+  const inheritOnlyProblems = checkSheet(parseSheet(inheritOnlySingleVendor), {
+    roles: modelsJson.roles,
+    defaults: modelsJson.tiers,
+    catalog: null,
+    retired: modelsJson.retired,
+  });
+  assert.ok(inheritOnlyProblems.some((p) => /arena runners: .*at least one concrete target/.test(p)), inheritOnlyProblems.join("\n"));
+  assert.ok(inheritOnlyProblems.some((p) => /arena cross-judge pool: .*inherit-parent\/auto cannot be used/.test(p)), inheritOnlyProblems.join("\n"));
+  assert.ok(inheritOnlyProblems.some((p) => /arena cross-judge pool: .*at least one concrete target/.test(p)), inheritOnlyProblems.join("\n"));
+  assert.ok(inheritOnlyProblems.some((p) => /interrogate reviewers: .*at least one concrete target/.test(p)), inheritOnlyProblems.join("\n"));
+
+  // Cross-judge pool must span >= 2 distinct vendors (claude-fable counts as claude)
+  // and must never contain inherit-parent/auto even alongside valid targets
+  const sameVendorJudge = `# defaults: 3
+# budget: medium (high)
+arena runners: claudeAgent/claude-opus-5-5 effort=high, claudeAgent/claude-fable-5-2 effort=high
+arena cross-judge pool: claudeAgent/claude-opus-5-5 effort=high, claudeAgent/claude-fable-5-2 effort=high
+interrogate reviewers: claudeAgent/claude-opus-5-5 effort=high, codex/gpt-6.1-sol reasoningEffort=high
+session hook: on
+`;
+  const sameVendorJudgeProblems = checkSheet(parseSheet(sameVendorJudge), {
+    roles: modelsJson.roles,
+    defaults: modelsJson.tiers,
+    catalog: null,
+    retired: modelsJson.retired,
+  });
+  assert.equal(sameVendorJudgeProblems.some((p) => /arena runners:/.test(p)), false, sameVendorJudgeProblems.join("\n"));
+  assert.ok(
+    sameVendorJudgeProblems.some((p) => /arena cross-judge pool: .*at least two distinct vendors/.test(p)),
+    sameVendorJudgeProblems.join("\n"),
+  );
+
+  const mixedInheritJudge = `# defaults: 3
+# budget: medium (high)
+arena cross-judge pool: claudeAgent/claude-opus-5-5 effort=high, codex/gpt-6.1-sol reasoningEffort=high, inherit-parent
+session hook: on
+`;
+  const mixedInheritProblems = checkSheet(parseSheet(mixedInheritJudge), {
+    roles: modelsJson.roles,
+    defaults: modelsJson.tiers,
+    catalog: null,
+    retired: modelsJson.retired,
+  });
+  assert.ok(
+    mixedInheritProblems.some((p) => /arena cross-judge pool: .*inherit-parent\/auto cannot be used/.test(p)),
+    mixedInheritProblems.join("\n"),
+  );
 });
 
 test("session-start.sh injects valid JSON on Antigravity T3 and stays silent when off or non-T3", () => {
@@ -845,10 +910,20 @@ test("validateRepository rejects paths frontmatter on disable-model-invocation s
     const modelsPath = join(tmp, "models.json");
     const models = readJson(modelsPath);
     models.tiers.default = "claudeAgent/claude-opus-5-5 effort=max fastMode=true";
+    models.tiers.judges = ["claudeAgent/claude-opus-5-5 effort=high", "claudeAgent/claude-fable-5-2 effort=high"];
     writeJson(modelsPath, models);
     const modelErrs = validateRepository(tmp);
     assert.ok(modelErrs.some((e) => /models\.json tier "default": .*fastMode is disallowed/.test(e)));
     assert.ok(modelErrs.some((e) => /models\.json tier "default": .*effort=max/.test(e)));
+    assert.ok(modelErrs.some((e) => /models\.json tier "judges": .*>= 2 distinct vendors/.test(e)));
+
+    // String values for list tiers (panel / judges) must be rejected
+    models.tiers.judges = "auto";
+    models.tiers.panel = "codex/gpt-6.1-sol";
+    writeJson(modelsPath, models);
+    const scalarTierErrs = validateRepository(tmp);
+    assert.ok(scalarTierErrs.some((e) => /models\.json tier "judges": must be an array/.test(e)));
+    assert.ok(scalarTierErrs.some((e) => /models\.json tier "panel": must be an array/.test(e)));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

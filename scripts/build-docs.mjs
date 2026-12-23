@@ -433,6 +433,8 @@ const SKILL_GUIDES = [
     prompt: "/t3-pstack-ja:statechart specs/OrderFlow.tla を検査して状態図と不変条件違反の有無をレポートして",
     related: ["formal-verification", "architect", "teach"],
     refs: [
+      { label: "tla.md（TLA+ モード仕様・--view 規約）", path: "skills/statechart/references/tla.md" },
+      { label: "lean.md（Lean 4 モード仕様・--view 規約）", path: "skills/statechart/references/lean.md" },
       { label: "render.md（Mermaid 描画・CSS 仕様）", path: "skills/statechart/references/render.md" },
       { label: "tlc-details.md（TLC 内部挙動・レポート詳細）", path: "skills/statechart/references/tlc-details.md" },
     ],

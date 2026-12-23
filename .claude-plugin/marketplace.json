@@ -1,6 +1,6 @@
 {
   "name": "t3-pstack-ja",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "T3 Code 向け日本語エンジニアリングスキル群（規約・安全境界と判断原則の分離構成）",
   "owner": {
     "name": "TAKAFUJI Masaya"
@@ -9,7 +9,7 @@
     {
       "name": "t3-pstack-ja",
       "description": "ツール仕様は厳密に、設計判断は原則で。規約・安全境界と判断原則を分離して日本語で再設計した T3 Code 向けエンジニアリングスキル群。",
-      "version": "3.0.1",
+      "version": "3.0.2",
       "source": "./"
     }
   ]
