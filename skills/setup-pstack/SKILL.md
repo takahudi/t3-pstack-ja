@@ -79,7 +79,7 @@ session hook: on
 
 1. 候補シートを一時ファイルに書く。
 2. `orchestrator_capabilities` をもう一度呼び、候補または既定値が名指すプロバイダインスタンスのエントリを `{"providers": [...]}` の形でそのまま一時ファイルに保存する。一覧は短縮されているため、候補か既定値が名指すのに載っていないモデルは `search` にそのモデル ID を渡して得たエントリを各プロバイダの `models` に足す。
-3. `node <plugin root>/skills/setup-pstack/scripts/t3-sheet.mjs <candidate> <catalog.json>` を実行し、出力された行をすべて直す。終了コード `0` と `ok:` 行が合格条件。
+3. `node <plugin root>/skills/setup-pstack/scripts/t3-sheet.mjs --strict-headers <candidate> <catalog.json>` を実行し、出力された行をすべて直す。終了コード `0` と `ok:` 行が合格条件。
 4. `node` が無ければカタログと突き合わせて目視で確認し、機械検証できなかったことを明言する。
 5. 行の無いロールは既定値で動くので、既定値がこのマシンで動かないロールには必ず行を足す。
 

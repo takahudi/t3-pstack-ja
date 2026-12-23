@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { panelFamilies, parseEntry } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
+import { checkEntryPolicies, panelFamilies, parseEntry } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN_NAME = "t3-pstack-ja";
@@ -134,7 +134,13 @@ export function validateRepository(root = ROOT) {
       const parsed = [];
       for (const item of list) {
         try {
-          parsed.push(parseEntry(item));
+          const entry = parseEntry(item);
+          parsed.push(entry);
+          if (entry) {
+            for (const p of checkEntryPolicies(entry)) {
+              errors.push(`models.json tier "${tier}": ${p}`);
+            }
+          }
         } catch (err) {
           errors.push(`models.json tier "${tier}": ${err.message}`);
         }
@@ -216,8 +222,15 @@ export function validateRepository(root = ROOT) {
       if (dmi === "true") {
         errors.push(`${rel(skillMd)}: ${dirName} must stay auto-invocable (omit disable-model-invocation: true)`);
       }
-    } else if (dmi !== "true") {
-      errors.push(`${rel(skillMd)}: non-entrypoint skill must set "disable-model-invocation: true" to guard idle context`);
+    } else {
+      if (dmi !== "true") {
+        errors.push(`${rel(skillMd)}: non-entrypoint skill must set "disable-model-invocation: true" to guard idle context`);
+      }
+      if ("paths" in fm.fields) {
+        errors.push(
+          `${rel(skillMd)}: "paths:" frontmatter conflicts with "disable-model-invocation: true" (remove paths: or keep auto-invocable)`,
+        );
+      }
     }
 
     // Codex ignores disable-model-invocation; it reads policy.allow_implicit_invocation
