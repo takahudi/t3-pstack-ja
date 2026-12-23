@@ -75,7 +75,7 @@ description: "基本原則と実物検証に基づくエンジニアリング思
 ここは外部ハーネスおよび並列安全性に関わる**規約（厳密に固定する領域）**である。詳細なエッジケース（非 git 環境での worktree 構築、ターゲット拒否時のフォールバック順序など）は [`references/t3-dispatch.md`](references/t3-dispatch.md) を参照する。
 
 - **`delegate_task` の原則**: 実作業・検証・パネル審査を担うサブエージェントはすべて親スレッドから `delegate_task`（既定 `mode: "async"`）で起動する。初回呼び出し前に1度だけ `orchestrator_capabilities` を確認する。
-- **ブリーフの先頭契約**: `delegate_task` で起動するワーカーのブリーフ1行目には `worker.md` の読み込み指示（絶対パスと欠損時フォールバック先は [`references/t3-dispatch.md`](references/t3-dispatch.md) の契約に従う）を置き、続けて「オペレーターのゴール」「担当スコープ（絶対パス）」「扱うデータ構造」「検証条件」を簡潔に渡す。設計判断も委ねる実装ワーカーには `agents/poteto-agent.md`、深層レビューには `agents/deep-reviewer.md` を指定する。
+- **ブリーフの先頭契約**: `delegate_task` で起動するワーカーのブリーフ1行目には `worker.md` の読み込み指示（絶対パスと欠損時フォールバック先は [`references/t3-dispatch.md`](references/t3-dispatch.md) の契約に従う）を置き、続けて「オペレーターのゴール」「担当スコープ（絶対パス）」「扱うデータ構造」「検証条件」を簡潔に渡す。深層レビューには `agents/deep-reviewer.md` を指定する。
 - **書き込み分離**: 自分が一切編集しない間の単一ワーカーは `isolation: "shared"` でよいが、並列ライターや親と並行して編集するワーカーには必ず `isolation: "worktree"` を与えて書き込み先を物理的に分離する（シェルやブリーフ内で手動の `git worktree add` は行わない）。未コミット変更は worktree に引き継がれないため、土台は先にコミットする。
 - **新鮮なワーカーを基本とする**: 修正ラウンドや別タスクは原則として新しいサブエージェントに委譲する。既存ワーカーを切り替える際は、ファイル競合を防ぐため先に `task_cancel` し `task_status` で停止を確認してから次を動かす。
 - **ターン終了時の再開保証**: 稼働中の子がゼロになるとスレッドは自動で起きないため、ターンを終える前に着手可能なすべての作業単位について `delegate_task` の子を起動するか、待機理由と再開契機を記録する。着手可能な作業をユーザー待ちだけに残して終える場合は、完了ではなく停止として報告する（再開契機の一覧と詳細は [`references/t3-dispatch.md`](references/t3-dispatch.md) を参照）。
