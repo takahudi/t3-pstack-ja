@@ -1,6 +1,6 @@
 {
   "name": "t3-pstack-ja",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "ツール仕様は厳密に、設計判断は原則で。規約・安全境界と判断原則を分離して再設計した T3 Code 向け日本語エンジニアリングスキル群。",
   "type": "module",
   "license": "MIT",
