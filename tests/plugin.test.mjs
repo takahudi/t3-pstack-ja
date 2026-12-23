@@ -883,3 +883,51 @@ test("irreversible stop-line list stays synchronized between poteto-mode SKILL.m
   assert.ok(workerMatch, "worker.md must define the irreversible stop-line list");
   assert.equal(workerMatch[1], parentMatch[1]);
 });
+
+test("validateRepository detects documented skill/playbook count drift, poteto-help gaps, and broken build-docs paths", () => {
+  const tmp = copyRepo("t3-pstack-ja-doc-drift-");
+  try {
+    const readmePath = join(tmp, "README.md");
+    const origReadme = readFileSync(readmePath, "utf8");
+    writeFileSync(readmePath, origReadme.replace("全36スキルと11プレイブック", "全99スキルと11プレイブック"));
+    assert.ok(validateRepository(tmp).some((e) => /README\.md: states 99 skills, actual skills\/ count is 36/.test(e)));
+    writeFileSync(readmePath, origReadme);
+
+    const helpPath = join(tmp, "skills", "poteto-help", "SKILL.md");
+    const origHelp = readFileSync(helpPath, "utf8");
+    // Removing poteto-mode and poteto-help rows from section 3 table must fail even though links exist elsewhere
+    const withoutRows = origHelp
+      .replace(/^\|[^\n]*\.\.\/poteto-mode\/SKILL\.md[^\n]*\n/m, "")
+      .replace(/^\|[^\n]*`poteto-help`[^\n]*\n/m, "");
+    const helpErrs = validateRepository(tmp);
+    assert.deepEqual(helpErrs, []);
+    writeFileSync(helpPath, withoutRows);
+    const missingRowErrs = validateRepository(tmp);
+    assert.ok(
+      missingRowErrs.some((e) => /poteto-help\/SKILL\.md: section 3 table missing link to skill "\.\.\/poteto-mode\/SKILL\.md"/.test(e)),
+    );
+    assert.ok(
+      missingRowErrs.some((e) => /poteto-help\/SKILL\.md: section 3 table missing self entry "`poteto-help`"/.test(e)),
+    );
+    writeFileSync(helpPath, origHelp);
+
+    const buildPath = join(tmp, "scripts", "build-docs.mjs");
+    const origBuild = readFileSync(buildPath, "utf8");
+    writeFileSync(
+      buildPath,
+      origBuild
+        .replace("skills/statechart/references/tlc-details.md", "skills/statechart/references/missing.md")
+        .replace("全${SKILL_COUNT}スキル", "全99スキル"),
+    );
+    const buildErrs = validateRepository(tmp);
+    assert.ok(
+      buildErrs.some((e) => /scripts\/build-docs\.mjs: referenced path does not exist: skills\/statechart\/references\/missing\.md/.test(e)),
+    );
+    assert.ok(buildErrs.some((e) => /scripts\/build-docs\.mjs: states 99 skills, actual skills\/ count is 36/.test(e)));
+    writeFileSync(buildPath, origBuild);
+
+    assert.deepEqual(validateRepository(tmp), []);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
