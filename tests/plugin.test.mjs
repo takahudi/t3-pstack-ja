@@ -720,7 +720,10 @@ test("t3-sheet.mjs rejects fastMode and reasoning levels above xhigh, and --stri
     ],
   };
 
+  assert.deepEqual(checkEntryPolicies(null), []);
   assert.equal(checkEntryPolicies(parseEntry("claudeAgent/claude-opus-5-5 effort=xhigh")).length, 0);
+  assert.equal(checkEntryPolicies(parseEntry("codex/gpt-6.1-sol reasoningEffort=minimal")).length, 0);
+  assert.equal(checkEntryPolicies(parseEntry("antigravity/gemini-4-neon thought_level=none")).length, 0);
   assert.ok(
     checkEntryPolicies(parseEntry("claudeAgent/claude-opus-5-5 effort=high fastMode=true")).some((p) =>
       /fastMode is disallowed/.test(p),
@@ -737,11 +740,13 @@ test("t3-sheet.mjs rejects fastMode and reasoning levels above xhigh, and --stri
     ),
   );
 
-  // Catalog-present check must still reject fastMode and >xhigh even when provider advertises them
+  // Catalog-present check must still reject fastMode and >xhigh even when provider advertises them,
+  // and must still report unknown option names even when their value also violates policy
   const badSheet = `# defaults: 3
 # budget: large (xhigh)
 feature, refactoring: claudeAgent/claude-opus-5-5 effort=max fastMode=true
 bug-fix: codex/gpt-6.1-sol reasoningEffort=ultra
+perf-issue: antigravity/gemini-4-neon effort=max
 session hook: on
 `;
   const problems = checkSheet(parseSheet(badSheet), {
@@ -753,6 +758,7 @@ session hook: on
   assert.ok(problems.some((p) => /feature, refactoring: .*fastMode is disallowed/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /feature, refactoring: .*effort=max/.test(p)), problems.join("\n"));
   assert.ok(problems.some((p) => /bug-fix: .*reasoningEffort=ultra/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /perf-issue: .*no option "effort"/.test(p)), problems.join("\n"));
 
   // Inherit tier default must not throw even when a role line is omitted
   const inheritDefaultsProblems = checkSheet(parseSheet("session hook: on\n"), {
@@ -798,6 +804,12 @@ session hook: on
       encoding: "utf8",
     });
     assert.match(strictOut, /^ok:/);
+
+    // Extra positional argument must exit 2
+    assert.throws(
+      () => execFileSync(process.execPath, [script, sheetWithHeader, catalogPath, "extra"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }),
+      (err) => err.status === 2,
+    );
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -807,15 +819,28 @@ test("validateRepository rejects paths frontmatter on disable-model-invocation s
   const tmp = copyRepo("t3-pstack-ja-paths-guard-");
   try {
     const tsSkill = join(tmp, "skills", "typescript-best-practices", "SKILL.md");
+    const origTsSkill = readFileSync(tsSkill, "utf8");
     writeFileSync(
       tsSkill,
-      readFileSync(tsSkill, "utf8").replace(
+      origTsSkill.replace(
         "disable-model-invocation: true",
         'paths: ["**/*.ts"]\ndisable-model-invocation: true',
       ),
     );
     const pathsErrs = validateRepository(tmp);
     assert.ok(pathsErrs.some((e) => /"paths:" frontmatter conflicts with "disable-model-invocation: true"/.test(e)));
+
+    // Unindented YAML block list under `paths:` must also be rejected
+    writeFileSync(
+      tsSkill,
+      origTsSkill.replace(
+        "disable-model-invocation: true",
+        'paths:\n- "**/*.ts"\ndisable-model-invocation: true',
+      ),
+    );
+    const blockPathsErrs = validateRepository(tmp);
+    assert.ok(blockPathsErrs.some((e) => /"paths:" frontmatter conflicts with "disable-model-invocation: true"/.test(e)));
+    writeFileSync(tsSkill, origTsSkill);
 
     const modelsPath = join(tmp, "models.json");
     const models = readJson(modelsPath);
@@ -838,5 +863,5 @@ test("doctor keeps headerless legacy model sheets ok while logging an advisory h
   const lines = [];
   const result = runDoctor({ ...f.options, log: (line) => lines.push(line) });
   assert.equal(result.ok, true, lines.join("\n"));
-  assert.ok(lines.some((line) => line.includes("ヒント: ヘッダ不足")), lines.join("\n"));
+  assert.ok(lines.some((line) => line.includes("ヒント: ヘッダ不足または形式不正")), lines.join("\n"));
 });

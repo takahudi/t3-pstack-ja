@@ -7,7 +7,7 @@
 // the generator checks the models.json tiers with it, and setup-pstack checks
 // a sheet against the live `orchestrator_capabilities` catalog with it.
 //
-//   node t3-sheet.mjs <sheet.md> <catalog.json>
+//   node t3-sheet.mjs [--strict-headers] <sheet.md> <catalog.json>
 //
 // prints one line per problem and exits 1 when there is any.
 
@@ -18,7 +18,7 @@ const INHERIT = ["inherit-parent", "auto"];
 const HOOK_VALUES = ["on", "off"];
 const SINGLE_VENDOR_VALUES = ["allow", "off"];
 const REASONING_OPTION_IDS = new Set(["effort", "reasoningEffort", "thought_level"]);
-const ALLOWED_REASONING_VALUES = new Set(["low", "medium", "high", "xhigh"]);
+const ALLOWED_REASONING_VALUES = new Set(["none", "minimal", "low", "medium", "high", "xhigh"]);
 const DEFAULTS_HEADER_RE = /^# defaults: 3$/;
 const BUDGET_HEADER_RE = /^# budget: (?:large \(xhigh\)|medium \(high\)|small \(medium\))$/;
 
@@ -57,18 +57,27 @@ export function panelFamilies(entries) {
   return new Set(entries.filter(Boolean).map((e) => family(e.model)));
 }
 
+function optionPolicyProblem(at, id, value) {
+  if (id === "fastMode") {
+    return `${at}: fastMode is disallowed in model sheets (use standard speed)`;
+  }
+  if (REASONING_OPTION_IDS.has(id) && !ALLOWED_REASONING_VALUES.has(value)) {
+    return `${at}: ${id}=${value} is outside allowed reasoning levels (none, minimal, low, medium, high, xhigh)`;
+  }
+  return null;
+}
+
 // Policy constraints enforced regardless of catalog availability:
 // - `fastMode` is never written to model sheets (Opus 5.5 runs at standard speed).
 // - Reasoning levels are capped at `xhigh` (rejects `max`, `ultra`, `persistent`, `ultrathink`, etc.).
-export function checkEntryPolicies({ providerInstanceId, model, options }) {
+export function checkEntryPolicies(entry) {
+  if (!entry) return [];
+  const { providerInstanceId, model, options } = entry;
   const at = `${providerInstanceId}/${model}`;
   const problems = [];
   for (const [id, value] of Object.entries(options)) {
-    if (id === "fastMode") {
-      problems.push(`${at}: fastMode is disallowed in model sheets (use standard speed)`);
-    } else if (REASONING_OPTION_IDS.has(id) && !ALLOWED_REASONING_VALUES.has(value)) {
-      problems.push(`${at}: ${id}=${value} is outside allowed reasoning levels (low, medium, high, xhigh)`);
-    }
+    const problem = optionPolicyProblem(at, id, value);
+    if (problem) problems.push(problem);
   }
   return problems;
 }
@@ -121,7 +130,7 @@ export function parseSheet(markdown) {
 // default must dispatch here too.
 // A `retired` role's line is one a released sheet still carries and no skill
 // reads, so it passes unchecked until setup-pstack drops it.
-// With no catalog, as in the installer's doctor, only the grammar is checked.
+// With no catalog, as in the installer's doctor, grammar and entry policies are checked.
 export function checkSheet(sheet, { roles, defaults, catalog, retired = [] }) {
   const problems = [];
   const byRole = new Map(roles.flatMap((r) => [[r.role, r], ...(r.alias ? [[r.alias, r]] : [])]));
@@ -193,27 +202,34 @@ export function checkSheet(sheet, { roles, defaults, catalog, retired = [] }) {
   return problems;
 }
 
-function checkTarget({ providerInstanceId, model, options }, catalog) {
-  const policyProblems = checkEntryPolicies({ providerInstanceId, model, options });
-  if (!catalog) return policyProblems;
+function checkTarget(entry, catalog) {
+  if (!catalog) return checkEntryPolicies(entry);
+  const { providerInstanceId, model, options } = entry;
   const at = `${providerInstanceId}/${model}`;
   const provider = catalog.providers.find((p) => p.providerInstanceId === providerInstanceId);
-  if (!provider) return [...policyProblems, `${at}: no provider instance "${providerInstanceId}" in this T3`];
+  if (!provider) return [...checkEntryPolicies(entry), `${at}: no provider instance "${providerInstanceId}" in this T3`];
   if (!provider.canRunChildTask || provider.canRunCrossProviderChildTask === false) {
     const why = (provider.constraints ?? []).join(" ");
-    return [...policyProblems, `${at}: "${providerInstanceId}" cannot run child tasks${why ? ` (${why})` : ""}`];
+    return [...checkEntryPolicies(entry), `${at}: "${providerInstanceId}" cannot run child tasks${why ? ` (${why})` : ""}`];
   }
   const listed = provider.models.find((m) => m.id === model);
-  if (!listed) return [...policyProblems, `${at}: "${providerInstanceId}" does not list model "${model}"`];
+  if (!listed) return [...checkEntryPolicies(entry), `${at}: "${providerInstanceId}" does not list model "${model}"`];
   const known = listed.options ?? [];
-  const problems = [...policyProblems];
+  const problems = [];
   for (const [id, value] of Object.entries(options)) {
-    if (id === "fastMode") continue;
-    if (REASONING_OPTION_IDS.has(id) && !ALLOWED_REASONING_VALUES.has(value)) continue;
     const option = known.find((o) => o.id === id);
+    const policyProblem = optionPolicyProblem(at, id, value);
+    if (!option) {
+      problems.push(`${at}: no option "${id}" (has ${known.map((o) => o.id).join(", ") || "none"})`);
+      if (policyProblem) problems.push(policyProblem);
+      continue;
+    }
+    if (policyProblem) {
+      problems.push(policyProblem);
+      continue;
+    }
     const allowed = allowedValues(option);
-    if (!option) problems.push(`${at}: no option "${id}" (has ${known.map((o) => o.id).join(", ") || "none"})`);
-    else if (!allowed.includes(value)) problems.push(`${at}: ${id}=${value} is not one of ${allowed.join(", ")}`);
+    if (!allowed.includes(value)) problems.push(`${at}: ${id}=${value} is not one of ${allowed.join(", ")}`);
   }
   return problems;
 }
@@ -239,11 +255,11 @@ if (invoked === fileURLToPath(import.meta.url)) {
       process.exit(2);
     } else positional.push(arg);
   }
-  const [sheetPath, catalogPath] = positional;
-  if (!sheetPath || !catalogPath) {
+  if (positional.length !== 2) {
     console.error("usage: t3-sheet.mjs [--strict-headers] <sheet.md> <catalog.json>");
     process.exit(2);
   }
+  const [sheetPath, catalogPath] = positional;
   const { roles, tiers, retired } = JSON.parse(readFileSync(new URL("../../../models.json", import.meta.url), "utf8"));
   const rawSheet = readFileSync(sheetPath, "utf8");
   const parsedSheet = parseSheet(rawSheet);

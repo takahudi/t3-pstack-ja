@@ -603,7 +603,7 @@ export function runDoctor({ env = process.env, log = console.log, targetFilter =
       log(`${title} (${path}): 文法 OK (${parsed.length} 行)`);
       const headerWarnings = checkSheetHeaders(raw);
       if (headerWarnings.length > 0) {
-        log(`  ヒント: ヘッダ不足（${headerWarnings.join("; ")}）。/t3-pstack-ja:setup-pstack の再実行を推奨します。`);
+        log(`  ヒント: ヘッダ不足または形式不正（${headerWarnings.join("; ")}）。/t3-pstack-ja:setup-pstack の再実行を推奨します。`);
       }
     }
   };

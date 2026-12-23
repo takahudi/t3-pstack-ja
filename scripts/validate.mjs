@@ -226,7 +226,7 @@ export function validateRepository(root = ROOT) {
       if (dmi !== "true") {
         errors.push(`${rel(skillMd)}: non-entrypoint skill must set "disable-model-invocation: true" to guard idle context`);
       }
-      if (fm.fields.paths) {
+      if ("paths" in fm.fields) {
         errors.push(
           `${rel(skillMd)}: "paths:" frontmatter conflicts with "disable-model-invocation: true" (remove paths: or keep auto-invocable)`,
         );
