@@ -865,3 +865,21 @@ test("doctor keeps headerless legacy model sheets ok while logging an advisory h
   assert.equal(result.ok, true, lines.join("\n"));
   assert.ok(lines.some((line) => line.includes("ヒント: ヘッダ不足または形式不正")), lines.join("\n"));
 });
+
+test("session-start.sh rejects unsupported runtime names including removed devin", () => {
+  const hookScript = join(ROOT, "hooks", "session-start.sh");
+  assert.throws(
+    () => execFileSync("sh", [hookScript, "devin"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }),
+    (err) => err.status === 2 && /expected claude, codex, or antigravity/.test(err.stderr),
+  );
+});
+
+test("irreversible stop-line list stays synchronized between poteto-mode SKILL.md and worker.md", () => {
+  const parentText = readFileSync(join(ROOT, "skills", "poteto-mode", "SKILL.md"), "utf8");
+  const workerText = readFileSync(join(ROOT, "skills", "poteto-mode", "worker.md"), "utf8");
+  const parentMatch = parentText.match(/\*\*([^*]*force-push[^*]*)\*\*/);
+  const workerMatch = workerText.match(/ただし([^\n。]*force-push[^\n。]*)が必要になった場合/);
+  assert.ok(parentMatch, "poteto-mode/SKILL.md must define the bold irreversible stop-line list");
+  assert.ok(workerMatch, "worker.md must define the irreversible stop-line list");
+  assert.equal(workerMatch[1], parentMatch[1]);
+});

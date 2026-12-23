@@ -725,7 +725,6 @@ if (JSON.stringify(actualManualSkills) !== JSON.stringify(EXPECTED_MANUAL_SKILLS
 
 const philosophyRaw = readUtf8("docs/philosophy.md");
 const runtimeDocs = [
-  { label: "agents/poteto-agent.md", role: "汎用委譲ワーカー定義", path: "agents/poteto-agent.md", raw: readUtf8("agents/poteto-agent.md") },
   { label: "agents/deep-reviewer.md", role: "深層監査レビュアー定義", path: "agents/deep-reviewer.md", raw: readUtf8("agents/deep-reviewer.md") },
   { label: "hooks/session-start-context.md", role: "セッション開始時の軽量常駐コンテキスト", path: "hooks/session-start-context.md", raw: readUtf8("hooks/session-start-context.md") },
 ];

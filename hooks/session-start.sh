@@ -21,15 +21,8 @@ case "${1:-}" in
     reply_head='{"injectSteps":[{"systemMessage":{"systemMessage":'
     reply_tail='}}]}'
     ;;
-  devin)
-    home_sheet=
-    reader="${CLAUDE_PLUGIN_ROOT}/skills/setup-pstack/scripts/read-sheet.sh"
-    context="${CLAUDE_PLUGIN_ROOT}/hooks/session-start-context.md"
-    reply_head='{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":'
-    reply_tail='}}'
-    ;;
- *)
-    echo "session-start.sh: unknown runtime '${1:-}' (expected claude, codex, antigravity, or devin)" >&2
+  *)
+    echo "session-start.sh: unknown runtime '${1:-}' (expected claude, codex, or antigravity)" >&2
     exit 2
     ;;
 esac
