@@ -313,6 +313,139 @@ export function validateRepository(root = ROOT) {
     }
   }
 
+  // 6. Validate poteto-help coverage, documented skill/playbook counts, and build-docs.mjs references
+  const playbooksDir = join(skillsDir, "poteto-mode", "playbooks");
+  const playbookFiles = existsSync(playbooksDir)
+    ? readdirSync(playbooksDir)
+        .filter((f) => f.endsWith(".md"))
+        .sort()
+    : [];
+
+  const potetoHelpPath = join(skillsDir, "poteto-help", "SKILL.md");
+  if (existsSync(potetoHelpPath)) {
+    const helpText = readFileSync(potetoHelpPath, "utf8");
+    const section3Match = helpText.match(/(?:^|\n)## 3\.[^\n]*\n([\s\S]*?)(?=\n## |$)/);
+    const section3 = section3Match ? section3Match[1] : "";
+    const tableLines = section3
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("|"))
+      .join("\n");
+    if (!section3) {
+      errors.push("skills/poteto-help/SKILL.md: missing section '## 3.'");
+    } else {
+      for (const dirName of skillDirs) {
+        if (dirName === "poteto-help") {
+          if (!tableLines.includes("`poteto-help`")) {
+            errors.push('skills/poteto-help/SKILL.md: section 3 table missing self entry "`poteto-help`"');
+          }
+          continue;
+        }
+        if (!tableLines.includes(`../${dirName}/SKILL.md`)) {
+          errors.push(`skills/poteto-help/SKILL.md: section 3 table missing link to skill "../${dirName}/SKILL.md"`);
+        }
+      }
+      for (const pbFile of playbookFiles) {
+        if (!section3.includes(`../poteto-mode/playbooks/${pbFile}`)) {
+          errors.push(`skills/poteto-help/SKILL.md: section 3 missing link to playbook "../poteto-mode/playbooks/${pbFile}"`);
+        }
+      }
+    }
+  }
+
+  const potetoModePath = join(skillsDir, "poteto-mode", "SKILL.md");
+  if (existsSync(potetoModePath)) {
+    const modeText = readFileSync(potetoModePath, "utf8");
+    for (const pbFile of playbookFiles) {
+      if (!modeText.includes(`playbooks/${pbFile}`)) {
+        errors.push(`skills/poteto-mode/SKILL.md: missing link to playbook "playbooks/${pbFile}"`);
+      }
+    }
+  }
+
+  const countSpecs = [
+    { file: "README.md", regex: /全(\d+)スキルと(\d+)プレイブック/g, label: "README.md (全NスキルとMプレイブック)" },
+    { file: "README.md", regex: /\*\*(\d+)スキル＋(\d+)プレイブック\*\*/g, label: "README.md (**Nスキル＋Mプレイブック**)" },
+    { file: "skills/poteto-help/SKILL.md", regex: /全(\d+)スキルと(\d+)プレイブック/g, label: "poteto-help (全NスキルとMプレイブック)" },
+  ];
+  for (const { file, regex, label } of countSpecs) {
+    const full = join(root, file);
+    if (!existsSync(full)) continue;
+    const text = readFileSync(full, "utf8");
+    const matches = [...text.matchAll(regex)];
+    if (matches.length === 0) {
+      errors.push(`${label}: expected count declaration not found`);
+    }
+    for (const m of matches) {
+      if (Number(m[1]) !== skillDirs.length) {
+        errors.push(`${file}: states ${m[1]} skills, actual skills/ count is ${skillDirs.length}`);
+      }
+      if (Number(m[2]) !== playbookFiles.length) {
+        errors.push(`${file}: states ${m[2]} playbooks, actual playbooks/ count is ${playbookFiles.length}`);
+      }
+    }
+  }
+
+  const singleCountSpecs = [
+    { file: "docs/philosophy.md", regex: /現在は(\d+)プレイブック/g, actual: playbookFiles.length, kind: "playbooks" },
+    { file: "docs/philosophy.md", regex: /現在は(\d+)スキル/g, actual: skillDirs.length, kind: "skills" },
+    {
+      file: "docs/philosophy.md",
+      regex: /残り(\d+)スキル/g,
+      actual: skillDirs.length - AUTO_INVOCABLE_SKILLS.size,
+      kind: "non-auto skills",
+    },
+    { file: "skills/poteto-help/SKILL.md", regex: /\*\*(\d+)のプレイブック/g, actual: playbookFiles.length, kind: "playbooks" },
+  ];
+  for (const { file, regex, actual, kind } of singleCountSpecs) {
+    const full = join(root, file);
+    if (!existsSync(full)) continue;
+    const text = readFileSync(full, "utf8");
+    const matches = [...text.matchAll(regex)];
+    if (matches.length === 0) {
+      errors.push(`${file}: expected current ${kind} count declaration not found`);
+    }
+    for (const m of matches) {
+      if (Number(m[1]) !== actual) {
+        errors.push(`${file}: states ${m[1]} ${kind}, actual count is ${actual}`);
+      }
+    }
+  }
+
+  const buildDocsPath = join(root, "scripts", "build-docs.mjs");
+  if (existsSync(buildDocsPath)) {
+    const buildSrc = readFileSync(buildDocsPath, "utf8");
+    const referencedPaths = [...buildSrc.matchAll(/\bpath:\s*"([^"]+)"/g)].map((m) => m[1]);
+    for (const refPath of referencedPaths) {
+      if (!existsSync(join(root, refPath))) {
+        errors.push(`scripts/build-docs.mjs: referenced path does not exist: ${refPath}`);
+      }
+    }
+    const playbooksBlock = buildSrc.match(/const PLAYBOOKS = \[([\s\S]*?)\n\];/);
+    if (!playbooksBlock) {
+      errors.push("scripts/build-docs.mjs: missing PLAYBOOKS array definition");
+    } else {
+      const buildPlaybooks = [...playbooksBlock[1].matchAll(/\bpath:\s*"([^"]+)"/g)]
+        .map((m) => m[1])
+        .sort();
+      const expectedPlaybooks = playbookFiles.map((f) => `skills/poteto-mode/playbooks/${f}`).sort();
+      if (JSON.stringify(buildPlaybooks) !== JSON.stringify(expectedPlaybooks)) {
+        errors.push(
+          `scripts/build-docs.mjs: PLAYBOOKS paths mismatch actual playbooks/ (${buildPlaybooks.length} vs ${expectedPlaybooks.length})`,
+        );
+      }
+    }
+    for (const m of buildSrc.matchAll(/全(\d+)スキル/g)) {
+      if (Number(m[1]) !== skillDirs.length) {
+        errors.push(`scripts/build-docs.mjs: states ${m[1]} skills, actual skills/ count is ${skillDirs.length}`);
+      }
+    }
+    for (const m of buildSrc.matchAll(/(?:全|・|\*\*|、)(\d+)の?プレイブック/g)) {
+      if (Number(m[1]) !== playbookFiles.length) {
+        errors.push(`scripts/build-docs.mjs: states ${m[1]} playbooks, actual playbooks/ count is ${playbookFiles.length}`);
+      }
+    }
+  }
+
   return errors;
 }
 

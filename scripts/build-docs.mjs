@@ -40,15 +40,32 @@ const CATEGORIES = [
   { id: "meta", label: "文章・メタ改善" },
 ];
 
+const ACTUAL_SKILL_DIRS = fs
+  .readdirSync(path.join(ROOT, "skills"), { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)
+  .sort();
+const ACTUAL_PLAYBOOK_PATHS = fs
+  .readdirSync(path.join(ROOT, "skills/poteto-mode/playbooks"))
+  .filter((f) => f.endsWith(".md"))
+  .map((f) => `skills/poteto-mode/playbooks/${f}`)
+  .sort();
+const SKILL_COUNT = ACTUAL_SKILL_DIRS.length;
+const PLAYBOOK_COUNT = ACTUAL_PLAYBOOK_PATHS.length;
+const AUTO_SKILL_COUNT = ACTUAL_SKILL_DIRS.filter(
+  (name) => parseFrontmatter(readUtf8(`skills/${name}/SKILL.md`)).meta["disable-model-invocation"] !== "true",
+).length;
+const NON_AUTO_SKILL_COUNT = SKILL_COUNT - AUTO_SKILL_COUNT;
+
 const SKILL_GUIDES = [
   // 中核・設定
   {
     name: "poteto-mode",
     cat: "中核・設定",
-    subtitle: "5つの基本原則・T3委譲規約・11プレイブックを束ねる中核モード",
+    subtitle: `5つの基本原則・T3委譲規約・${PLAYBOOK_COUNT}プレイブックを束ねる中核モード`,
     when: "普段の設計・実装・調査・出荷の標準モードとして自動適用されます。明示的に呼ぶ必要はほぼありません。",
     mechanism:
-      "「引き算と最小構造」「データ構造と境界規律」「反証可能性と実物検証」「自律とコンテキスト経済」「教訓の構造化」の5原理を思考軸にし、T3 の並列委譲・worktree 分離・11のプレイブックへのルーティングを担います。",
+      `「引き算と最小構造」「データ構造と境界規律」「反証可能性と実物検証」「自律とコンテキスト経済」「教訓の構造化」の5原理を思考軸にし、T3 の並列委譲・worktree 分離・${PLAYBOOK_COUNT}のプレイブックへのルーティングを担います。`,
     contractVsPrinciple:
       "規約: t3-dispatch.md の委譲ルールと不可逆操作の停止線。原則: 規模に応じて直接作業か委譲かを選び、過度な儀式を省く判断。",
     prompt: "認証ミドルウェアの重複処理を整理して、実サーバーでログインから再発行まで検証してほしい",
@@ -76,12 +93,12 @@ const SKILL_GUIDES = [
   {
     name: "poteto-help",
     cat: "中核・設定",
-    subtitle: "全36スキル・11プレイブックの案内、プロンプト設計、診断",
+    subtitle: `全${SKILL_COUNT}スキル・${PLAYBOOK_COUNT}プレイブックの案内、プロンプト設計、診断`,
     when: "「この作業にはどのスキルを使うべき？」「モデル委譲が動かない」「うまく依頼するコツは？」と迷ったときの窓口です。",
     mechanism:
       "目的から最短のスキル・プレイブックを案内し、完了条件（pass/fail）と境界条件を明確にするプロンプト設計ガイドと実践レシピ集を提供します。",
     contractVsPrinciple:
-      "規約: 全36スキル名・露出設計（自動露出2個＋手動34個）の正確な対応。原則: 手順の細指定よりゴールと検証条件を渡す依頼設計。",
+      `規約: 全${SKILL_COUNT}スキル名・露出設計（自動露出${AUTO_SKILL_COUNT}個＋手動${NON_AUTO_SKILL_COUNT}個）の正確な対応。原則: 手順の細指定よりゴールと検証条件を渡す依頼設計。`,
     prompt: "/t3-pstack-ja:poteto-help 並列リファクタからPR監査までどのスキルを組み合わせるのが良い？",
     related: ["poteto-mode", "setup-pstack", "sharpen"],
     refs: [
@@ -415,7 +432,10 @@ const SKILL_GUIDES = [
       "規約: Lean v4.34.1 ピン、CLI 引数・--view エクスポート・状態上限・出力ファイル名・CSS 契約。原則: 形式手法の出力を専門家以外も読める視覚的証拠へ翻訳する。",
     prompt: "/t3-pstack-ja:statechart specs/OrderFlow.tla を検査して状態図と不変条件違反の有無をレポートして",
     related: ["formal-verification", "architect", "teach"],
-    refs: [{ label: "render.md（Mermaid 描画・CSS 仕様）", path: "skills/statechart/references/render.md" }],
+    refs: [
+      { label: "render.md（Mermaid 描画・CSS 仕様）", path: "skills/statechart/references/render.md" },
+      { label: "tlc-details.md（TLC 内部挙動・レポート詳細）", path: "skills/statechart/references/tlc-details.md" },
+    ],
   },
   {
     name: "typescript-best-practices",
@@ -618,17 +638,19 @@ const PLAYBOOKS = [
   },
 ];
 
-// Verify 1:1 coverage with actual skills/ directories
-const actualSkillDirs = fs
-  .readdirSync(path.join(ROOT, "skills"), { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .map((d) => d.name)
-  .sort();
+// Verify 1:1 coverage with actual skills/ directories and playbooks/
 const guideSkillNames = SKILL_GUIDES.map((s) => s.name).sort();
-if (JSON.stringify(actualSkillDirs) !== JSON.stringify(guideSkillNames)) {
-  const missing = actualSkillDirs.filter((n) => !guideSkillNames.includes(n));
-  const extra = guideSkillNames.filter((n) => !actualSkillDirs.includes(n));
+if (JSON.stringify(ACTUAL_SKILL_DIRS) !== JSON.stringify(guideSkillNames)) {
+  const missing = ACTUAL_SKILL_DIRS.filter((n) => !guideSkillNames.includes(n));
+  const extra = guideSkillNames.filter((n) => !ACTUAL_SKILL_DIRS.includes(n));
   throw new Error(`Skill list mismatch! missing=${missing.join(",")} extra=${extra.join(",")}`);
+}
+
+const definedPlaybookPaths = PLAYBOOKS.map((p) => p.path).sort();
+if (JSON.stringify(ACTUAL_PLAYBOOK_PATHS) !== JSON.stringify(definedPlaybookPaths)) {
+  const missing = ACTUAL_PLAYBOOK_PATHS.filter((p) => !definedPlaybookPaths.includes(p));
+  const extra = definedPlaybookPaths.filter((p) => !ACTUAL_PLAYBOOK_PATHS.includes(p));
+  throw new Error(`Playbook list mismatch! missing=${missing.join(",")} extra=${extra.join(",")}`);
 }
 
 const potetoModeRaw = readUtf8("skills/poteto-mode/SKILL.md");
@@ -687,7 +709,6 @@ const skillsData = SKILL_GUIDES.map((guide) => {
     invocationMode,
     routedSources,
     invocationNote,
-    paths: meta.paths || null,
     subtitle: guide.subtitle,
     when: guide.when,
     mechanism: guide.mechanism,
