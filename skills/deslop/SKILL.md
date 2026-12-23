@@ -46,11 +46,11 @@ AI が書いたコードに溜まるものは、見た目は違っても同じ�
 
 ### 対象範囲
 
-呼び出し元がファイルや差分を指定すればそれに従う。指定がなければ、ベースブランチ（既定 `main`）との差分に作業ツリーの未コミット変更を含めたものを対象にする。
+呼び出し元がファイルや差分を指定すればそれに従う。指定がなければ、ベースブランチ（既定ブランチ）との差分に作業ツリーの未コミット変更を含めたものを対象にする。
 
 ```bash
-git diff "$(git merge-base origin/main HEAD)"     # コミット済み＋未コミットの変更
-git diff --name-only "$(git merge-base origin/main HEAD)"
+git diff "$(git merge-base origin/<default-branch> HEAD)"     # コミット済み＋未コミットの変更
+git diff --name-only "$(git merge-base origin/<default-branch> HEAD)"
 ```
 
 ### 大きな差分での独立監査

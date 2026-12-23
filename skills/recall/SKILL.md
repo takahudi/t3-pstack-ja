@@ -36,6 +36,8 @@ disable-model-invocation: true
 
 ### 現在の状態による検証
 
+PR の現在状態は、T3 の `list_thread_pull_requests` / `pull_request_read` が使える環境ではそれを優先し、ブランチ名からの横断検索や非 T3 環境ではフォージ CLI（`gh` 等）と git を使う。
+
 ```bash
 gh pr view <番号> --json state,mergedAt,headRefName,baseRefName,url
 gh pr list --state all --head <branch> --json number,state,mergedAt,url

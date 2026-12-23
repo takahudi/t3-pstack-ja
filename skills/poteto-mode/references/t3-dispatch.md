@@ -28,7 +28,7 @@
 - 制御行（任意）:
   - `single vendor: allow`（または `off` / 省略。社内制約などで1ベンダしか使えない環境向けの明示オプトイン）
   - `session hook: on`（または `off`）
-- 読み取り専用探索の例外: 親と同じ文脈理解を保ちたい単発のコード構造探索（`how` 等）に限り `delegate_task` の `target` を省略（親モデル継承）してよい。
+- 読み取り専用探索の例外: 親と同じ文脈理解を保ちたい単発のコード構造探索（`how` 等）は、読み取り専用のネイティブサブエージェント（`Agent` / `spawn_agent` / `invoke_subagent`）または `target` を省略した `delegate_task`（`role: "research"`、親モデル継承）のどちらかを使う。
 
 ### モデルファミリとベンダ判定
 
