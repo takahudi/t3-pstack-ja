@@ -63,7 +63,7 @@ description: "基本原則と実物検証に基づくエンジニアリング思
   - バグ再現と修正・原因調査・ライブ／トレース解析 → [`playbooks/bug-and-forensics.md`](playbooks/bug-and-forensics.md)
   - 性能ボトルネック改善・数値目標の反復最適化 → [`playbooks/perf-and-hillclimb.md`](playbooks/perf-and-hillclimb.md)
   - 大規模データパイプライン・ML／LLM 実験ループ → [`playbooks/data-and-ml.md`](playbooks/data-and-ml.md)
-  - 新規 PR の作成（履歴整理・非ドラフト・本文形式） → [`playbooks/opening-a-pr.md`](playbooks/opening-a-pr.md)
+  - 新規 PR の作成（履歴整理・規約／テンプレート優先・本文形式） → [`playbooks/opening-a-pr.md`](playbooks/opening-a-pr.md)
   - 検証済み PR／スタックの順次マージ・出荷 → [`playbooks/shipping.md`](playbooks/shipping.md)
   - 完了述語駆動の自律ループ・複数タスク／複数 PR の並列自律運用（Autopilot） → [`playbooks/autonomous-run.md`](playbooks/autonomous-run.md)
   - 既存スレッド／ブランチの引き継ぎ・作業の一時停止／終了・完了整理 → [`playbooks/session-handoff.md`](playbooks/session-handoff.md)

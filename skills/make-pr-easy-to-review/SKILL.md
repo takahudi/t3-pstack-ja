@@ -12,8 +12,11 @@ disable-model-invocation: true
 
 履歴の書き換えは、書き換え前後でワーキングツリーの内容が完全一致することを `git rev-parse HEAD^{tree}` で証明できたときだけ完了とする。目視の差分確認では代用しない。
 
+PR のベース／ヘッドブランチと本文は T3 の `pull_request_read`（`include: ["body"]`）が使えるならそれで取得し、CLI 環境では `gh pr view` を使う（コミット一覧は `git fetch` 後に Git で確認できる）。
+
 ```bash
-gh pr view <pr> --json headRefName,baseRefName,commits,body
+# CLI フォールバックでブランチ・本文・コミットを取得する場合:
+# gh pr view <pr> --json headRefName,baseRefName,commits,body
 git fetch origin <baseRefName> <headRefName>
 git status --porcelain                                  # 空であること（未コミット変更があれば先に止まる）
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/<headRefName>)"   # 手元が PR の head と同じであること
@@ -59,9 +62,9 @@ git diff "$ORIGINAL_HEAD" --stat                        # 何も出ないこと
 
 ### PR 本文とレビュー案内
 
-- PR 本文は [`technical-writing`](../technical-writing/SKILL.md) の原理で書き直す。実際の差分と一致する要約、本質的なファイルと機械的・生成ファイルの区別、振る舞いの変化・移行順序・検証方法を示す。
+- PR 本文はリポジトリの規約・PR テンプレートがある場合はその構造を保った上で、[`technical-writing`](../technical-writing/SKILL.md) の原理で書き直す。実際の差分と一致する要約、本質的なファイルと機械的・生成ファイルの区別、振る舞いの変化・移行順序・検証方法を示す。
 - 行単位の案内コメントは、**コードと PR 本文を読んでも意図が分からない箇所にだけ**付ける。自明な箇所への注釈はノイズであり、全ファイルに注釈を付けるのは案内ではない。案内が必要なほど分かりにくいコード自体の改善は、内容が変わるので本スキルではなく別の変更として提案する。
-- 本文の更新は `gh pr edit <pr> --body-file <file>`、行コメントは `gh api --method POST "repos/<owner>/<repo>/pulls/<pr>/comments" --input <payload.json>`（`body`・`commit_id`・`path`・`line`・`side` を JSON に入れる）で送る。
+- 本文の更新は T3 の `pull_request_update`（CLI なら `gh pr edit <pr> --body-file <file>`）、行コメントは T3 の `pull_request_review`（`verdict: "comment"` と `comments` 配列、CLI なら `gh api --method POST "repos/<owner>/<repo>/pulls/<pr>/comments" --input <payload.json>` に `body`・`commit_id`・`path`・`line`・`side` を入れる）で送る。
 
 ## 3. 報告
 

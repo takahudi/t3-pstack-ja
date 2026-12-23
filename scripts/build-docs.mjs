@@ -181,9 +181,9 @@ const SKILL_GUIDES = [
     subtitle: "PR の CI 修正・レビューコメント対応をマージ可能状態まで自動駆動",
     when: "PR を出した後、CI 失敗の修正やレビュー指摘への対応・返信を張り付いて終わらせたいときに使います。",
     mechanism:
-      "T3 環境では watch_pull_request / unwatch_pull_request（--status-only の STATUS と完了の READY/COMPLETE を区別して NDJSON の rows を検査）、外部環境では watch-pr スクリプト（終了コード 0,2,3,4,5,6,7,64）で状態変化を検知します。CI 失敗修正、ページネーション対応の GraphQL reviewThreads（isResolved: false 基準）によるレビュー対応、返信までをループし、マージや rebase は明示指示があるまで勝手に実行しません。",
+      "T3 環境では watch_pull_request（until: 'checks' / 'merged' 使い分け）・unwatch_pull_request と pull_request_read / pull_request_respond を最優先し、非 T3 環境や詳細判定では watch-pr スクリプト（終了コード 0,2,3,4,5,6,7,64）とページネーション対応の GraphQL reviewThreads（isResolved: false 基準）で状態変化を検知します。CI 失敗修正・レビュー対応・返信までを駆動し、マージや rebase は明示指示があるまで勝手に実行しません。",
     contractVsPrinciple:
-      "規約: watch-pr 終了コード表（READY/COMPLETE と STATUS の分離）、全ページ GraphQL reviewThreads、--input JSON 返信、競合時停止。原則: 人間のレビュー意図を汲みつつ勝手に危険操作へ踏み込まない。",
+      "規約: T3 pull_request_read/respond・watch_pull_request(until) 優先、watch-pr 終了コード表（READY/COMPLETE と STATUS の分離）、全ページ GraphQL reviewThreads、--input JSON 返信、競合時停止。原則: 人間のレビュー意図を汲みつつ勝手に危険操作へ踏み込まない。",
     prompt: "/t3-pstack-ja:babysit PR #142 の CI が緑になって全レビューコメントに返信が終わるまで面倒をみて",
     related: ["fix-ci", "fix-merge-conflicts", "make-pr-easy-to-review"],
     refs: [],
@@ -578,14 +578,14 @@ const PLAYBOOKS = [
     slug: "opening-a-pr",
     title: "PR 作成（Opening a PR）",
     path: "skills/poteto-mode/playbooks/opening-a-pr.md",
-    summary: "T3 PR ツールと origin / gh CLI の解決、残存ワーカー停止確認、deslop と論理単位の履歴整理、非ドラフト PR の標準形式。",
+    summary: "T3 PR ツール（pull_request_create / link_pull_request）と origin / gh CLI の解決、残存ワーカー停止確認、deslop と論理単位の履歴整理、リポジトリ規約・PR テンプレート優先の PR 作成。",
     when: "作業を終えて新しく PR を開くときに自動参照されます（子ワーカーの PR 作成規約の正本でもあります）。",
   },
   {
     slug: "shipping",
     title: "検証済みスタックの順次出荷（Shipping）",
     path: "skills/poteto-mode/playbooks/shipping.md",
-    summary: "独立ベリファイアによる最終証明、git patch-id と実差分・依存境界確認による検証引き継ぎ、ヘッド一致条件付きの順次マージ。",
+    summary: "独立ベリファイアによる最終証明、git patch-id と実差分・依存境界確認による検証引き継ぎ、T3 pull_request_merge（expectedHeadSha）および CLI によるヘッド一致条件付きの順次マージ。",
     when: "人間からマージを指示されたグリーンな PR やスタック PR を下から順に着地させるときに自動参照されます。",
   },
   {
