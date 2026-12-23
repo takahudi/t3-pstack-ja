@@ -425,7 +425,7 @@ const SKILL_GUIDES = [
     mechanism:
       "「コンパイラを味方につけて不正状態を表現不能にし、境界でのみ未知データをパースする」を軸に、判別共用体・exhaustive check（satisfies never）・ブランド型・zod 等による境界検証パターンを適用します。",
     contractVsPrinciple:
-      "規約: paths: [**/*.ts, **/*.tsx]、strict TypeScript で実際に型検査を通すパターン群。原則: 実行時防御を散らすのではなく、型システムで違法状態をコンパイル前に消す。",
+      "規約: strict TypeScript で実際に型検査を通すパターン群。原則: 実行時防御を散らすのではなく、型システムで違法状態をコンパイル前に消す。",
     prompt: "/t3-pstack-ja:typescript-best-practices この API レスポンス処理と状態管理を判別共用体と境界パースへ書き換えて",
     related: ["architect", "deslop", "correct"],
     refs: [{ label: "patterns.md（型パターン実装集）", path: "skills/typescript-best-practices/references/patterns.md" }],

@@ -1,7 +1,6 @@
 ---
 name: typescript-best-practices
 description: "TypeScript の型設計指針。コンパイラを味方につけて不正な状態を表現不能にし、未知のデータは境界でのみパースする。判別共用体・ブランド型・構成的な型・全域的なシグネチャ・unknown とスキーマ・satisfies・網羅性検査・名前付き引数を扱う。.ts / .tsx ファイルを読む・編集するときに使用する。"
-paths: ["**/*.ts", "**/*.tsx"]
 disable-model-invocation: true
 ---
 

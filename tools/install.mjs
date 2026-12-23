@@ -25,7 +25,7 @@ import {
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkSheet, parseSheet } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
+import { checkSheet, checkSheetHeaders, parseSheet } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN_NAME = "t3-pstack-ja";
@@ -585,7 +585,8 @@ export function runDoctor({ env = process.env, log = console.log, targetFilter =
 
   const modelsJson = JSON.parse(readFileSync(join(REPO_ROOT, "models.json"), "utf8"));
   const checkSheetFile = (title, path) => {
-    const parsed = parseSheet(readFileSync(path, "utf8"));
+    const raw = readFileSync(path, "utf8");
+    const parsed = parseSheet(raw);
     const problems = checkSheet(parsed, {
       roles: modelsJson.roles,
       defaults: modelsJson.tiers,
@@ -600,6 +601,10 @@ export function runDoctor({ env = process.env, log = console.log, targetFilter =
       }
     } else {
       log(`${title} (${path}): 文法 OK (${parsed.length} 行)`);
+      const headerWarnings = checkSheetHeaders(raw);
+      if (headerWarnings.length > 0) {
+        log(`  ヒント: ヘッダ不足（${headerWarnings.join("; ")}）。/t3-pstack-ja:setup-pstack の再実行を推奨します。`);
+      }
     }
   };
 

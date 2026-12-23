@@ -16,7 +16,15 @@ import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { validateRepository } from "../scripts/validate.mjs";
-import { checkSheet, family, panelFamilies, parseEntry, parseSheet } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
+import {
+  checkEntryPolicies,
+  checkSheet,
+  checkSheetHeaders,
+  family,
+  panelFamilies,
+  parseEntry,
+  parseSheet,
+} from "../skills/setup-pstack/scripts/t3-sheet.mjs";
 import { bumpVersion, compareSemver, computeNextVersion, parseSemver } from "../scripts/bump-version.mjs";
 import { evaluateVersionBump, isDistributedPath } from "../scripts/check-version-bump.mjs";
 import { parseTargetFilter, runDoctor, runInstall, runUninstall } from "../tools/install.mjs";
@@ -674,4 +682,161 @@ test("doctor checks the grammar of existing parent provider sheets and names the
   assert.ok(lines.some((line) => line.includes(agySheet) && line.includes("文法エラー")), lines.join("\n"));
   assert.ok(result.issues.every((issue) => issue.startsWith(`${agySheet}: `)), result.issues.join("\n"));
   assert.ok(lines.some((line) => line.includes(shared) && line.includes("文法 OK")), lines.join("\n"));
+});
+
+test("t3-sheet.mjs rejects fastMode and reasoning levels above xhigh, and --strict-headers validates metadata headers", () => {
+  const modelsJson = JSON.parse(readFileSync(join(ROOT, "models.json"), "utf8"));
+  const catalog = {
+    providers: [
+      {
+        providerInstanceId: "claudeAgent",
+        canRunChildTask: true,
+        models: [
+          {
+            id: "claude-opus-5-5",
+            options: [
+              { id: "effort", values: ["low", "medium", "high", "xhigh", "max", "ultrathink"] },
+              { id: "fastMode", type: "boolean" },
+            ],
+          },
+          { id: "claude-sonnet-5-5", options: [{ id: "effort", values: ["low", "medium", "high", "xhigh"] }] },
+        ],
+      },
+      {
+        providerInstanceId: "codex",
+        canRunChildTask: true,
+        models: [
+          {
+            id: "gpt-6.1-sol",
+            options: [{ id: "reasoningEffort", values: ["low", "medium", "high", "xhigh", "max", "ultra"] }],
+          },
+        ],
+      },
+      {
+        providerInstanceId: "antigravity",
+        canRunChildTask: true,
+        models: [{ id: "gemini-4-neon", options: [{ id: "thought_level", values: ["low", "medium", "high", "xhigh"] }] }],
+      },
+    ],
+  };
+
+  assert.equal(checkEntryPolicies(parseEntry("claudeAgent/claude-opus-5-5 effort=xhigh")).length, 0);
+  assert.ok(
+    checkEntryPolicies(parseEntry("claudeAgent/claude-opus-5-5 effort=high fastMode=true")).some((p) =>
+      /fastMode is disallowed/.test(p),
+    ),
+  );
+  assert.ok(
+    checkEntryPolicies(parseEntry("claudeAgent/claude-opus-5-5 effort=max")).some((p) =>
+      /outside allowed reasoning levels/.test(p),
+    ),
+  );
+  assert.ok(
+    checkEntryPolicies(parseEntry("codex/gpt-6.1-sol reasoningEffort=ultra")).some((p) =>
+      /outside allowed reasoning levels/.test(p),
+    ),
+  );
+
+  // Catalog-present check must still reject fastMode and >xhigh even when provider advertises them
+  const badSheet = `# defaults: 3
+# budget: large (xhigh)
+feature, refactoring: claudeAgent/claude-opus-5-5 effort=max fastMode=true
+bug-fix: codex/gpt-6.1-sol reasoningEffort=ultra
+session hook: on
+`;
+  const problems = checkSheet(parseSheet(badSheet), {
+    roles: modelsJson.roles,
+    defaults: modelsJson.tiers,
+    catalog,
+    retired: modelsJson.retired,
+  });
+  assert.ok(problems.some((p) => /feature, refactoring: .*fastMode is disallowed/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /feature, refactoring: .*effort=max/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /bug-fix: .*reasoningEffort=ultra/.test(p)), problems.join("\n"));
+
+  // Inherit tier default must not throw even when a role line is omitted
+  const inheritDefaultsProblems = checkSheet(parseSheet("session hook: on\n"), {
+    roles: [{ role: "judgment and prose", tier: "inherit" }],
+    defaults: { inherit: "inherit-parent" },
+    catalog: null,
+    retired: [],
+  });
+  assert.deepEqual(inheritDefaultsProblems, []);
+
+  // Header metadata validation (only leading comments before first role line count)
+  assert.deepEqual(checkSheetHeaders("# defaults: 3\n# budget: medium (high)\n"), []);
+  assert.equal(checkSheetHeaders("feature, refactoring: inherit-parent\n").length, 2);
+  assert.equal(checkSheetHeaders("# defaults: 3\n# budget: large (medium)\n").length, 1);
+  assert.equal(checkSheetHeaders("bug-fix: auto\n# defaults: 3\n# budget: medium (high)\n").length, 2);
+
+  // CLI --strict-headers enforces headers while default CLI keeps backward compatibility
+  const tmp = mkdtempSync(join(tmpdir(), "t3-sheet-cli-"));
+  try {
+    const sheetNoHeader = join(tmp, "no-header.md");
+    const sheetWithHeader = join(tmp, "with-header.md");
+    const catalogPath = join(tmp, "catalog.json");
+    writeFileSync(catalogPath, JSON.stringify(catalog));
+    writeFileSync(sheetNoHeader, "feature, refactoring: claudeAgent/claude-opus-5-5 effort=high\nsession hook: on\n");
+    writeFileSync(
+      sheetWithHeader,
+      "# defaults: 3\n# budget: large (xhigh)\nfeature, refactoring: claudeAgent/claude-opus-5-5 effort=high\nsession hook: on\n",
+    );
+    const script = join(ROOT, "skills", "setup-pstack", "scripts", "t3-sheet.mjs");
+
+    // Without --strict-headers, legacy headerless sheet passes
+    const compatOut = execFileSync(process.execPath, [script, sheetNoHeader, catalogPath], { encoding: "utf8" });
+    assert.match(compatOut, /^ok:/);
+
+    // With --strict-headers, missing headers fail with exit code 1
+    assert.throws(
+      () => execFileSync(process.execPath, [script, "--strict-headers", sheetNoHeader, catalogPath], { encoding: "utf8" }),
+      (err) => err.status === 1 && /missing leading "# defaults: 3"/.test(err.stdout) && /missing or invalid leading "# budget:/.test(err.stdout),
+    );
+
+    // With --strict-headers and valid headers, passes
+    const strictOut = execFileSync(process.execPath, [script, "--strict-headers", sheetWithHeader, catalogPath], {
+      encoding: "utf8",
+    });
+    assert.match(strictOut, /^ok:/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("validateRepository rejects paths frontmatter on disable-model-invocation skills and policy violations in models.json", () => {
+  const tmp = copyRepo("t3-pstack-ja-paths-guard-");
+  try {
+    const tsSkill = join(tmp, "skills", "typescript-best-practices", "SKILL.md");
+    writeFileSync(
+      tsSkill,
+      readFileSync(tsSkill, "utf8").replace(
+        "disable-model-invocation: true",
+        'paths: ["**/*.ts"]\ndisable-model-invocation: true',
+      ),
+    );
+    const pathsErrs = validateRepository(tmp);
+    assert.ok(pathsErrs.some((e) => /"paths:" frontmatter conflicts with "disable-model-invocation: true"/.test(e)));
+
+    const modelsPath = join(tmp, "models.json");
+    const models = readJson(modelsPath);
+    models.tiers.default = "claudeAgent/claude-opus-5-5 effort=max fastMode=true";
+    writeJson(modelsPath, models);
+    const modelErrs = validateRepository(tmp);
+    assert.ok(modelErrs.some((e) => /models\.json tier "default": .*fastMode is disallowed/.test(e)));
+    assert.ok(modelErrs.some((e) => /models\.json tier "default": .*effort=max/.test(e)));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("doctor keeps headerless legacy model sheets ok while logging an advisory hint", (t) => {
+  const f = installerFixture(t);
+  runInstall(f.options);
+  const shared = join(f.env.XDG_CONFIG_HOME, "t3-pstack-ja", "models.md");
+  mkdirSync(dirname(shared), { recursive: true });
+  writeFileSync(shared, "feature, refactoring: claudeAgent/claude-opus-5-5 effort=medium\nsession hook: on\n");
+  const lines = [];
+  const result = runDoctor({ ...f.options, log: (line) => lines.push(line) });
+  assert.equal(result.ok, true, lines.join("\n"));
+  assert.ok(lines.some((line) => line.includes("ヒント: ヘッダ不足")), lines.join("\n"));
 });
