@@ -11,7 +11,7 @@
 
 ## 1. 仕様を書く（規約）
 
-- 合意した不変条件・性質はそれぞれ `INVARIANT`（または `PROPERTY`）として書く。検査対象は画面・結果・保存値・メッセージのいずれでもよい。必要な変数は追加し、合格させるために規則を弱めない。
+- 合意した規則のうち各状態で常に成り立つべきものはそれぞれ `INVARIANT` として書く（時間的性質にだけ `PROPERTY` を使う。時間演算子のない `PROPERTY` は初期状態しか検査されない）。検査対象は画面・結果・保存値・メッセージのいずれでもよい。必要な変数は追加し、合格させるために規則を弱めない。
 - `Next` は `YouPressPlay \/ YouPressStop` のようにアクションの選言（disjunction）で書く。そうしないと TLC は全遷移を `Next` と名付ける。
 - 外向き遷移のない状態は正当な終了状態でも `NoDeadlock`（同名の `INVARIANT` / `PROPERTY` がある場合の規則名は `CHECK_DEADLOCK`）に違反する。`Done == phase \in {"paid", "failed"} /\ UNCHANGED vars` のような終了アクションを `Next` に加え、`step()` でラベルを付ける。
 

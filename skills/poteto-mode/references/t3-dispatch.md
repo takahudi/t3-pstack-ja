@@ -21,9 +21,9 @@
   - `hillclimb`（反復最適化ループ）
   - `judgment and prose`（設計判断・文書推敲・単発のコード衛生監査）
   - `swarm workers`（並列スライス処理・定型検証・履歴採掘ワーカー）
-- カンマ区切りリストロール（通常は最低2つ以上の異なるモデルファミリを含むこと。シートに `single vendor: allow` がある明示オプトイン環境のみ1ファミリ構成を許容）:
+- カンマ区切りリストロール（通常は実ターゲットに2ファミリ以上、ただし `arena cross-judge pool` は `inherit-parent` / `auto` 不可かつ2ベンダ以上。シートに `single vendor: allow` がある明示オプトイン環境のみ1ベンダ・実ターゲット1件以上を許容）:
   - `arena runners`（並列競作ランナー。リスト要素数＝起動数。`single vendor: allow` かつ1要素時は2ワーカーに展開）
-  - `arena cross-judge pool`（異ベンダ審査員候補リスト。`arena` の審査や `show-me-your-work` の独立監査で、親と異なるベンダの先頭1件を使用）
+  - `arena cross-judge pool`（異ベンダ審査員候補リスト。`inherit-parent` / `auto` 不可。`arena` の審査や `show-me-your-work` の独立監査で、親と異なるベンダの先頭1件を使用）
   - `interrogate reviewers`（敵対的レビュー・深層監査パネル）
 - 制御行（任意）:
   - `single vendor: allow`（または `off` / 省略。社内制約などで1ベンダしか使えない環境向けの明示オプトイン）
@@ -34,7 +34,7 @@
 
 - **ファミリ名**: モデル ID の最後の `/` 以降における先頭セグメント（`claude`, `gpt`, `gemini`, `grok` 等）。ただし `claude-fable-*` はパネル多様性判定において独立ファミリ `claude-fable` として扱う。
 - **異ベンダ審査の制約と単一ベンダオプトイン**: `arena` のクロスジャッジ、`deep-review` の出荷前独立ゲート、`show-me-your-work` の監査では、審査員・必須独立レビュアーに `inherit-parent` / `auto` を使わず必ず実ターゲットを選び、既定で親（実装者）モデルと**同一ベンダ**のモデルを選ばない（このベンダ判定では `claude-fable-*` も Claude と同一ベンダとみなす）。`deep-review` のようにリストから複数名を選ぶ場合も、親と異なるベンダを先に絞ってから異なるファミリを選ぶ。ただしモデルシートに `single vendor: allow` が明示設定されている環境では、異ベンダ不在で停止せず、同一ベンダ内で可能な限り別モデルまたは別推論設定＋独立ブリーフ／別 worktree を使って実行してよい。その場合、**最終報告の冒頭に「単一ベンダ構成（異ベンダ独立保証なし）」と必ず明記する**。
-- **ターゲット拒否時のフォールバックとオプション制約**: `delegate_task` が指定ターゲットを拒否した場合、同じ不正ターゲットを再送しない。`orchestrator_capabilities`（必要に応じて `search` 引数を使用）から同一ファミリの利用可能ターゲットへ切り替え、それでも無ければ `target` を省略し、フォールバックした事実を応答に明記する。Opus 5.5 は標準速度で動かすため、有償の高速モードである `fastMode` は渡さない。推論レベルは `xhigh` を上限とする。
+- **ターゲット拒否時のフォールバックとオプション制約**: `delegate_task` が指定ターゲットを拒否した場合、同じ不正ターゲットを再送しない。`orchestrator_capabilities`（必要に応じて `search` 引数を使用）から同一ファミリの利用可能ターゲットへ切り替え、それでも無ければ `target` を省略し、フォールバックした事実を応答に明記する（ただし必須の独立審査・クロスジャッジでは `target` 省略で親モデルへフォールバックせず、`single vendor: allow` オプトインがなければ `BLOCKED: independent review` と報告する）。Opus 5.5 は標準速度で動かすため、有償の高速モードである `fastMode` は渡さない。推論レベルは `xhigh` を上限とする。
 
 ## 2. `delegate_task` と Worktree 分離の契約
 

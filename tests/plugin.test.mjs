@@ -916,6 +916,14 @@ test("validateRepository rejects paths frontmatter on disable-model-invocation s
     assert.ok(modelErrs.some((e) => /models\.json tier "default": .*fastMode is disallowed/.test(e)));
     assert.ok(modelErrs.some((e) => /models\.json tier "default": .*effort=max/.test(e)));
     assert.ok(modelErrs.some((e) => /models\.json tier "judges": .*>= 2 distinct vendors/.test(e)));
+
+    // String values for list tiers (panel / judges) must be rejected
+    models.tiers.judges = "auto";
+    models.tiers.panel = "codex/gpt-6.1-sol";
+    writeJson(modelsPath, models);
+    const scalarTierErrs = validateRepository(tmp);
+    assert.ok(scalarTierErrs.some((e) => /models\.json tier "judges": must be an array/.test(e)));
+    assert.ok(scalarTierErrs.some((e) => /models\.json tier "panel": must be an array/.test(e)));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

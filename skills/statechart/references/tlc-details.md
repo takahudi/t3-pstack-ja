@@ -1,6 +1,6 @@
 # TLA+ レポートと TLC 内部挙動の詳細
 
-[`SKILL.md`](../SKILL.md) の「TLA+ のレポートを読む」に対応する詳細リファレンス。通常のモデル検査では `SKILL.md` の規約だけで足り、状態上限・`VIEW`・`SYMMETRY`・`CONSTRAINT`・複数領域での違反判定・`tlc.out` の読み方を確かめたいときにここを参照する。
+[`tla.md`](tla.md) の「4. レポート・状態上限・引き渡し」に対応する詳細リファレンス。通常のモデル検査では [`SKILL.md`](../SKILL.md) と [`tla.md`](tla.md) の規約だけで足り、状態上限・`VIEW`・`SYMMETRY`・`CONSTRAINT`・複数領域での違反判定・`tlc.out` の読み方を確かめたいときにここを参照する。
 
 ## `breaks` / `mayBreak` と並行領域の印付け
 

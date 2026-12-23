@@ -40,7 +40,7 @@ session hook: on
 
 ### 1. 実行可能なモデルを検出する
 
-`orchestrator_capabilities` を呼ぶ（T3 ツールが露出していない環境では `acp-mcp-call orchestrator_capabilities '{}'`）。ターゲットが有効なのは、そのプロバイダインスタンスが子タスクを実行でき、かつモデルを列挙している場合だけ。推論オプションの ID と取り得る値はプロバイダごとに違う（Claude は `effort`、Codex と Grok は `reasoningEffort`、Antigravity は `thought_level`）ので、ここで見た値だけを使う。見ていないターゲットは書かない。`inherit-parent` と `auto` は常に有効。
+`orchestrator_capabilities` を呼ぶ（T3 ツールが露出していない環境では `acp-mcp-call orchestrator_capabilities '{}'`）。ターゲットが有効なのは、そのプロバイダインスタンスが子タスクを実行でき、かつモデルを列挙している場合だけ。推論オプションの ID と取り得る値はプロバイダごとに違う（Claude は `effort`、Codex と Grok は `reasoningEffort`、Antigravity は `thought_level`）ので、ここで見た値だけを使う。見ていないターゲットは書かない。`inherit-parent` と `auto` は `arena cross-judge pool` およびリストロールの単独指定を除き常に有効。
 
 ### 2. 現在の選択を読み込む
 

@@ -129,7 +129,12 @@ export function validateRepository(root = ROOT) {
     errors.push("missing models.json");
   } else {
     const models = JSON.parse(readFileSync(modelsPath, "utf8"));
+    const LIST_TIERS = new Set(["panel", "judges"]);
     for (const [tier, value] of Object.entries(models.tiers || {})) {
+      if (LIST_TIERS.has(tier) && !Array.isArray(value)) {
+        errors.push(`models.json tier "${tier}": must be an array of targets`);
+        continue;
+      }
       const list = Array.isArray(value) ? value : [value];
       const parsed = [];
       for (const item of list) {
