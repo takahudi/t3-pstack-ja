@@ -378,6 +378,12 @@ export function validateRepository(root = ROOT) {
   const singleCountSpecs = [
     { file: "docs/philosophy.md", regex: /現在は(\d+)プレイブック/g, actual: playbookFiles.length, kind: "playbooks" },
     { file: "docs/philosophy.md", regex: /現在は(\d+)スキル/g, actual: skillDirs.length, kind: "skills" },
+    {
+      file: "docs/philosophy.md",
+      regex: /残り(\d+)スキル/g,
+      actual: skillDirs.length - AUTO_INVOCABLE_SKILLS.size,
+      kind: "non-auto skills",
+    },
     { file: "skills/poteto-help/SKILL.md", regex: /\*\*(\d+)のプレイブック/g, actual: playbookFiles.length, kind: "playbooks" },
   ];
   for (const { file, regex, actual, kind } of singleCountSpecs) {
@@ -404,21 +410,26 @@ export function validateRepository(root = ROOT) {
         errors.push(`scripts/build-docs.mjs: referenced path does not exist: ${refPath}`);
       }
     }
-    const buildPlaybooks = referencedPaths
-      .filter((p) => p.startsWith("skills/poteto-mode/playbooks/"))
-      .sort();
-    const expectedPlaybooks = playbookFiles.map((f) => `skills/poteto-mode/playbooks/${f}`).sort();
-    if (JSON.stringify(buildPlaybooks) !== JSON.stringify(expectedPlaybooks)) {
-      errors.push(
-        `scripts/build-docs.mjs: PLAYBOOKS paths mismatch actual playbooks/ (${buildPlaybooks.length} vs ${expectedPlaybooks.length})`,
-      );
+    const playbooksBlock = buildSrc.match(/const PLAYBOOKS = \[([\s\S]*?)\n\];/);
+    if (!playbooksBlock) {
+      errors.push("scripts/build-docs.mjs: missing PLAYBOOKS array definition");
+    } else {
+      const buildPlaybooks = [...playbooksBlock[1].matchAll(/\bpath:\s*"([^"]+)"/g)]
+        .map((m) => m[1])
+        .sort();
+      const expectedPlaybooks = playbookFiles.map((f) => `skills/poteto-mode/playbooks/${f}`).sort();
+      if (JSON.stringify(buildPlaybooks) !== JSON.stringify(expectedPlaybooks)) {
+        errors.push(
+          `scripts/build-docs.mjs: PLAYBOOKS paths mismatch actual playbooks/ (${buildPlaybooks.length} vs ${expectedPlaybooks.length})`,
+        );
+      }
     }
-    for (const m of buildSrc.matchAll(/(\d+)スキル/g)) {
+    for (const m of buildSrc.matchAll(/全(\d+)スキル/g)) {
       if (Number(m[1]) !== skillDirs.length) {
         errors.push(`scripts/build-docs.mjs: states ${m[1]} skills, actual skills/ count is ${skillDirs.length}`);
       }
     }
-    for (const m of buildSrc.matchAll(/(\d+)の?プレイブック/g)) {
+    for (const m of buildSrc.matchAll(/(?:全|・|\*\*|、)(\d+)の?プレイブック/g)) {
       if (Number(m[1]) !== playbookFiles.length) {
         errors.push(`scripts/build-docs.mjs: states ${m[1]} playbooks, actual playbooks/ count is ${playbookFiles.length}`);
       }

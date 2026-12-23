@@ -913,18 +913,38 @@ test("validateRepository detects documented skill/playbook count drift, poteto-h
 
     const buildPath = join(tmp, "scripts", "build-docs.mjs");
     const origBuild = readFileSync(buildPath, "utf8");
+    // Partial counts (e.g. "自動露出2スキル") and playbook refs inside SKILL_GUIDES must not false-positive
+    writeFileSync(
+      buildPath,
+      origBuild
+        .replace(
+          'refs: [],',
+          'refs: [{ label: "data-and-ml", path: "skills/poteto-mode/playbooks/data-and-ml.md" }],',
+        )
+        .replace("自動露出${AUTO_SKILL_COUNT}個", "自動露出2スキル"),
+    );
+    assert.deepEqual(validateRepository(tmp), []);
+
     writeFileSync(
       buildPath,
       origBuild
         .replace("skills/statechart/references/tlc-details.md", "skills/statechart/references/missing.md")
-        .replace("全${SKILL_COUNT}スキル", "全99スキル"),
+        .replace("全${SKILL_COUNT}スキル", "全99スキル")
+        .replace('    path: "skills/poteto-mode/playbooks/migration.md",\n', ""),
     );
     const buildErrs = validateRepository(tmp);
     assert.ok(
       buildErrs.some((e) => /scripts\/build-docs\.mjs: referenced path does not exist: skills\/statechart\/references\/missing\.md/.test(e)),
     );
     assert.ok(buildErrs.some((e) => /scripts\/build-docs\.mjs: states 99 skills, actual skills\/ count is 36/.test(e)));
+    assert.ok(buildErrs.some((e) => /scripts\/build-docs\.mjs: PLAYBOOKS paths mismatch actual playbooks\/ \(10 vs 11\)/.test(e)));
     writeFileSync(buildPath, origBuild);
+
+    const philPath = join(tmp, "docs", "philosophy.md");
+    const origPhil = readFileSync(philPath, "utf8");
+    writeFileSync(philPath, origPhil.replace("残り34スキル", "残り99スキル"));
+    assert.ok(validateRepository(tmp).some((e) => /docs\/philosophy\.md: states 99 non-auto skills, actual count is 34/.test(e)));
+    writeFileSync(philPath, origPhil);
 
     assert.deepEqual(validateRepository(tmp), []);
   } finally {
