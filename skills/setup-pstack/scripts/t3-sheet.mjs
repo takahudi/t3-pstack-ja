@@ -57,6 +57,17 @@ export function panelFamilies(entries) {
   return new Set(entries.filter(Boolean).map((e) => family(e.model)));
 }
 
+// Vendor identity for cross-vendor judging. Unlike panel diversity (`family`),
+// `claude-fable-*` shares the `claude` vendor with other Claude models.
+export function vendor(model) {
+  const fam = family(model);
+  return fam === "claude-fable" ? "claude" : fam;
+}
+
+export function panelVendors(entries) {
+  return new Set(entries.filter(Boolean).map((e) => vendor(e.model)));
+}
+
 function optionPolicyProblem(at, id, value) {
   if (id === "fastMode") {
     return `${at}: fastMode is disallowed in model sheets (use standard speed)`;
@@ -182,13 +193,29 @@ export function checkSheet(sheet, { roles, defaults, catalog, retired = [] }) {
     const targets = texts.map((t) => t.trim()).filter((t) => !INHERIT.includes(t));
     if (new Set(targets).size < targets.length) problems.push(`${key}: lists the same target twice`);
     if (isList) {
-      const families = panelFamilies(runnable);
-      if (!allowSingleVendor && families.size < 2) {
-        problems.push(
-          `${key}: a panel needs at least two model families among its targets (inherit-parent does not count), got ${[...families].join(", ") || "none"} (or opt in explicitly with "single vendor: allow")`,
-        );
-      } else if (allowSingleVendor && entries.length === 0) {
-        problems.push(`${key}: a panel needs at least one valid entry`);
+      const isJudgePool = role.tier === "judges" || role.role === "arena cross-judge pool";
+      if (isJudgePool && entries.some((e) => e === null)) {
+        problems.push(`${key}: inherit-parent/auto cannot be used in a cross-judge pool`);
+      }
+      const concrete = entries.filter(Boolean);
+      if (allowSingleVendor) {
+        if (concrete.length === 0) {
+          problems.push(`${key}: a panel needs at least one concrete target (inherit-parent does not count)`);
+        }
+      } else if (isJudgePool) {
+        const vendors = panelVendors(runnable);
+        if (vendors.size < 2) {
+          problems.push(
+            `${key}: a cross-judge pool needs at least two distinct vendors among its targets (claude-fable counts as claude; inherit-parent does not count), got ${[...vendors].join(", ") || "none"} (or opt in explicitly with "single vendor: allow")`,
+          );
+        }
+      } else {
+        const families = panelFamilies(runnable);
+        if (families.size < 2) {
+          problems.push(
+            `${key}: a panel needs at least two model families among its targets (inherit-parent does not count), got ${[...families].join(", ") || "none"} (or opt in explicitly with "single vendor: allow")`,
+          );
+        }
       }
     }
   }

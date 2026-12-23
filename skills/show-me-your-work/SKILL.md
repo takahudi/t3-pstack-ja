@@ -82,7 +82,7 @@ ts	phase	decision	why	evidence	result
 
 ### 3.2 異ベンダのサブエージェントによる監査
 
-モデルシートの `arena cross-judge pool` 行から、作業したモデルとは**別ベンダ**の先頭モデル（`inherit-parent` / `auto` は使わない）を選んで `delegate_task` を起動し、ログとこの実行のトランスクリプト（`view: "activity"` 全ページ）を読ませる。ベンダ判定・ターゲット解決・ブリーフ契約・`single vendor: allow` 時の扱いは [`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。自己レビューは代用にならず、異ベンダ不在かつオプトイン無しの場合は `BLOCKED: independent review` と報告する（オプトイン時は `## 監査所見` に単一ベンダ監査である旨を明記する）。
+モデルシートの `arena cross-judge pool` 行から、[`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) の異ベンダ審査規約に従って作業モデルとは**別ベンダ**の先頭モデルを選んで `delegate_task` を起動し、ログとこの実行のトランスクリプト（`view: "activity"` 全ページ）を読ませる。自己レビューは代用にならず、異ベンダ不在かつオプトイン無しの場合は `BLOCKED: independent review` と報告する（オプトイン時は `## 監査所見` に単一ベンダ監査である旨を明記する）。
 
 監査者の仕事は作業のやり直しではなく、ユーザーが見落としやすい点の指摘である。
 

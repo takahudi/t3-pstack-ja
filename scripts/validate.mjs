@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkEntryPolicies, panelFamilies, parseEntry } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
+import { checkEntryPolicies, panelFamilies, panelVendors, parseEntry } from "../skills/setup-pstack/scripts/t3-sheet.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN_NAME = "t3-pstack-ja";
@@ -146,9 +146,18 @@ export function validateRepository(root = ROOT) {
         }
       }
       if (Array.isArray(value)) {
-        const fams = panelFamilies(parsed);
-        if (fams.size < 2) {
-          errors.push(`models.json tier "${tier}": list tier must span >= 2 model families`);
+        if (tier === "judges") {
+          if (parsed.some((e) => e === null)) {
+            errors.push(`models.json tier "${tier}": cross-judge tier cannot contain inherit-parent/auto`);
+          }
+          if (panelVendors(parsed).size < 2) {
+            errors.push(`models.json tier "${tier}": cross-judge tier must span >= 2 distinct vendors`);
+          }
+        } else {
+          const fams = panelFamilies(parsed);
+          if (fams.size < 2) {
+            errors.push(`models.json tier "${tier}": list tier must span >= 2 model families`);
+          }
         }
       }
     }
