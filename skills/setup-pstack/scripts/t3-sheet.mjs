@@ -79,7 +79,7 @@ function optionPolicyProblem(at, id, value) {
 }
 
 // Policy constraints enforced regardless of catalog availability:
-// - `fastMode` is never written to model sheets (Opus 5.5 runs at standard speed).
+// - `fastMode` is never written to model sheets (models run at standard speed).
 // - Reasoning levels are capped at `xhigh` (rejects `max`, `ultra`, `persistent`, `ultrathink`, etc.).
 export function checkEntryPolicies(entry) {
   if (!entry) return [];

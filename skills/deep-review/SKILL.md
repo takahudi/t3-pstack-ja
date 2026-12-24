@@ -1,6 +1,6 @@
 ---
 name: deep-review
-description: "deep-review（旧 thermos / thermo-nuclear 系を統合した2軸深層レビュー）。異なるモデルファミリの独立レビュアー2名を並列起動し、互いの軸を読ませず専念させる（軸A: 正確性・セキュリティ・DevEx・機能フラグ漏洩／軸B: 構造単純化・コード柔道）。/deep-review、thermos、深層レビュー、コード柔道、厳しめのコード品質監査で使用する。"
+description: "2軸分離の独立深層レビュー。異なるモデルファミリの独立レビュアー2名を並列起動し、互いの軸を読ませず専念させる（軸A: 正確性・セキュリティ・DevEx・機能フラグ漏洩／軸B: 構造単純化・コード柔道）。/deep-review、thermos、深層レビュー、コード柔道、厳しめのコード品質監査で使用する。"
 disable-model-invocation: true
 ---
 
@@ -18,9 +18,9 @@ disable-model-invocation: true
 
 `delegate_task`・worktree・モデル解決は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 
-- モデルは `interrogate reviewers` 行から、`t3-dispatch.md` の異ベンダ審査規約に従って**親（実装者）と異なるベンダを優先した上で異なるモデルファミリの2つ**を選ぶ。出荷前の必須独立レビューゲートで独立したベンダ・ファミリを確保できず `single vendor: allow` オプトインもない場合は、自己レビューで代替せず `BLOCKED: independent review` と報告する。`single vendor: allow` 時（1要素リストなら同一ターゲットを2軸それぞれ）や探索的な参考レビューに限り同一ベンダの独立ワーカーで実行してよく、`t3-dispatch.md` に従って冒頭注記を付ける。
+- モデルは `interrogate reviewers` 行から、`t3-dispatch.md` の異ベンダ審査・フォールバック・`single vendor: allow` 規約に従って**親（実装者）と異なるベンダを優先した上で異なるモデルファミリの2つ**を選ぶ（`single vendor: allow` かつ1要素リスト時は同一ターゲットを2軸それぞれ）。
 - 2つの `delegate_task`（`mode: "async"`, `role: "review"`, 読み取り専用）を1回の応答で並列起動する。
-- ブリーフ1行目は `worker.md` の読み込み指示とし、続けて `<plugin root>/agents/deep-reviewer.md` と**担当軸の参照ファイルだけ**を指定する（親の本ファイルや反対側の軸は読ませない）。
+- ブリーフは `t3-dispatch.md` の `worker.md` 1行目契約に加え、`<plugin root>/agents/deep-reviewer.md` と**担当軸の参照ファイルだけ**を指定する（親の本ファイルや反対側の軸は読ませない）。
   - 軸A（正確性・セキュリティ・DevEx・機能フラグ）: `<plugin root>/skills/deep-review/references/axis-correctness.md`
   - 軸B（構造単純化・コード柔道）: `<plugin root>/skills/deep-review/references/axis-structure.md`
 - 各ブリーフには対象範囲（絶対パス・ベース・差分コマンド・PR 番号）と変更の意図を添える。親チェックアウトと異なるコミット（PR の head 等）を検証する場合は `t3-dispatch.md` に従い `isolation: "worktree"` を与え（未コミット変更を含める場合も同じ手順で反映）、現在の親チェックアウトそのままを静的に読むだけなら `isolation: "shared"` でよい。

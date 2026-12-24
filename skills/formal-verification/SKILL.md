@@ -1,6 +1,6 @@
 ---
 name: formal-verification
-description: "バグの損害が大きくテストが届きにくいコード（並行処理・リトライ・状態機械・パーサ・unsafe コードの不変条件）に対し、変異で失敗することを確かめたプロジェクト固有の形式検証スキルを生成し、コードの変化に合わせて同期・保守する（旧 create-formal-verification-skill / maintain-formal-verification-skill を統合）。言語と検証ツールは問わない。/formal-verification、「この競合をモデル検査して」「この不変条件を証明して」「モデルはまだコードと一致している？」で使用する。"
+description: "バグの損害が大きくテストが届きにくいコード（並行処理・リトライ・状態機械・パーサ・unsafe コードの不変条件）に対し、変異で失敗することを確かめたプロジェクト固有の形式検証スキルを生成し、コードの変化に合わせて同期・保守する。言語と検証ツールは問わない。/formal-verification、「この競合をモデル検査して」「この不変条件を証明して」「モデルはまだコードと一致している？」で使用する。"
 disable-model-invocation: true
 ---
 

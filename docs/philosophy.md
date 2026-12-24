@@ -39,6 +39,6 @@ AI エージェントに与えるスキルをすべて「ステップ1、ステ�
 
    統合後、精度・評価・集計値の検算を担う [`experiment-checklist`](../skills/experiment-checklist/SKILL.md) を [`benchmark-checklist`](../skills/benchmark-checklist/SKILL.md) の対として新設し、現在は36スキルである。
 4. **自動呼び出しスキルの限定（8個 → 2個）**
-   常にモデルへ自動露出するスキルを `poteto-mode` と `setup-pstack` の2つだけに限定し、残り34スキルは `disable-model-invocation: true`（Claude Code）と `agents/openai.yaml` の `policy.allow_implicit_invocation: false`（Codex）によって必要なときだけ読み込まれる構造にした。
+   常にモデルへ自動露出するスキルを `poteto-mode` と `setup-pstack` の2つだけに限定し、残り34スキルは `disable-model-invocation: true`（Claude Code）と `agents/openai.yaml` の `policy.allow_implicit_invocation: false`（Codex）によって必要なときだけ読み込まれる構造にした。`typescript-best-practices` のような言語・領域特化スキルも、常時コンテキスト消費と `paths:` の競合を避けるため意図的にオンデマンド扱いとし、`poteto-mode` 経由または明示指定で開く。
 5. **T3 委譲規約の単一情報源化**
    5スキル以上にコピペされていたモデルシート解決ルールと worktree 分離手順を [`t3-dispatch.md`](../skills/poteto-mode/references/t3-dispatch.md) に一元化した。

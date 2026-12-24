@@ -14,7 +14,7 @@ Lauren Tan の [pstack](https://github.com/cursor/plugins/tree/main/pstack) お�
    推論では当てられない外部仕様と安全境界だけを厳密に定義します。
    - T3 Code の `delegate_task`・worktree 分離・モデルシート（共通の `~/.config/t3-pstack-ja/models.md`、または親プロバイダ別の `t3-pstack-ja-models.md`）の文法とロール解決
    - 同梱ツール（`t3-sheet.mjs`, `watch-pr`, `worktree-audit.sh`, `statechart`, `log.sh`）の CLI 引数・終了コード・出力スキーマ
-   - 不可逆操作（共有ブランチへの force-push・本番デプロイ・データ削除や本番テーブル上書き・高コスト計算ジョブ投入・外部送信など。正本は [poteto-mode](skills/poteto-mode/SKILL.md) の原則4）における人間確認ゲート
+   - 不可逆操作における人間確認ゲート（対象一覧の正本は [poteto-mode](skills/poteto-mode/SKILL.md) の原則4）
 2. **原則層（状況に応じて判断する領域）**
    設計・タスク分解・委譲の要否・デバッグ・テスト・レビュー・日本語表現は、固定手順や禁止語リストではなく、守るべき不変条件と判断基準として記述します。
    - 1ファイル修正にも4項目のチェックポイント記入やサブエージェント委譲を強制していた儀式を廃止

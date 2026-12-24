@@ -29,9 +29,10 @@ ts	phase	decision	why	evidence	result
 
 ```bash
 scripts/log.sh <logfile> <phase> <decision> <why> <evidence> <result>
+scripts/log.sh --start <logfile> <run-id> [why]
 ```
 
-[`scripts/log.sh`](scripts/log.sh) は引数がちょうど6個でなければ終了コード 1 で失敗する。ファイルが空なら先にヘッダを書き、`ts` を付与し、各セルのタブ・改行・CR を空白に置換して1行に保ち、先頭が `=` `+` `-` `@` のセルには `'` を前置して表計算ソフトでの数式実行を防ぐ。素の `printf` で追記してもよいが、生成テキストやユーザー由来の文字列を入れるなら同じ無害化を自分で行う。
+[`scripts/log.sh`](scripts/log.sh) は引数が規約に合わなければ終了コード 1 で失敗する。通常追記は6引数で、ファイルが空なら先にヘッダを書き、`ts` を付与し、各セルのタブ・改行・CR を空白に置換して1行に保ち、先頭が `=` `+` `-` `@` のセルには `'` を前置して表計算ソフトでの数式実行を防ぐ。素の `printf` で追記してもよいが、生成テキストやユーザー由来の文字列を入れるなら同じ無害化を自分で行う。
 
 ### 配置
 
@@ -45,12 +46,7 @@ scripts/log.sh <logfile> <phase> <decision> <why> <evidence> <result>
 
 ### 実行の境界（`phase=start`）
 
-1回の実行（run）は1つのエージェント会話であり、その後のターンや会話要約も含む。引き継ぎ・交代エージェント・新しいチャットは別の実行である。
-
-- 既に行があるログに追記する実行は、最初の行を `phase=start` にする。別の実行の `start` 行の後に再び書くときも、最初の行を `start` にする。
-- そのため、後のターンでログに戻った実行は、まず末尾の数行を読んで別の実行が書いていないか確かめる。
-- `start` 行の `decision` には、直前にある自分が書いていない行の `ts` 範囲を書き、`evidence` にはこの実行の識別子（エージェント ID やスレッド ID）を書く。
-- `start` をそれ以外の用途に使わない。
+1回の実行（run）は1つのエージェント会話であり、引き継ぎ・交代エージェント・新しいチャットは別の実行である。ログの開始時・再開時（他実行が間に入った可能性があるときも含む）に `scripts/log.sh --start <logfile> <run-id>` を呼ぶと、空ログなら初回の所有者行（`decision=initial run`、`evidence=<run-id>`）を、他実行の行があれば直前の他実行の `ts` 範囲を `decision` に持つ `phase=start` 行を自動で追記する（直前の所有者がすでに同じ `run-id` なら冪等に何もしない）。`start` はこの境界行専用とし、通常記録には使わない。
 
 ## 2. 何を1行にするか（判断の原理）
 
@@ -82,7 +78,7 @@ ts	phase	decision	why	evidence	result
 
 ### 3.2 異ベンダのサブエージェントによる監査
 
-モデルシートの `arena cross-judge pool` 行から、[`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) の異ベンダ審査規約に従って作業モデルとは**別ベンダ**の先頭モデルを選んで `delegate_task` を起動し、ログとこの実行のトランスクリプト（`view: "activity"` 全ページ）を読ませる。自己レビューは代用にならず、異ベンダ不在かつオプトイン無しの場合は `BLOCKED: independent review` と報告する（オプトイン時は `## 監査所見` に単一ベンダ監査である旨を明記する）。
+モデルシートの `arena cross-judge pool` 行から、[`t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) の異ベンダ審査規約（および `single vendor: allow` / `BLOCKED: independent review` の扱い）に従って監査モデルを1つ選んで `delegate_task` を起動し、ログとこの実行のトランスクリプト（`view: "activity"` 全ページ）を読ませる。
 
 監査者の仕事は作業のやり直しではなく、ユーザーが見落としやすい点の指摘である。
 

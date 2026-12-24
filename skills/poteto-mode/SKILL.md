@@ -32,31 +32,22 @@ description: "基本原則と実物検証に基づくエンジニアリング思
 
 ## 2. 状況に応じたスキルとガイドの選択
 
-タスクの性質に応じて必要な思考レンズやガイドを開く（対話・形式検証・メタ改善などの明示呼び出し専用スキルは指定時に `../<name>/SKILL.md` を直接開く）。
+タスクの性質に応じて必要な思考レンズやガイドを開く。対話・解説・形式検証・メタ改善などの明示呼び出し専用スキル（`teach`・`sharpen`・`reframe`・`formal-verification`・`statechart`・`no-prose`・`reflect`・`automate-me`・`poteto-help`）は通常作業で自動発火させず、ユーザーから指定されたときに `../<name>/SKILL.md` を開く。
 
 - **設計・並列比較・レビュー・コード調査**
-  - 関数・モジュール境界をまたぐ設計 → [`architect`](../architect/SKILL.md)（複数案のデータ形状・境界スケッチ）
-  - 正解が1つに定まらない実装や設計の競作 → [`arena`](../arena/SKILL.md)（複数モデル並列実装＋異ベンダ審査＋強みの接ぎ木）
-  - 独立スライスの並列処理・網羅検証 → [`swarm`](../swarm/SKILL.md)
-  - 実行で壊れる箇所だけを炙り出す敵対的レビュー → [`interrogate`](../interrogate/SKILL.md)
-  - 差分外の波及影響と安全性の核心前提の実証 → [`blast-radius`](../blast-radius/SKILL.md)
-  - 正確性・セキュリティ・構造単純化（コード柔道）の深層監査 → [`deep-review`](../deep-review/SKILL.md)
-  - PR Bot・子スレッドから受けたレビュー指摘の採否判定 → [`references/review-triage.md`](references/review-triage.md)
-  - 現在のコード構造と責務配置 → [`how`](../how/SKILL.md) / 一次記録からの設計意図 → [`why`](../why/SKILL.md)
-- **文章・コード衛生・計測**
-  - 応答・設計メモの推敲 → [`unslop`](../unslop/SKILL.md) / ドキュメント・PR本文・コミット文 → [`technical-writing`](../technical-writing/SKILL.md)
-  - コミット前のコードスロップ・言い訳コメント整理 → [`deslop`](../deslop/SKILL.md)
-  - TypeScript（`.ts` / `.tsx`）の型設計 → [`typescript-best-practices`](../typescript-best-practices/SKILL.md)
-  - 性能数値の妥当性検証 → [`benchmark-checklist`](../benchmark-checklist/SKILL.md)
-  - 精度・LLM 評価・データ集計値の妥当性検証 → [`experiment-checklist`](../experiment-checklist/SKILL.md)
-  - 長時間・自律作業の意思決定ログ → [`show-me-your-work`](../show-me-your-work/SKILL.md)
-  - 定型に収まらない大規模・未知タスクの計画設計 → [`figure-it-out`](../figure-it-out/SKILL.md)
+  - 境界をまたぐ設計 → [`architect`](../architect/SKILL.md) / 正解が割れる設計・実装の競作 → [`arena`](../arena/SKILL.md) / 独立スライス並列処理・レース → [`swarm`](../swarm/SKILL.md)
+  - 実行実証の敵対的レビュー → [`interrogate`](../interrogate/SKILL.md) / 差分外の波及と安全前提の実証 → [`blast-radius`](../blast-radius/SKILL.md) / 2軸の静的深層監査 → [`deep-review`](../deep-review/SKILL.md)
+  - PR Bot・子スレッドの指摘採否 → [`references/review-triage.md`](references/review-triage.md)
+  - 現在のコード構造 → [`how`](../how/SKILL.md) / 一次記録からの設計意図 → [`why`](../why/SKILL.md)
+- **文章・コード衛生・型・計測**
+  - 文章推敲 → [`unslop`](../unslop/SKILL.md) / 技術文書・PR本文・コミット文 → [`technical-writing`](../technical-writing/SKILL.md) / コミット前の差分衛生 → [`deslop`](../deslop/SKILL.md)
+  - `.ts` / `.tsx` の設計・型境界変更 → [`typescript-best-practices`](../typescript-best-practices/SKILL.md)
+  - 性能数値の検算 → [`benchmark-checklist`](../benchmark-checklist/SKILL.md) / 精度・LLM 評価・集計値の検算 → [`experiment-checklist`](../experiment-checklist/SKILL.md)
+  - 長時間・自律作業の意思決定ログ → [`show-me-your-work`](../show-me-your-work/SKILL.md) / 定型外の大規模・未知課題 → [`figure-it-out`](../figure-it-out/SKILL.md)
 - **PR 運用・検証・振り返り**
-  - PR の CI 監視・レビュー対応の自動駆動 → [`babysit`](../babysit/SKILL.md) / 失敗 CI の最小修正 → [`fix-ci`](../fix-ci/SKILL.md)
-  - 双方の意図を踏まえた競合解消 → [`fix-merge-conflicts`](../fix-merge-conflicts/SKILL.md) / 内容不変の履歴整理 → [`make-pr-easy-to-review`](../make-pr-easy-to-review/SKILL.md)
-  - 失敗テスト先行の振る舞い検証 → [`tdd`](../tdd/SKILL.md) / 実アプリ E2E 検証スキルの作成・保守 → [`verification-skill`](../verification-skill/SKILL.md)
-  - 繰り返す失敗の構造的な再発防止 → [`correct`](../correct/SKILL.md)
-  - 過去文脈・期間成果の復元 → [`recall`](../recall/SKILL.md) / 本チャットの差分キャッチアップ → [`ketchup`](../ketchup/SKILL.md)
+  - PR の CI 監視・レビュー対応 → [`babysit`](../babysit/SKILL.md) / 失敗 CI の最小修正 → [`fix-ci`](../fix-ci/SKILL.md) / 競合解消 → [`fix-merge-conflicts`](../fix-merge-conflicts/SKILL.md) / 内容不変の履歴整理 → [`make-pr-easy-to-review`](../make-pr-easy-to-review/SKILL.md)
+  - 失敗テスト先行 → [`tdd`](../tdd/SKILL.md) / 実アプリ E2E 検証スキル → [`verification-skill`](../verification-skill/SKILL.md)
+  - 繰り返す失敗の構造防御 → [`correct`](../correct/SKILL.md) / 過去文脈・期間成果の復元 → [`recall`](../recall/SKILL.md) / 本チャットの進捗要約 → [`ketchup`](../ketchup/SKILL.md)
 - **プレイブック（`playbooks/`）**
   - 機能実装・リファクタリング・試作・段階計画 → [`playbooks/code-and-design.md`](playbooks/code-and-design.md)
   - 振る舞い不変の移行・無停止スキーマ／API 切替 → [`playbooks/migration.md`](playbooks/migration.md)
@@ -79,5 +70,5 @@ description: "基本原則と実物検証に基づくエンジニアリング思
 - **書き込み分離**: 自分が一切編集しない間の単一ワーカーは `isolation: "shared"` でよいが、並列ライターや親と並行して編集するワーカーには必ず `isolation: "worktree"` を与えて書き込み先を物理的に分離する（シェルやブリーフ内で手動の `git worktree add` は行わない）。未コミット変更は worktree に引き継がれないため、土台は先にコミットする。
 - **新鮮なワーカーを基本とする**: 修正ラウンドや別タスクは原則として新しいサブエージェントに委譲する。既存ワーカーを切り替える際は、ファイル競合を防ぐため先に `task_cancel` し `task_status` で停止を確認してから次を動かす。
 - **ターン終了時の再開保証**: 稼働中の子がゼロになるとスレッドは自動で起きないため、ターンを終える前に着手可能なすべての作業単位について `delegate_task` の子を起動するか、待機理由と再開契機を記録する。着手可能な作業をユーザー待ちだけに残して終える場合は、完了ではなく停止として報告する（再開契機の一覧と詳細は [`references/t3-dispatch.md`](references/t3-dispatch.md) を参照）。
-- **ロール別モデル解決**: モデルシートの解決順・エントリ文法・`inherit-parent`/`auto`・拒否時フォールバック・Opus 5.5 の `fastMode` 禁止・異ベンダ審査と `single vendor: allow` の扱いはすべて [`references/t3-dispatch.md`](references/t3-dispatch.md) に従う。タスクの難易度に応じて同一ファミリ内で推論レベル（`low`〜`xhigh`）を調整し、必須の独立レビューで異ベンダを確保できずオプトインもない場合は自己レビューで代用せず `BLOCKED: independent review` と報告する。
-- **委譲台帳（Dispatch Ledger）**: サブエージェントまたはプレイブックを使った応答の末尾には、実行した各ステップのロールと `providerInstanceId/model`（インスレッドで実行した場合はその理由）を1行ずつ記載する。
+- **ロール別モデル解決**: モデルシートの解決順・エントリ文法・`inherit-parent`/`auto`・拒否時フォールバック・`fastMode` 禁止・`xhigh` 上限・異ベンダ審査と `single vendor: allow`（および未確保時の `BLOCKED: independent review`）はすべて [`references/t3-dispatch.md`](references/t3-dispatch.md) を正本とする。
+- **委譲台帳（Dispatch Ledger）**: 実際にサブエージェントへ委譲したとき、またはプレイブックの既定委譲を意図的に見送ったときだけ、応答末尾に該当ステップのロールと `providerInstanceId/model`（見送り時はその理由）を1行ずつ記載する。通常のインスレッド完結応答には不要。

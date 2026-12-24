@@ -20,7 +20,7 @@ disable-model-invocation: true
 `delegate_task`・worktree・モデル解決の仕様は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 
 - 敵対者のモデルはモデルシートの `interrogate reviewers` 行から取り、エントリ1つにつき1人起動する（解決・フォールバック・`single vendor: allow` 時の扱いと冒頭注記は `t3-dispatch.md` 準拠）。異なるモデルファミリは異なる失敗を見つけるので、通常は2ファミリ以上を保つ。
-- 各敵対者は `role: "review"`、`mode: "async"` で、1回の応答でまとめて起動する。ブリーフの先頭行は [`poteto-mode`](../poteto-mode/SKILL.md) の契約どおり `worker.md` の読み込み指示にし、ペルソナ（`agents/*.md`）は付けない。
+- 各敵対者は `role: "review"`、`mode: "async"` で、1回の応答でまとめて起動する（ブリーフ先頭行の `worker.md` 契約は `t3-dispatch.md` に従い、ペルソナ `agents/*.md` は付けない）。
 - 各敵対者に `isolation: "worktree"` で専用の worktree を与える。範囲に未コミット変更がある場合は、`t3-dispatch.md` の未コミット変更反映手順に従い、各 worktree の対象ファイル集合を親と一致させてから作業させる。
 - 各敵対者には、範囲、意図、そして次のブリーフを渡す。
 

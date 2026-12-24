@@ -1,10 +1,16 @@
-param([ValidateSet('codex', 'antigravity')] [string] $Runtime = 'codex')
+param([ValidateSet('claude', 'codex', 'antigravity')] [string] $Runtime = 'codex')
 $ErrorActionPreference = 'Stop'
 
 $homeRoot = $env:USERPROFILE
 # The parent provider's own sheet replaces the shared one as a whole.
 if ($Runtime -eq 'antigravity') {
     $sheet = Join-Path $homeRoot '.gemini\config\t3-pstack-ja-models.md'
+} elseif ($Runtime -eq 'claude') {
+    $sheetRoot = $env:CLAUDE_CONFIG_DIR
+    if (-not $sheetRoot) {
+        $sheetRoot = Join-Path $homeRoot '.claude'
+    }
+    $sheet = Join-Path $sheetRoot 't3-pstack-ja-models.md'
 } else {
     $sheetRoot = $env:CODEX_HOME
     if (-not $sheetRoot) {
