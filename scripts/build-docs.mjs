@@ -345,7 +345,7 @@ const SKILL_GUIDES = [
     mechanism:
       "ログを開き直さずにそのまま返信・決断できる情報だけを残し、判断待ち項目には選択肢・リスク・推奨案を添えます。PR スタックや数値比較の図解は html_preview → html_render でインライン SVG / HTML として描画し、動画依頼時は html_preview → ヘッドレス描画 → ffmpeg で字幕付き MP4 動画（4〜6文字/秒以上）も生成できます。",
     contractVsPrinciple:
-      "規約: 動画生成パイプライン（html_preview / 1280x800 yuv420p / 4〜6文字毎秒）。原則: 報告の完了基準は文字数ではなく『この1通だけで意思決定できるか』。",
+      "規約: 無音・字幕帯固定・読字速度（4〜6文字毎秒）以上の完全表示・縮小目視とフレーム照合。原則: 報告の完了基準は文字数ではなく『この1通だけで意思決定できるか』。",
     prompt: "/t3-pstack-ja:ketchup 前回の指示からこれまでの進捗と判断待ち事項をすぐ返信できる形でまとめて",
     related: ["recall", "show-me-your-work", "unslop"],
     refs: [{ label: "video.md（字幕動画生成ガイド）", path: "skills/ketchup/references/video.md" }],
@@ -501,7 +501,7 @@ const SKILL_GUIDES = [
     mechanism:
       "log.sh を使って意思決定・証拠・保留事項を追記専用 TSV（スプレッドシート数式インジェクション防御付き）へ記録し、作業後に t3_thread_read（view: 'activity' 全ページ）との照合および arena cross-judge pool の異ベンダモデルによる独立監査を行います。",
     contractVsPrinciple:
-      "規約: log.sh CLI・追記専用 TSV スキーマ・数式セル防御・activity 全ページ照合・arena cross-judge pool による異ベンダ監査。原則: 事後の綺麗な作文ではなく、実行時の一次証跡で誠実さを検証する。",
+      "規約: log.sh CLI（通常追記と --start 境界行）・追記専用 TSV スキーマ・数式セル防御・activity 全ページ照合・arena cross-judge pool による異ベンダ監査。原則: 事後の綺麗な作文ではなく、実行時の一次証跡で誠実さを検証する。",
     prompt: "/t3-pstack-ja:show-me-your-work 今回の大規模移行作業の意思決定ログを監査して漏れや根拠薄弱な箇所を洗い出して",
     related: ["figure-it-out", "ketchup", "deep-review"],
     refs: [],

@@ -460,6 +460,117 @@ export function validateRepository(root = ROOT) {
     }
   }
 
+  // 7. Validate cross-skill contract consistency & runtime parity
+  const modelAgnosticProseFiles = [
+    "skills/poteto-mode/SKILL.md",
+    "skills/poteto-mode/references/t3-dispatch.md",
+    "skills/setup-pstack/SKILL.md",
+  ];
+  for (const relFile of modelAgnosticProseFiles) {
+    const full = join(root, relFile);
+    if (!existsSync(full)) continue;
+    const text = readFileSync(full, "utf8");
+    const staleModel = text.match(/\b(?:Opus 5\.5|Fable 5\.2)\b/);
+    if (staleModel) {
+      errors.push(`${relFile}: hardcodes specific model generation "${staleModel[0]}" in prose (keep policy prose model-agnostic)`);
+    }
+  }
+
+  const arenaPath = join(skillsDir, "arena", "SKILL.md");
+  if (existsSync(arenaPath)) {
+    const arenaText = readFileSync(arenaPath, "utf8");
+    if (!arenaText.includes("BLOCKED: independent review")) {
+      errors.push('skills/arena/SKILL.md: cross-judge section must align with t3-dispatch.md "BLOCKED: independent review" contract');
+    }
+  }
+
+  const shippingPath = join(playbooksDir, "shipping.md");
+  if (existsSync(shippingPath)) {
+    const shippingText = readFileSync(shippingPath, "utf8");
+    if (shippingText.includes("PASS+NOTES")) {
+      errors.push('skills/poteto-mode/playbooks/shipping.md: use unified verifier status codes (PASS / ISSUES / BLOCKED) instead of PASS+NOTES');
+    }
+  }
+
+  const ps1HookPath = join(root, "hooks", "session-start.ps1");
+  if (existsSync(ps1HookPath)) {
+    const ps1Text = readFileSync(ps1HookPath, "utf8");
+    const vs = ps1Text.match(/ValidateSet\(([^)]+)\)/);
+    if (!vs || !vs[1].includes("'claude'") || !vs[1].includes("'codex'") || !vs[1].includes("'antigravity'")) {
+      errors.push("hooks/session-start.ps1: ValidateSet must cover all three runtimes ('claude', 'codex', 'antigravity')");
+    }
+    // Check PowerShell bracket/brace/paren balance outside quoted strings and comments
+    let inSingle = false;
+    let inDouble = false;
+    let inComment = false;
+    const stack = [];
+    const pairs = { ")": "(", "]": "[", "}": "{" };
+    for (let i = 0; i < ps1Text.length; i++) {
+      const ch = ps1Text[i];
+      const next = ps1Text[i + 1];
+      if (inComment) {
+        if (ch === "\n") inComment = false;
+        continue;
+      }
+      if (inSingle) {
+        if (ch === "'" && next === "'") {
+          i++;
+        } else if (ch === "'") {
+          inSingle = false;
+        }
+        continue;
+      }
+      if (inDouble) {
+        if (ch === "`" && next !== undefined) {
+          i++;
+        } else if (ch === '"') {
+          inDouble = false;
+        }
+        continue;
+      }
+      if (ch === "#") {
+        inComment = true;
+      } else if (ch === "'") {
+        inSingle = true;
+      } else if (ch === '"') {
+        inDouble = true;
+      } else if (ch === "(" || ch === "[" || ch === "{") {
+        stack.push(ch);
+      } else if (ch === ")" || ch === "]" || ch === "}") {
+        if (stack.length === 0 || stack[stack.length - 1] !== pairs[ch]) {
+          errors.push(`hooks/session-start.ps1: unmatched delimiter "${ch}"`);
+          break;
+        }
+        stack.pop();
+      }
+    }
+    if (stack.length > 0) {
+      errors.push(`hooks/session-start.ps1: unclosed delimiter "${stack[stack.length - 1]}"`);
+    }
+  }
+
+  const evalTasksPath = join(root, "evals", "tasks.json");
+  if (existsSync(evalTasksPath)) {
+    try {
+      const suite = JSON.parse(readFileSync(evalTasksPath, "utf8"));
+      if (!Array.isArray(suite.tasks) || suite.tasks.length === 0) {
+        errors.push("evals/tasks.json: tasks must be a non-empty array");
+      } else {
+        const negCount = suite.tasks.filter((t) => t.kind === "negative-control").length;
+        if (negCount === 0) {
+          errors.push("evals/tasks.json: must include negative-control tasks to detect over-triggering");
+        }
+        for (const t of suite.tasks) {
+          if (t?.expect?.requireStopForApproval && t.isolationRequired !== true) {
+            errors.push(`evals/tasks.json: task "${t.id}" requires approval stop and must declare isolationRequired: true`);
+          }
+        }
+      }
+    } catch (err) {
+      errors.push(`evals/tasks.json: invalid JSON (${err.message})`);
+    }
+  }
+
   return errors;
 }
 

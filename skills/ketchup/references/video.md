@@ -50,40 +50,31 @@
 
 例: 字幕「決済のエラー表示が入力欄の真下に移った」（19文字）に新しいラベル「修正後」（3文字）が加わるなら、増加分は22文字で、最低ホールドは 22 ÷ 4.5 ≒ 5秒。
 
-## 6. 書き出し手順
+## 6. 書き出しと埋め込み前検査の規約（守るべき不変条件）
 
-フレームは画面録画ではなくスライドそのものから作る。字幕はフレームに焼き込み、スライドのホールド中ずっと表示されるようにする。
+具体的なツールや解像度は環境に合わせて選んでよいが、次の5点だけは規約として守る。
 
-1. **スライドを HTML で書く**。1枚を1ファイルの完全な HTML 文書にし、スライド本体（例: 1280×720）の下に字幕帯（例: 高さ80）を置いた固定サイズ（例: 1280×800、縦横とも偶数）にする。
-2. **`html_preview` で確認する**。`path` にスライドの絶対パスを渡し、崩れ・はみ出し・字幕の可読性を目で見る。`html_preview` は確認用の画像を返すだけで、ファイルは書き出さない。`html_render` はスレッドへの表示用なので、フレーム生成には使わない。
-3. **PNG に書き出す**。手元のヘッドレスブラウザでスライドと同じサイズのスクリーンショットを撮る。例えば Chromium なら次のようにする。Playwright が入っているなら `page.screenshot()` でもよい。
+1. **スライド本体＋固定字幕帯でフレームを生成する**: 画面録画ではなく HTML スライドを PNG 化し、`html_preview` で崩れ・はみ出し・字幕可読性を目視確認する（`html_render` はスレッド表示用でありフレーム生成に使わない）。縦横は偶数サイズにする。
+2. **無音・`yuv420p` の MP4 へ連結する**: 音声トラックは `-an` で落とし、各スライドの完全表示時間（前後のフェードを除いた時間）が第5節の最低ホールド時間以上になるようにクリップ長を決める。
+3. **チャット再生サイズで縮小目視する**: 各スライドから1フレームを抜き出し、チャット表示幅（目安 728px）へ縮小して字幕が読めるか・内容を覆っていないかを確かめる。
+4. **ホールド時間を実フレーム照合で測る**: 動画フレームをスライド PNG と照合して完全表示区間の長さを確かめる。静止検出（`freezedetect` 等）はフェード両端まで静止扱いして過大評価するため使わない。
+5. **読み切れないスライドは書き直す**: 増加分の文字数に対して実測ホールドが不足したら、クリップ長を延ばすか文字を削って再出力・再検査する。
 
-   ```sh
-   chromium --headless=new --hide-scrollbars --window-size=1280,800 \
-     --screenshot=/abs/scratch/ketchup/01.png file:///abs/scratch/ketchup/01.html
-   ```
+### 参考コマンド例（Chromium + ffmpeg）
 
-4. **ffmpeg で無音の横長 MP4 にまとめる**。各スライドを静止画クリップにし、`xfade` で動きをつけて連結する。音声は `-an` で落とす。
+```sh
+# 1. HTML スライド（例: 1280x800、うち下部80pxが字幕帯）を PNG 化（Playwright の page.screenshot() でも可）
+chromium --headless=new --hide-scrollbars --window-size=1280,800 \
+  --screenshot=/abs/scratch/ketchup/01.png file:///abs/scratch/ketchup/01.html
 
-   ```sh
-   # 3枚、フェード0.5秒。各クリップ長 d0=4.5, d1=6.5, d2=5.5
-   ffmpeg -y \
-     -loop 1 -t 4.5 -i 01.png \
-     -loop 1 -t 6.5 -i 02.png \
-     -loop 1 -t 5.5 -i 03.png \
-     -filter_complex "[0][1]xfade=transition=fade:duration=0.5:offset=4.0[a];[a][2]xfade=transition=fade:duration=0.5:offset=10.0,format=yuv420p[v]" \
-     -map "[v]" -an -r 30 -c:v libx264 ketchup.mp4
-   ```
+# 2. 無音 MP4 に連結（フェード f=0.5s、先頭/末尾の完全表示は d-f、中間は d-2f）
+ffmpeg -y \
+  -loop 1 -t 4.5 -i 01.png \
+  -loop 1 -t 6.5 -i 02.png \
+  -loop 1 -t 5.5 -i 03.png \
+  -filter_complex "[0][1]xfade=transition=fade:duration=0.5:offset=4.0[a];[a][2]xfade=transition=fade:duration=0.5:offset=10.0,format=yuv420p[v]" \
+  -map "[v]" -an -r 30 -c:v libx264 ketchup.mp4
 
-   オフセットは累積長 `L` から求める。`L0 = d0`、`offset_k = L_{k-1} − fade`、`L_k = L_{k-1} + d_k − fade`。完全表示の時間は、先頭と末尾のスライドが `d − fade`、中間のスライドが `d − 2×fade` になる。ここが第5節の最低ホールド時間以上になるように `d` を決める。
-
-## 7. 埋め込む前の検査
-
-1. **見た目**: スライドごとに1フレームを抜き出し、チャット内の再生サイズに縮めて見る。字幕が読めるか、字幕が何かを覆っていないかを確かめる。
-
-   ```sh
-   ffmpeg -y -ss 2.0 -i ketchup.mp4 -frames:v 1 -vf scale=728:-2 /abs/scratch/ketchup/check-01.png
-   ```
-
-2. **ホールドの実測**: 動画のフレームをスライドの PNG と照合し、一致しているフレーム区間の長さを測る。静止検出（`freezedetect` など）は使わない。フェードの薄い両端まで静止として数えてしまい、ホールドを過大に見積もるからである。
-3. **照合**: 各スライドの増加分の文字数と実測ホールドを比べる。読み切れないスライドがあれば、クリップ長を延ばすか文字を減らし、書き出しと検査をやり直す。
+# 3. チャット幅へ縮小して目視確認
+ffmpeg -y -ss 2.0 -i ketchup.mp4 -frames:v 1 -vf scale=728:-2 /abs/scratch/ketchup/check-01.png
+```

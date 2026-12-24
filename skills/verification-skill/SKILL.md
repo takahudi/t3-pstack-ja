@@ -1,6 +1,6 @@
 ---
 name: verification-skill
-description: "アプリをユーザーと同じ操作面から起動・操作して動作を証明する、プロジェクト固有の検証スキル（verify-<app>）を新規生成し、アプリの変化に合わせて保守・監査する（旧 create-verification-skill / maintain-verification-skill を統合）。言語・フレームワーク・プラットフォームを問わない。/verification-skill、「このリポジトリの操作スキルを作って」「verify スキルを監査して」、または UI・CLI・サービスの振る舞いをスクリプトで証明する手段がないときに使用する。"
+description: "アプリをユーザーと同じ操作面から起動・操作して動作を証明する、プロジェクト固有の検証スキル（verify-<app>）を新規生成し、アプリの変化に合わせて保守・監査する。言語・フレームワーク・プラットフォームを問わない。/verification-skill、「このリポジトリの操作スキルを作って」「verify スキルを監査して」、または UI・CLI・サービスの振る舞いをスクリプトで証明する手段がないときに使用する。"
 disable-model-invocation: true
 ---
 
@@ -25,7 +25,7 @@ disable-model-invocation: true
 
 1. **コードベースから一次事実を掴む**: 操作面（Web/CLI/TUI/API/モバイル）、公式の起動コマンド・シード手順、既存ハーネス（なければ T3 の `preview_*` / `device_*`・PTY・HTTP）、観測可能な証拠、隔離可否をコードから調べ、観測不能な点だけユーザーに尋ねる。チェックアウト自体が起動できないなら先に直すか報告する。Web UI で自前ブラウザスクリプトを新設する前に、T3 の `preview_*`（dev サーバー直結の `preview_open` + `target: { kind: "environment-port", port }`、ログイン済みプロファイルを再利用する `profileId`、端末幅を切り替える `preview_resize`、配色を切り替える `preview_set_appearance`）を優先検討する。
 2. **`SKILL.md` を書く**: フロントマター（`name: verify-<app>` と操作面・用途を含む `description`）の下に、実コマンド・実セレクタ（座標より ARIA ロール・data 属性・安定パス）で **起動（準備完了条件含む）／Doctor／操作／証拠（本物のユーザー経路＋副作用確認：画面・レスポンス・隔離 DB クエリ・ミニデータでの行数や分布・実行計画）／後片付け／補助スクリプト** を記述する。プレースホルダーを残さない。
-3. **機能マップの土台を作る**: `<skills dir>/verify-<app>/features/README.md` と主要3〜5機能のファイルを作る。形式は [`references/feature-map-example/`](references/feature-map-example/) に倣い、各ファイルに **`サブ機能` / `到達方法（ユーザー視点）` / `<ハーネス名> での操作` / `落とし穴`** の4つの H2 をこの順で置く。
+3. **機能マップの土台を作る**: `<skills dir>/verify-<app>/features/README.md` と主要3〜5機能のファイルを作る。構成例は [`references/feature-map-example/`](references/feature-map-example/) を参考にし、各機能ファイルに **`サブ機能`・`到達方法（ユーザー視点）`・`<ハーネス名> での操作`・`落とし穴`** の4観点を漏れなく含める。
 4. **引き渡し前の実走証明**: 生成したスキル通りに「起動 → Doctor → 1機能の操作 → 証拠取得 → 後片付け → 証拠残存確認」を最後まで1回完走させる。失敗したら直し、失敗試行の残骸も掃除する。一度も走っていないスキルは下書きであって成果物ではない。代替環境で検証した場合は本来の環境との差分を明記する。
 
 ## 3. 保守・監査（Maintain）

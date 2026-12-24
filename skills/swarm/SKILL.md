@@ -26,7 +26,7 @@ disable-model-invocation: true
 
 N 個の `delegate_task` を `mode: "async"` と手順3の `target`（別名なら省略）で、1回の応答にまとめて起動する。書き込むワーカーおよび既定以外のブランチ・コミットを起点にするワーカーには、`t3-dispatch.md` に従って `isolation: "worktree"`（後者は `git fetch` + `git reset --hard <ref>` の指示付き）を与える。
 
-ブリーフはそれ単体で完結させる。先頭行は [`poteto-mode`](../poteto-mode/SKILL.md) の契約どおり `worker.md` の読み込み指示にし、続けてゴール、スコープ、担当スライスまたはレースのレーン、検証方法、報告の形を入れる。報告は `PASS` / `ISSUES` / `BLOCKED` のいずれかと証拠で返させる。不具合を証明できたワーカーは `ISSUES` とし、最初の1件だけでなく証明できたものを全部挙げる。
+ブリーフはそれ単体で完結させる（先頭行の `worker.md` 契約は `t3-dispatch.md` に従う）。続けてゴール、スコープ、担当スライスまたはレースのレーン、検証方法、報告の形を入れる。報告は `PASS` / `ISSUES` / `BLOCKED` のいずれかと証拠で返させる。不具合を証明できたワーカーは `ISSUES` とし、最初の1件だけでなく証明できたものを全部挙げる。
 
 ワーカーが脱落したら N-1 で続け、記録する。
 

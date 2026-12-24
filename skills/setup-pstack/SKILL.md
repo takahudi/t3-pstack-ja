@@ -5,12 +5,7 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
 
 # Setup pstack（モデルシートの構成）
 
-このスキルはモデルシートを作る。シートは2種類あり、セッション開始時は親プロバイダ別シートがあればそれ、なければ共通シートの1枚だけが丸ごと効く（ロール単位のマージはしない）。
-
-- 共通シート: `~/.config/t3-pstack-ja/models.md`（`$XDG_CONFIG_HOME` 設定時は `$XDG_CONFIG_HOME/t3-pstack-ja/models.md`）。どの親でも使う既定。
-- 親プロバイダ別シート（上書き用）: Claude Code は `${CLAUDE_CONFIG_DIR:-~/.claude}/t3-pstack-ja-models.md`、Codex は `${CODEX_HOME:-~/.codex}/t3-pstack-ja-models.md`、Antigravity は `$HOME/.gemini/config/t3-pstack-ja-models.md`（T3 の `GEMINI_HOME` ではなく実ホーム基準）。
-
-シートの解釈規則（エントリ文法・ファミリ判定・`inherit-parent`）は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) が単一情報源であり、ここでは書き出し手順だけを扱う。
+このスキルはモデルシートを作る。シートには共通シートと親プロバイダ別の上書きシートの2種類があり、解決順・パス・エントリ文法・ファミリ／ベンダ判定は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) が単一情報源である（セッション開始時は選ばれた1枚だけがファイル単位で効き、ロール単位のマージはしない）。ここでは書き出し手順だけを扱う。
 
 シートは `node <plugin root>/skills/setup-pstack/scripts/t3-sheet.mjs` が機械検証できる形でなければならない。判断は柔軟でよいが、出力ファイルの形はこのスキルの規約として厳密に守る。`<plugin root>` は本プラグインの `skills/` と `models.json` を含むディレクトリ。
 
@@ -22,7 +17,7 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
   - カンマ区切りリスト（通常は実ターゲットに2ファミリ以上、ただし `arena cross-judge pool` は `inherit-parent` / `auto` 不可かつ2ベンダ以上。`single vendor: allow` 時のみ1ベンダ・1要素以上可）: `arena runners` / `arena cross-judge pool` / `interrogate reviewers`
 - 単一ベンダ環境でユーザーが明示承認した場合のみ、任意行 `single vendor: allow` を追加できる（既定は省略または `single vendor: off`）。
 - 最終行に `session hook: on` または `session hook: off`。
-- 推論オプションは `xhigh` を上限とする。Opus 5.5 は標準速度で動かすため `fastMode` は書かない（T3 では有償の高速モード）。プロバイダが速度オプションを列挙しないモデル（Fable 5.2、Gemini 系）にも書かない。
+- 推論オプションは `xhigh` を上限とする。モデルを問わず標準速度で動かすため、有償の高速モードである `fastMode` は書かない（プロバイダが速度オプションを列挙しないモデルにも書かない）。
 
 各ロールの既定ターゲットは [`models.json`](../../models.json) の `tiers` と `roles` が単一情報源である。書き出すファイルの構文見本は次のとおり。
 

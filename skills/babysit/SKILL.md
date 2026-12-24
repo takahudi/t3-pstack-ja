@@ -53,7 +53,7 @@ Origin のリポジトリでは `watch-pr` は使えない。`origin pr view <pr
 - **`delegate_task` で起動された子は `watch_pull_request` を呼ばずループもしない。** 待ち状態を起動元へ報告して終わる。
 - `watch_pull_request` が無いセッションでは `drive` をターン内ループで回す。判定の head SHA・種別・理由が2時間変わらない、または通算3時間に達したら報告して止まる。
 
-### レビューコメントの取得（旧 `get-pr-comments`）
+### レビューコメントの取得
 
 T3 の `pull_request_read`（`include: ["threads", "comments"]`。解決済みスレッド件数も報告する `threads-only` 等では `includeResolved: true` を付ける）が使えるならそれを優先する。`conversation.nextCursor` がある場合は `cursor` で末尾まで全ページ取得し、`truncated` や `moreComments` で欠落が示された場合は下の CLI で該当箇所を補完する。使えない環境では CLI で次の2系統を取る。
 
