@@ -1831,7 +1831,8 @@ function renderSkillPage(name) {
     </button>
   `).join("");
 
-  const contentHtml = state.showRaw
+  const isCodeDoc = !currentDoc.path.endsWith(".md");
+  const contentHtml = state.showRaw || isCodeDoc
     ? `<pre class="raw-pre">${escapeHtml(currentDoc.raw)}</pre>`
     : `<div class="md-body">${renderMarkdown(stripFrontmatter(currentDoc.raw), currentDoc.path)}</div>`;
 

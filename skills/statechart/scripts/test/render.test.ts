@@ -18,10 +18,8 @@ for (const f of fs.readdirSync(path.join(here, "charts")))
   charts.push(path.join(here, "charts", f));
 for (const d of fs.readdirSync(path.join(here, "corpus")))
   charts.push(path.join(here, "corpus", d, "chart.mmd"));
-const guide = fs.readFileSync(path.join(here, "../../references/render.md"), "utf8");
-const css = guide.match(/```css\n([\s\S]*?)```/);
-assert.ok(css, "references/render.md has no css block");
-const theme = css[1];
+const theme = fs.readFileSync(path.join(here, "../../references/pele-theme.css"), "utf8");
+assert.ok(theme.trim().length > 0, "references/pele-theme.css is empty");
 const cache = path.join(
   process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), ".cache"),
   "statechart",
@@ -139,7 +137,7 @@ test("an arrow into a parent from its only way in stays out of the parent's titl
   assert.deepEqual(crossings, []);
 });
 
-test("the theme in references/render.md colors each class that the charts use", () => {
+test("the theme in references/pele-theme.css colors each class that the charts use", () => {
   assert.ok(classes.size > 0);
   for (const name of classes) assert.match(theme, new RegExp(`\\.pele \\.${name} rect \\{`), name);
 });
