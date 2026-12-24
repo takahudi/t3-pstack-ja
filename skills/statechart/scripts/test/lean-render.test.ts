@@ -20,10 +20,8 @@ const PELE_OPTS = { limit: 1_000_000, outputLimit: 8_000_000, maxEdges: 10_000 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const corpus = path.join(here, "lean-corpus");
-const guide = fs.readFileSync(path.join(here, "../../references/render.md"), "utf8");
-const cssMatch = guide.match(/```css\n([\s\S]*?)```/);
-assert.ok(cssMatch, "references/render.md has no css block");
-const theme = cssMatch[1];
+const theme = fs.readFileSync(path.join(here, "../../references/pele-theme.css"), "utf8");
+assert.ok(theme.trim().length > 0, "references/pele-theme.css is empty");
 
 const cache = path.join(
   process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), ".cache"),
@@ -111,7 +109,7 @@ test("encodeText breaks arbitrary runs of dashes and brackets", () => {
   }
 });
 
-test("references/render.md defines light and dark CSS rules for every Lean flowchart class", () => {
+test("references/pele-theme.css defines light and dark CSS rules for every Lean flowchart class", () => {
   const allLeanClasses = [
     "target",
     "goalRoot",

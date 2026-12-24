@@ -47,7 +47,10 @@ Origin のリポジトリでは `watch-pr` は使えない。`origin pr view <pr
 ### T3 の PR 監視
 
 - `drive` で `watch_pull_request` が使えるセッションでは、ループせずに監視へ登録する。人間にマージ判断を渡す通常の Babysit は `until: "checks"` を使い、マージやクローズまで自分で行動・見届けする明示指示があるときだけ `until: "merged"` を使う。
-- 登録直後および起床時の現状確認は、T3 の `pull_request_read`（`include: ["checks", "threads", "comments"]`）が使えるならそれを優先してブロッカー（競合・未解決スレッド・失敗チェック・進行中チェック）を検査する。ただし `pull_request_read` は `reviewDecision` や `mergeStateStatus` を返さず `checks.incomplete` が立つ場合もあるため、**マージ可能（完了）を宣言する直前や `checks.incomplete`・マージゲートが判定不能なときは、必ず `watch-pr --pr <番号> --status-only --timeout 120 --max-query-errors 2`（`--status-only` は常に終了コード `0` の `STATUS` で返るため出力 NDJSON の `rows` を検査する）またはフォージ側の承認・マージ状態確認を追加実行する**。**監視は PR がすでに持っている状態では起こしてくれない**ため、登録直後の1回確認を省略しない。まだ待つ状態ならターンを終え、起こされるたびに同じ確認を繰り返す。ブロッカーが0件かつ必須チェック・マージゲートに問題がないことを確認できたときだけ完了報告して止まる。
+- **登録直後・起床時の現状確認**:
+  - **監視は PR がすでに持っている状態では起こしてくれない**ため、登録直後の1回確認を省略しない。まだ待つ状態ならターンを終え、起こされるたびに同じ確認を繰り返す。
+  - T3 の `pull_request_read`（`include: ["checks", "threads", "comments"]`）が使える環境では、まずそれで競合・未解決スレッド・失敗チェック・進行中チェックを検査する。
+  - ただし `pull_request_read` は `reviewDecision` や `mergeStateStatus` を返さず `checks.incomplete` が立つ場合もある。**マージ可能（完了）を宣言する直前、または `checks.incomplete`・マージゲートが判定不能なときは、必ず `watch-pr --pr <番号> --status-only --timeout 120 --max-query-errors 2`（`--status-only` は常に終了コード `0` の `STATUS` で返るため出力 NDJSON の `rows` を検査する）またはフォージ側の承認・マージ状態確認を追加実行する**。ブロッカーが0件かつ必須チェック・マージゲートに問題がないことを確認できたときだけ完了報告して止まる。
 - 残りがレビュー沈静化待ちだけで `watch-pr` が使える環境なら、それを知らせるイベントは来ないので `--timeout 540` の1ラウンドだけ回す。
 - Babysit をやめるときは `unwatch_pull_request` で必ず解除する。
 - **`delegate_task` で起動された子は `watch_pull_request` を呼ばずループもしない。** 待ち状態を起動元へ報告して終わる。

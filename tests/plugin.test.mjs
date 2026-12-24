@@ -1079,7 +1079,23 @@ test("validateRepository detects documented skill/playbook count drift, poteto-h
     assert.ok(
       validateRepository(tmp).some((e) => /skills\/poteto-mode\/SKILL\.md: missing link to playbook "playbooks\/migration\.md"/.test(e)),
     );
+    writeFileSync(modePath, origMode.replace("`teach`・", ""));
+    assert.ok(
+      validateRepository(tmp).some((e) => /skills\/poteto-mode\/SKILL\.md: section 2 omits non-auto skill "teach"/.test(e)),
+    );
+    writeFileSync(modePath, origMode.replace("`teach`", "[`teach`](../teach/SKILL.md)"));
+    assert.ok(
+      validateRepository(tmp).some((e) => /skills\/poteto-mode\/SKILL\.md: section 2 lists "teach" as both routed and explicit-only/.test(e)),
+    );
     writeFileSync(modePath, origMode);
+
+    const peleCssPath = join(tmp, "skills", "statechart", "references", "pele-theme.css");
+    const origPeleCss = readFileSync(peleCssPath, "utf8");
+    writeFileSync(peleCssPath, ".pele { color: inherit; }\n");
+    assert.ok(
+      validateRepository(tmp).some((e) => /pele-theme\.css: missing required style rule "\.breaks"/.test(e)),
+    );
+    writeFileSync(peleCssPath, origPeleCss);
 
     assert.deepEqual(validateRepository(tmp), []);
   } finally {

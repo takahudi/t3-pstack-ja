@@ -369,9 +369,45 @@ export function validateRepository(root = ROOT) {
   const potetoModePath = join(skillsDir, "poteto-mode", "SKILL.md");
   if (existsSync(potetoModePath)) {
     const modeText = readFileSync(potetoModePath, "utf8");
+    const section2Match = modeText.match(/(?:^|\n)## 2\.[^\n]*\n([\s\S]*?)(?=\n## |$)/);
+    const section2 = section2Match ? section2Match[1] : "";
+    const manualDeclMatch = section2.match(/明示呼び出し専用スキル（([^）]+)）/);
+    const manualDeclared = new Set(
+      manualDeclMatch ? [...manualDeclMatch[1].matchAll(/`([a-z0-9-]+)`/g)].map((m) => m[1]) : [],
+    );
+    if (!section2 || !manualDeclMatch) {
+      errors.push("skills/poteto-mode/SKILL.md: missing section 2 or explicit-only skill list");
+    } else {
+      for (const dirName of skillDirs) {
+        if (AUTO_INVOCABLE_SKILLS.has(dirName)) continue;
+        const hasRoutedLink = section2.includes(`../${dirName}/SKILL.md`);
+        const isManual = manualDeclared.has(dirName);
+        if (!hasRoutedLink && !isManual) {
+          errors.push(
+            `skills/poteto-mode/SKILL.md: section 2 omits non-auto skill "${dirName}" (add a "../${dirName}/SKILL.md" routing link or list it as explicit-only)`,
+          );
+        } else if (hasRoutedLink && isManual) {
+          errors.push(
+            `skills/poteto-mode/SKILL.md: section 2 lists "${dirName}" as both routed and explicit-only`,
+          );
+        }
+      }
+    }
     for (const pbFile of playbookFiles) {
       if (!modeText.includes(`playbooks/${pbFile}`)) {
         errors.push(`skills/poteto-mode/SKILL.md: missing link to playbook "playbooks/${pbFile}"`);
+      }
+    }
+  }
+
+  const peleCssPath = join(skillsDir, "statechart", "references", "pele-theme.css");
+  if (!existsSync(peleCssPath)) {
+    errors.push("skills/statechart/references/pele-theme.css: missing extracted Pele theme stylesheet");
+  } else {
+    const peleCss = readFileSync(peleCssPath, "utf8");
+    for (const selector of [".pele", ".breaks", ".mayBreak", ".sorry", "@media (prefers-color-scheme: dark)"]) {
+      if (!peleCss.includes(selector)) {
+        errors.push(`skills/statechart/references/pele-theme.css: missing required style rule "${selector}"`);
       }
     }
   }
