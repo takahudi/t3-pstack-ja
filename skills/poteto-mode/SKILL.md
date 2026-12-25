@@ -32,7 +32,7 @@ description: "基本原則と実物検証に基づくエンジニアリング思
 
 ## 2. 状況に応じたスキルとガイドの選択
 
-タスクの性質に応じて必要な思考レンズやガイドを開く。対話・解説・形式検証・メタ改善などの明示呼び出し専用スキル（`teach`・`sharpen`・`reframe`・`formal-verification`・`statechart`・`no-prose`・`reflect`・`automate-me`・`poteto-help`）は通常作業で自動発火させず、ユーザーから指定されたときに `../<name>/SKILL.md` を開く。
+タスクの性質に応じて必要な思考レンズやガイドを開く。対話・解説・形式検証・メタ改善などの明示呼び出し専用スキル（`teach`・`naruhodo`・`sharpen`・`reframe`・`formal-verification`・`statechart`・`no-prose`・`reflect`・`automate-me`・`poteto-help`）は通常作業で自動発火させず、ユーザーから指定されたときに `../<name>/SKILL.md` を開く。
 
 - **設計・並列比較・レビュー・コード調査**
   - 境界をまたぐ設計 → [`architect`](../architect/SKILL.md) / 正解が割れる設計・実装の競作 → [`arena`](../arena/SKILL.md) / 独立スライス並列処理・レース → [`swarm`](../swarm/SKILL.md)
