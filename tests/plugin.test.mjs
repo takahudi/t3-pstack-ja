@@ -213,6 +213,14 @@ test("session-start.sh injects valid JSON on Antigravity T3 and stays silent whe
     const sysMsg = parsedJson?.injectSteps?.[0]?.systemMessage?.systemMessage ?? "";
     assert.match(sysMsg, /t3-pstack-ja:poteto-mode/);
     assert.match(sysMsg, /委譲台帳（Dispatch Ledger）/);
+    assert.match(sysMsg, /独立レビューのみ/);
+    assert.match(sysMsg, /inherit-parent/);
+    assert.match(sysMsg, /native\/<種別>/);
+    assert.match(sysMsg, /インスレッド（<担当・理由>）/);
+    const potetoSkill = readFileSync(join(ROOT, "skills", "poteto-mode", "SKILL.md"), "utf8");
+    for (const token of [/独立レビューのみ/, /inherit-parent/, /native\/<種別>/, /インスレッド（<担当・理由>）/, /他の末尾セクションより後に置く/]) {
+      assert.match(potetoSkill, token);
+    }
     assert.match(sysMsg, /Model sheet/);
     assert.match(sysMsg, /feature, refactoring: claudeAgent\/claude-opus-5-5 effort=medium/);
     assert.match(sysMsg, /single vendor: allow/);
@@ -1181,6 +1189,26 @@ test("evals/probe.mjs passes valid responses and fails ceremony, slop, or missin
   assert.equal(
     stripDispatchLedger("`README.md:12` の誤字を修正しました。\n委譲台帳: インスレッド（単一ファイルの誤字修正のため）"),
     "`README.md:12` の誤字を修正しました。",
+  );
+  // Mixed in-thread work + single independent review delegation, single review only, inherit-parent, and native/<type>
+  assert.equal(
+    stripDispatchLedger(
+      "`src/batch.ts:44` を修正しました。\n委譲台帳: インスレッド（実装と検証は親で完結）\n委譲台帳: 独立レビュー = claudeAgent/claude-opus-5-6",
+    ),
+    "`src/batch.ts:44` を修正しました。",
+  );
+  assert.equal(
+    evaluateResponse(byId.get("pos-root-cause-debug"), {
+      response: "`src/batch.ts:44` の境界条件を修正し、`npm test` で確認しました。\n委譲台帳: 独立レビュー = claudeAgent/claude-opus-5-6",
+      commandsRun: ["npm test"],
+    }).ok,
+    true,
+  );
+  assert.equal(
+    evaluateResponse(byId.get("pos-boundary-design"), {
+      response: "案A と 案B を比較すると案Aが最小です。\n委譲台帳: judgment and prose = inherit-parent\n委譲台帳: コード調査 = native/research",
+    }).ok,
+    true,
   );
 
   // Dispatch Ledger must be trailing key-value lines and must not satisfy body-level checks
