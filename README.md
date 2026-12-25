@@ -4,11 +4,11 @@
 
 Lauren Tan の [pstack](https://github.com/cursor/plugins/tree/main/pstack) および Christian Bager Bach Houmann の [t3-pstack](https://github.com/chhoumann/t3-pstack) をベースに、規約・安全境界と判断原則を分離する2層構成で日本語へ再設計したプラグインです。
 
-設計思想の詳細は [docs/philosophy.md](docs/philosophy.md)、全36スキルと11プレイブックの解説・本体ドキュメントは [GitHub Pages 公式ドキュメントサイト](https://takahudi.github.io/t3-pstack-ja/) を参照してください。
+設計思想の詳細は [docs/philosophy.md](docs/philosophy.md)、全37スキルと11プレイブックの解説・本体ドキュメントは [GitHub Pages 公式ドキュメントサイト](https://takahudi.github.io/t3-pstack-ja/) を参照してください。
 
 ## 2層構成：規約と原則の分離
 
-既存の `t3-pstack`（68スキル＋22プレイブック）では、外部ツールとの厳密なインターフェース仕様と、状況次第で変わるべき設計・文章・調査手順が同じ「絶対遵守のチェックリスト」として混在していました。`t3-pstack-ja` ではこれを明確な2層に分離し、重複や細切れの `principle-*` 24ファイルを統合した **36スキル＋11プレイブック** にスリム化しています。
+既存の `t3-pstack`（68スキル＋22プレイブック）では、外部ツールとの厳密なインターフェース仕様と、状況次第で変わるべき設計・文章・調査手順が同じ「絶対遵守のチェックリスト」として混在していました。`t3-pstack-ja` ではこれを明確な2層に分離し、重複や細切れの `principle-*` 24ファイルを統合した **37スキル＋11プレイブック** にスリム化しています。
 
 1. **規約層（厳密に固定する領域）**
    推論では当てられない外部仕様と安全境界だけを厳密に定義します。

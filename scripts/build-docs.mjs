@@ -295,7 +295,20 @@ const SKILL_GUIDES = [
     contractVsPrinciple:
       "規約: 実コード・一次記録に裏打ちされた正確な説明と、html_preview 確認後の html_render 出力。原則: 相手の現在地に合わせて認知負荷を階段状に積む教育設計。",
     prompt: "/t3-pstack-ja:teach このリポジトリのリアクティブ状態管理の仕組みを初心者にも腑に落ちる順で解説して",
-    related: ["how", "why", "reframe", "technical-writing"],
+    related: ["how", "why", "naruhodo", "reframe", "technical-writing"],
+    refs: [],
+  },
+  {
+    name: "naruhodo",
+    cat: "理解・対話",
+    subtitle: "説明・報告・調査まとめを図解主役・一次素材・ツールチップ／トグル付きの解説ページにする",
+    when: "コードベースに限らない仕様説明・調査レポート・チーム向け解説を、文字の壁ではなく開いた瞬間に分かる図解主役のページとして作りたいときに明示指定して使います。",
+    mechanism:
+      "文章量を抑えて中身に合わせた図解（インライン SVG / HTML+CSS）を毎回ゼロから設計し、詳細な補足はツールチップやトグルへ逃がします。取得可能な環境では一次データ・実スクショ・公式ロゴを取りに行き（絵文字禁止・線画アイコン）、未確認の数字は本文に入れず補足へ明記した上で、渡す前に実際の画面を目視検品します。",
+    contractVsPrinciple:
+      "規約: 明示呼び出し専用（自動露出・自動ルーティングなし）、未確認数値の本文混入禁止、T3 の html_preview → html_render（または単体 HTML／アーティファクト）での出力前目視検品。原則: 文章量削減・ゼロから描く図解・一次素材の活用による視覚的理解の最大化。",
+    prompt: "/t3-pstack-ja:naruhodo 新しい権限モデルと移行手順をチーム向けに開いた瞬間に分かる図解ページにして",
+    related: ["teach", "technical-writing", "unslop"],
     refs: [],
   },
   {
@@ -729,6 +742,7 @@ const skillsData = SKILL_GUIDES.map((guide) => {
 const EXPECTED_MANUAL_SKILLS = [
   "automate-me",
   "formal-verification",
+  "naruhodo",
   "no-prose",
   "poteto-help",
   "reflect",

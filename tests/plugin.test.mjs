@@ -1017,8 +1017,8 @@ test("validateRepository detects documented skill/playbook count drift, poteto-h
   try {
     const readmePath = join(tmp, "README.md");
     const origReadme = readFileSync(readmePath, "utf8");
-    writeFileSync(readmePath, origReadme.replace("全36スキルと11プレイブック", "全99スキルと11プレイブック"));
-    assert.ok(validateRepository(tmp).some((e) => /README\.md: states 99 skills, actual skills\/ count is 36/.test(e)));
+    writeFileSync(readmePath, origReadme.replace("全37スキルと11プレイブック", "全99スキルと11プレイブック"));
+    assert.ok(validateRepository(tmp).some((e) => /README\.md: states 99 skills, actual skills\/ count is 37/.test(e)));
     writeFileSync(readmePath, origReadme);
 
     const helpPath = join(tmp, "skills", "poteto-help", "SKILL.md");
@@ -1064,14 +1064,14 @@ test("validateRepository detects documented skill/playbook count drift, poteto-h
     assert.ok(
       buildErrs.some((e) => /scripts\/build-docs\.mjs: referenced path does not exist: skills\/statechart\/references\/missing\.md/.test(e)),
     );
-    assert.ok(buildErrs.some((e) => /scripts\/build-docs\.mjs: states 99 skills, actual skills\/ count is 36/.test(e)));
+    assert.ok(buildErrs.some((e) => /scripts\/build-docs\.mjs: states 99 skills, actual skills\/ count is 37/.test(e)));
     assert.ok(buildErrs.some((e) => /scripts\/build-docs\.mjs: PLAYBOOKS paths mismatch actual playbooks\/ \(10 vs 11\)/.test(e)));
     writeFileSync(buildPath, origBuild);
 
     const philPath = join(tmp, "docs", "philosophy.md");
     const origPhil = readFileSync(philPath, "utf8");
-    writeFileSync(philPath, origPhil.replace("残り34スキル", "残り99スキル"));
-    assert.ok(validateRepository(tmp).some((e) => /docs\/philosophy\.md: states 99 non-auto skills, actual count is 34/.test(e)));
+    writeFileSync(philPath, origPhil.replace("残り35スキル", "残り99スキル"));
+    assert.ok(validateRepository(tmp).some((e) => /docs\/philosophy\.md: states 99 non-auto skills, actual count is 35/.test(e)));
     writeFileSync(philPath, origPhil);
 
     const modePath = join(tmp, "skills", "poteto-mode", "SKILL.md");

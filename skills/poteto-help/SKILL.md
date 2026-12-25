@@ -22,7 +22,7 @@ disable-model-invocation: true
 - **良いプロンプト**: ゴールと反証可能な完了条件を書き、手順やスキル列をマイクロマネジメントしない（[`references/prompting.md`](references/prompting.md)）。会話の途中で切り替えるときは「新しいタスク」と伝える。
 - **コスト抑制**: `setup-pstack` で予算を下げる、安価な親チャットで `inherit-parent` を使う、パネルリストを短くする、`poteto-mode` を規模のある作業に絞る。
 
-## 3. 全36スキルと11プレイブックの対応表
+## 3. 全37スキルと11プレイブックの対応表
 
 基本は `poteto-mode` に任せ、特定の働きを明示的に増減したいときだけ個別スキルを指定する。表にないスキルが同じ `skills/` 配下にあればフロントマターの `description` で振り分ける。
 
@@ -45,6 +45,7 @@ disable-model-invocation: true
 | 現在のコード構造・実行フロー・責務配置を解明する | [`how`](../how/SKILL.md) |
 | git・PR・Issue の一次記録から設計意図や閾値の根拠を辿る | [`why`](../why/SKILL.md) |
 | `how` と `why` を束ね、段階的な SVG/HTML 図解付きの HTML と平易な言葉で解説する | [`teach`](../teach/SKILL.md) |
+| 説明・報告・調査まとめを、図解主役・一次素材・ツールチップ／トグル付きの解説ページにする | [`naruhodo`](../naruhodo/SKILL.md) |
 | スコープを広げず専門家の視点と検証条件でプロンプトを深める | [`sharpen`](../sharpen/SKILL.md) |
 | 専門用語と隣接分野の類推を裏取り付きで示し問題を捉え直す | [`reframe`](../reframe/SKILL.md) |
 | 最近の作業文脈や期間内の出荷成果を履歴と実状態から復元する | [`recall`](../recall/SKILL.md) |
@@ -65,7 +66,7 @@ disable-model-invocation: true
 | セッションの教訓を既存スキルへの編集案へ還元する | [`reflect`](../reflect/SKILL.md) |
 | 会話履歴から自分専用の `<handle>-mode` スキルを作る | [`automate-me`](../automate-me/SKILL.md) |
 
-**紛らわしい使い分け**: `how`（仕組み）／`why`（経緯）／`teach`（両方を平易解説）。`interrogate`（実行で実証した不具合のみ）／`deep-review`（2軸の静的深層監査）／`blast-radius`（差分外の安全前提実証）。`arena`（同課題の競作＋接ぎ木）／`swarm`（分割網羅またはレース）。`recall`（過去スレッド横断・期間成果）／`ketchup`（本チャットの差分キャッチアップ）。`correct`（失敗から構造防御）／`no-prose`（既存散文の棚卸しと削減）。`benchmark-checklist`（速度・資源の数値）／`experiment-checklist`（精度・評価スコア・集計値と本番制約）。
+**紛らわしい使い分け**: `how`（仕組み）／`why`（経緯）／`teach`（両方を平易解説）／`naruhodo`（コードに限らない説明・報告・まとめの図解主役ページ生成）。`interrogate`（実行で実証した不具合のみ）／`deep-review`（2軸の静的深層監査）／`blast-radius`（差分外の安全前提実証）。`arena`（同課題の競作＋接ぎ木）／`swarm`（分割網羅またはレース）。`recall`（過去スレッド横断・期間成果）／`ketchup`（本チャットの差分キャッチアップ）。`correct`（失敗から構造防御）／`no-prose`（既存散文の棚卸しと削減）。`benchmark-checklist`（速度・資源の数値）／`experiment-checklist`（精度・評価スコア・集計値と本番制約）。
 
 **11のプレイブック（`poteto-mode` が自動選択、コマンドなし）**: [`code-and-design.md`](../poteto-mode/playbooks/code-and-design.md)（実装・リファクタ・試作・段階計画）、[`migration.md`](../poteto-mode/playbooks/migration.md)（パリティ移行・無停止変更）、[`bug-and-forensics.md`](../poteto-mode/playbooks/bug-and-forensics.md)（バグ修正・調査・フォレンジック）、[`perf-and-hillclimb.md`](../poteto-mode/playbooks/perf-and-hillclimb.md)（性能改善・ヒルクライム）、[`data-and-ml.md`](../poteto-mode/playbooks/data-and-ml.md)（大規模データパイプライン・ML／LLM 実験ループ）、[`opening-a-pr.md`](../poteto-mode/playbooks/opening-a-pr.md)（PR 作成）、[`shipping.md`](../poteto-mode/playbooks/shipping.md)（検証済みスタックの順次出荷）、[`autonomous-run.md`](../poteto-mode/playbooks/autonomous-run.md)（自律ループ・Autopilot）、[`session-handoff.md`](../poteto-mode/playbooks/session-handoff.md)（セッション引き継ぎ・一時停止・完了整理）、[`worktree-cleanup.md`](../poteto-mode/playbooks/worktree-cleanup.md)（worktree 安全整理）、[`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md)（スキル執筆・盲検評価）。5つの基本原則は [`poteto-mode`](../poteto-mode/SKILL.md) と [`principles.md`](../poteto-mode/references/principles.md) に集約されている。
 

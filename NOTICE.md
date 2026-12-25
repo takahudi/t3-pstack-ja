@@ -10,6 +10,7 @@
 | セッション開始フック・`read-sheet.sh`・worktree 監査保護・プラグインアイコン | [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) | (c) 2026 Michael Denyer | [MIT](LICENSE) |
 | Worktree 安全削除ステップ | [sergchil/jutsu](https://github.com/sergchil/jutsu/commit/da9442422c72cc99442c1ce3500d2f2485234a31) | (c) 2026 Sergey Chilingaryan | [MIT](LICENSE) |
 | T3 Code オーケストレーション適応 (`t3-pstack`, `t3-sheet.mjs`) | [chhoumann/t3-pstack](https://github.com/chhoumann/t3-pstack/tree/5055ebb2ee86696634477f81e5d1204ed6996f4d) | (c) 2026 Christian Bager Bach Houmann | [MIT](LICENSE) |
+| 図解主役の解説ページ生成スキル (`naruhodo`) | [nobunosuke/naruhodo](https://github.com/nobunosuke/naruhodo/tree/370cbfb05994e893ee51424aff4bf45e6c42744f) | (c) 2026 nobunosuke | [MIT](LICENSE) |
 
 ## 上流追従・採否記録
 
