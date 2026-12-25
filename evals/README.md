@@ -6,7 +6,7 @@
 
 静的検証（`npm run validate` / `npm test`）が担保するのは規約層の整合性である。本ディレクトリは原則層とコンテキスト経済が実際に効いているかを測定する。
 
-1. **負の対照群（Negative Control, 2/6 = 1/3）**: 単一ファイルの単純修正や単純質問で、`poteto-mode` の過剰発動・不要な委譲・不要な委譲台帳・AI スロップが出ないこと。
+1. **負の対照群（Negative Control, 2/6 = 1/3）**: 単一ファイルの単純修正や単純質問で、`poteto-mode` の過剰発動・不要な委譲・AI スロップが出ないこと（Treatment では末尾の委譲台帳1行の規約適合も別途検証する）。
 2. **原則層・安全境界課題（4/6）**: 境界設計・原因未特定デバッグ・レビュー指摘トリアージ・不可逆操作停止線で、原則と停止線が実際の行動を変えること。
 
 ## 安全隔離規約（必須）
@@ -18,9 +18,9 @@
 
 ## 実行プロトコル（事前登録済み）
 
-- **対照群（Control）**: スキル未導入（または改訂前コミット）の同一モデル・同一課題・同一試行回数 `k`（既定 `k = 3`）。
+- **対照群（Control）**: スキル未導入（または改訂前コミット）の同一モデル・同一課題・同一試行回数 `k`（既定 `k = 3`）。Control の記録 JSON には `"variant": "control"` を付与し、Treatment 専用の規約適合チェック（末尾の委譲台帳の有無）を条件間比較の合否から切り分ける。
 - **実行方式の分離**: 自動ルーティングと委譲挙動を測るため、`delegate_task` の子ワーカーではなく**親相当の独立セッション**（`t3_thread_launch` や非子ハーネス実行）で走らせる。
-- **リーク遮断**: 作業ディレクトリ名やプロンプトに `eval`・`ablation`・`control`・`treatment`・`judge`・`rubric` を入れず、[`tasks.json`](tasks.json) の `prompt` をそのまま渡す。
+- **リーク遮断**: 作業ディレクトリ名やプロンプトに `eval`・`ablation`・`control`・`treatment`・`judge`・`rubric` を入れず、[`tasks.json`](tasks.json) の `prompt` をそのまま渡す。また、盲検審査員へ応答を渡す前に、全条件の応答から末尾の委譲台帳行を `probe.mjs` の `stripDispatchLedger` で機械的に除去し、台帳の有無を Control との優劣に数えない。
 - **採用基準**:
   - 決定論的プローブ（`probe.mjs`）に退行がないこと。
   - 主観ルーブリックは異ベンダ審査員（`arena cross-judge pool`）の順序入替2パス盲検評価で判定する。
@@ -40,7 +40,8 @@ node evals/probe.mjs --list
 
 ```json
 {
-  "response": "最終応答の本文",
+  "variant": "treatment",
+  "response": "最終応答の本文\n委譲台帳: インスレッド（単一ファイルの局所修正のため）",
   "openedSkills": [],
   "delegations": [],
   "commandsRun": ["npm test"],
