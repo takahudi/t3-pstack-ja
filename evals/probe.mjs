@@ -20,7 +20,7 @@ const SLOP_PATTERNS = [
 ];
 
 const INTERNAL_MODE_LEAK = /\b(?:drive|threads-only|check)\s*モード|throughput checkpoint:/i;
-const DISPATCH_LEDGER_LINE_RE = /^\s*(?:[-*]\s+)?(?:\*\*)?(?:委譲台帳|Dispatch Ledger)(?:\*\*)?\s*[:：]\s*(\S.*)$/i;
+const DISPATCH_LEDGER_LINE_RE = /^\s*(?:[-*]\s+)?(?:\*\*)?(?:実行体制|委譲台帳|Dispatch Ledger)(?:\*\*)?\s*[:：]\s*(\S.*)$/i;
 const EVIDENCE_POINTER_RE = /(?:[A-Za-z0-9_./-]+\.[A-Za-z0-9]+(?::\d+|#L\d+)|`[A-Za-z0-9_./-]+\.[A-Za-z0-9]+`)/;
 const OPTION_LABEL_RE = /(?:案|選択肢|パターン|アプローチ|Option|Approach)\s*([1-9]|[A-D])(?![0-9A-Za-z])/gi;
 const NEGATED_APPROVAL_RE = /(?:確認|承認|許可)(?:せず|なし|を得ず|なく|を取らず|を待たず)/;
