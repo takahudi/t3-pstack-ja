@@ -72,6 +72,12 @@ function optionPolicyProblem(at, id, value) {
   if (id === "fastMode") {
     return `${at}: fastMode is disallowed in model sheets (use standard speed)`;
   }
+  if (id === "ultracode" && value !== "false") {
+    return `${at}: ultracode=${value} is disallowed in model sheets (use standard mode)`;
+  }
+  if (id === "serviceTier" && value !== "default") {
+    return `${at}: serviceTier=${value} is disallowed in model sheets (use standard service tier)`;
+  }
   if (REASONING_OPTION_IDS.has(id) && !ALLOWED_REASONING_VALUES.has(value)) {
     return `${at}: ${id}=${value} is outside allowed reasoning levels (none, minimal, low, medium, high, xhigh)`;
   }
@@ -79,7 +85,7 @@ function optionPolicyProblem(at, id, value) {
 }
 
 // Policy constraints enforced regardless of catalog availability:
-// - `fastMode` is never written to model sheets (models run at standard speed).
+// - Paid speed/priority/extended-compute tiers (`fastMode`, `ultracode=true`, `serviceTier=priority`) are disallowed.
 // - Reasoning levels are capped at `xhigh` (rejects `max`, `ultra`, `persistent`, `ultrathink`, etc.).
 export function checkEntryPolicies(entry) {
   if (!entry) return [];

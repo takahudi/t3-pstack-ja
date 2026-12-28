@@ -50,6 +50,52 @@ const PLUGIN_ITEMS = [
 
 export const TARGET_KINDS = ["antigravity", "claude", "codex"];
 const INSTALL_RECEIPT = ".t3-pstack-ja-install.json";
+const SEMVER_DIR_RE = /^(\d+)\.(\d+)\.(\d+)$/;
+
+// Codex hashes every distributed file for hook trust, and repeated installs copy trees up to 5x;
+// keep repository-only test suites and large corpora out of user plugin directories.
+export function shouldCopyDistributedPath(srcPath) {
+  const rel = relative(REPO_ROOT, resolve(srcPath)).split(sep).join("/");
+  if (rel === "skills/statechart/scripts/test" || rel.startsWith("skills/statechart/scripts/test/")) {
+    return false;
+  }
+  if (
+    rel.endsWith(".test.ts") ||
+    rel.endsWith(".test.mjs") ||
+    rel.endsWith(".test-helper.ts") ||
+    rel.endsWith("/types.compile.ts") ||
+    rel.endsWith("/.prettierrc.json")
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function compareSemverDesc(a, b) {
+  const pa = a.match(SEMVER_DIR_RE).slice(1).map(Number);
+  const pb = b.match(SEMVER_DIR_RE).slice(1).map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pb[i] - pa[i];
+  }
+  return 0;
+}
+
+// Keeps `currentVersion` plus at most `keepPrevious` latest prior SemVer directories
+// so active sessions keep their resolved plugin root while older versions do not pile up.
+export function pruneVersionCache(versionParentDir, currentVersion, keepPrevious = 1) {
+  if (!existsSync(versionParentDir)) return [];
+  const otherVersions = readdirSync(versionParentDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && SEMVER_DIR_RE.test(d.name) && d.name !== currentVersion)
+    .map((d) => d.name)
+    .sort(compareSemverDesc);
+  const removed = [];
+  for (const oldVer of otherVersions.slice(keepPrevious)) {
+    const target = join(versionParentDir, oldVer);
+    rmSync(target, { recursive: true, force: true });
+    removed.push(target);
+  }
+  return removed;
+}
 
 // Normalizes --target values (strings, possibly comma-separated) into a validated kind list.
 export function parseTargetFilter(values) {
@@ -180,7 +226,7 @@ function copyPluginTree(dest, extraMeta = {}) {
     if (!existsSync(src)) {
       throw new Error(`missing required plugin file: ${src}`);
     }
-    cpSync(src, join(dest, item), { recursive: true });
+    cpSync(src, join(dest, item), { recursive: true, filter: shouldCopyDistributedPath });
   }
   writeJsonAtomic(join(dest, INSTALL_RECEIPT), {
     name: PLUGIN_NAME,
@@ -228,6 +274,7 @@ function registerClaude(t, version) {
   }
   settings.enabledPlugins[CLAUDE_PLUGIN_KEY] = true;
   writeJsonAtomic(t.settingsPath, settings);
+  pruneVersionCache(dirname(t.dest), version);
 }
 
 function unregisterClaude(t) {
@@ -346,7 +393,7 @@ export function codexMarketplaceSourcePath(agentsMarketplacePath, marketplaceDir
   return `./${rel}`;
 }
 
-function registerCodex(t) {
+function registerCodex(t, version) {
   const sourcePath = codexMarketplaceSourcePath(t.agentsMarketplacePath, t.marketplaceDir);
   if (lstatExists(t.legacyCacheRoot)) rmSync(t.legacyCacheRoot, { recursive: true, force: true });
   copyPluginTree(t.marketplaceDir);
@@ -383,6 +430,7 @@ function registerCodex(t) {
   const nextToml = cleaned ? `${cleaned}\n\n${block}\n` : `${block}\n`;
   mkdirSync(dirname(t.configTomlPath), { recursive: true });
   writeFileSync(t.configTomlPath, nextToml, "utf8");
+  pruneVersionCache(dirname(t.dest), version);
 }
 
 function unregisterCodex(t) {
@@ -478,7 +526,7 @@ export function runInstall({ env = process.env, dryRun = false, log = console.lo
       } else if (t.kind === "claude") {
         registerClaude(t, version);
       } else if (t.kind === "codex") {
-        registerCodex(t);
+        registerCodex(t, version);
       }
       log(`installed (${t.label}): ${t.dest}`);
     }

@@ -4,7 +4,7 @@
 // repository with no checks configured gets a verdict instead of retrying
 // forever (#151, #152, #153), and a BLOCKED read stops the watcher only once
 // it has held for 60 seconds (#223).
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, it } from "node:test";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
@@ -14,9 +14,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { type CliRuntime, main } from "./cli.ts";
 import {
+  expect,
   type FakeReaderOptions,
   fakeReader,
   passingCheck,
@@ -727,19 +729,27 @@ console.log(JSON.stringify(value));
     );
     chmodSync(gh, 0o755);
     const entry = join(dir, "entry.ts");
+    const here = dirname(fileURLToPath(import.meta.url));
     writeFileSync(
       entry,
-      `import { main } from ${JSON.stringify(join(import.meta.dir, "cli.ts"))}; process.exitCode = await main(process.argv.slice(2));\n`
+      `import { main } from ${JSON.stringify(join(here, "cli.ts"))}; process.exitCode = await main(process.argv.slice(2));\n`
     );
-    const result = spawnSync(
-      process.execPath,
-      [entry, ...single, "--max-query-errors", "1", ...extra],
-      {
-        encoding: "utf8",
-        timeout: 10_000,
-        env: { PATH: `${bin}:${process.env.PATH}`, WATCH_FIXTURE: scenario },
-      }
-    );
+    const runArgs =
+      "bun" in process.versions
+        ? [entry, ...single, "--max-query-errors", "1", ...extra]
+        : [
+            "--disable-warning=ExperimentalWarning",
+            entry,
+            ...single,
+            "--max-query-errors",
+            "1",
+            ...extra,
+          ];
+    const result = spawnSync(process.execPath, runArgs, {
+      encoding: "utf8",
+      timeout: 10_000,
+      env: { PATH: `${bin}:${process.env.PATH}`, WATCH_FIXTURE: scenario },
+    });
     return {
       status: result.status,
       verdicts: result.stdout

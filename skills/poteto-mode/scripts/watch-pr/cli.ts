@@ -1,10 +1,6 @@
+import { existsSync, realpathSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
-import {
-  Command,
-  CommanderError,
-  InvalidArgumentError,
-  Option,
-} from "commander";
+import { fileURLToPath } from "node:url";
 import {
   GhGitHubReader,
   WatcherQueryError,
@@ -21,6 +17,7 @@ import {
 import { renderJson, renderPretty } from "./render.ts";
 import type * as T from "./types.ts";
 import { nonEmpty, parsePrNumber } from "./types.ts";
+
 export interface CliOptions {
   readonly owner: string | null;
   readonly repo: string | null;
@@ -31,133 +28,235 @@ export interface CliOptions {
   readonly pretty: boolean;
   readonly polling: T.PollingOptions;
 }
+
+class CliExitError extends Error {
+  readonly exitCode: 0 | 64;
+  constructor(exitCode: 0 | 64, message = "") {
+    super(message);
+    this.name = "CliExitError";
+    this.exitCode = exitCode;
+  }
+}
+
+const HELP_TEXT = `Usage: watch-pr [options]
+
+Watch one pull request, a connected stack, or an immutable queued stack.
+JSON (NDJSON while polling) is the default; --pretty renders human text.
+
+Options:
+  --owner <owner>             GitHub repository owner
+  --repo <repo>               GitHub repository name
+  --pr <number>               pull request number
+  --stack                     watch the connected open stack
+  --queued-stack              watch the captured stack until all PRs merge
+  --stack-prs <n,...>         frozen bottom-to-top queue (queued mode only)
+  --interval <seconds>        poll interval (default: 60)
+  --sweep-interval <seconds>  whole-stack sweep interval (default: 300)
+  --timeout <seconds>         deadline; 0 disables it (default: 0)
+  --max-query-errors <count>  consecutive query-error budget (default: 5)
+  --status-only               print one status table and exit 0
+  --allow-draft               do not treat a draft as a merge gate
+  --settle <seconds>          hold READY until other accounts' review activity has been quiet this long (default: 300)
+  --pretty                    render human text instead of JSON
+  -h, --help                  display help for command
+`;
+
 function positiveNumber(value: string): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0)
-    throw new InvalidArgumentError("must be greater than zero");
+    throw new Error("must be greater than zero");
   return parsed;
 }
 function nonNegativeNumber(value: string): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed < 0)
-    throw new InvalidArgumentError("must be zero or greater");
+    throw new Error("must be zero or greater");
   return parsed;
 }
 function positiveInteger(value: string): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed <= 0)
-    throw new InvalidArgumentError("must be a positive integer");
+    throw new Error("must be a positive integer");
   return parsed;
 }
 function prNumber(value: string): T.PrNumber {
   try {
     return parsePrNumber(Number(value.replace(/^#/, "")));
   } catch {
-    throw new InvalidArgumentError("must be a positive integer");
+    throw new Error("must be a positive integer");
   }
 }
 function stackPrList(value: string): T.NonEmpty<T.PrNumber> {
   const numbers = value.split(",").map((part) => prNumber(part.trim()));
   if (new Set(numbers).size !== numbers.length)
-    throw new InvalidArgumentError("contains a duplicate PR");
+    throw new Error("contains a duplicate PR");
   const parsed = nonEmpty(numbers);
-  if (parsed === null) throw new InvalidArgumentError("cannot be empty");
+  if (parsed === null) throw new Error("cannot be empty");
   return parsed;
 }
-interface RawOptions {
-  readonly owner?: string;
-  readonly repo?: string;
-  readonly pr?: T.PrNumber;
-  readonly stack: boolean;
-  readonly queuedStack: boolean;
-  readonly stackPrs?: T.NonEmpty<T.PrNumber>;
-  readonly interval: number;
-  readonly sweepInterval: number;
-  readonly timeout: number;
-  readonly maxQueryErrors: number;
-  readonly statusOnly: boolean;
-  readonly allowDraft: boolean;
-  readonly settle: number;
-  readonly pretty: boolean;
-}
+
 export function parseArgs(
   argv: readonly string[],
   io: Pick<CliRuntime, "stdout" | "stderr">
 ): CliOptions {
-  const program = new Command("watch-pr")
-    .description(
-      "Watch one pull request, a connected stack, or an immutable queued stack.\nJSON (NDJSON while polling) is the default; --pretty renders human text."
-    )
-    .configureOutput({ writeOut: io.stdout, writeErr: io.stderr })
-    .exitOverride()
-    .option("--owner <owner>", "GitHub repository owner")
-    .option("--repo <repo>", "GitHub repository name")
-    .option("--pr <number>", "pull request number", prNumber)
-    .addOption(
-      new Option("--stack", "watch the connected open stack")
-        .default(false)
-        .conflicts("queuedStack")
-    )
-    .option(
-      "--queued-stack",
-      "watch the captured stack until all PRs merge",
-      false
-    )
-    .option(
-      "--stack-prs <n,...>",
-      "frozen bottom-to-top queue (queued mode only)",
-      stackPrList
-    )
-    .option("--interval <seconds>", "poll interval", positiveNumber, 60)
-    .option(
-      "--sweep-interval <seconds>",
-      "whole-stack sweep interval",
-      positiveNumber,
-      300
-    )
-    .option(
-      "--timeout <seconds>",
-      "deadline; 0 disables it",
-      nonNegativeNumber,
-      0
-    )
-    .option(
-      "--max-query-errors <count>",
-      "consecutive query-error budget",
-      positiveInteger,
-      5
-    )
-    .option("--status-only", "print one status table and exit 0", false)
-    .option("--allow-draft", "do not treat a draft as a merge gate", false)
-    .option(
-      "--settle <seconds>",
-      "hold READY until other accounts' review activity has been quiet this long since the latest push, opening, or ready for review; 0 disables it",
-      nonNegativeNumber,
-      300
-    )
-    .option("--pretty", "render human text instead of JSON", false);
-  program.parse(argv, { from: "user" });
-  const raw = program.opts<RawOptions>();
-  if (raw.stackPrs !== undefined && !raw.queuedStack)
-    program.error("error: --stack-prs requires --queued-stack");
+  const usageError = (message: string): never => {
+    io.stderr(`error: ${message}\n`);
+    throw new CliExitError(64, message);
+  };
+  const parseValue = <V>(
+    spec: string,
+    rawVal: string | undefined,
+    fn: (v: string) => V
+  ): V => {
+    if (rawVal === undefined) usageError(`option '${spec}' argument missing`);
+    try {
+      return fn(rawVal);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      return usageError(
+        `option '${spec}' argument '${rawVal}' is invalid. ${reason}`
+      );
+    }
+  };
+
+  let owner: string | null = null;
+  let repo: string | null = null;
+  let pr: T.PrNumber | null = null;
+  let stack = false;
+  let queuedStack = false;
+  let stackPrs: T.NonEmpty<T.PrNumber> | undefined;
+  let interval = 60;
+  let sweepInterval = 300;
+  let timeout = 0;
+  let maxQueryErrors = 5;
+  let statusOnly = false;
+  let allowDraft = false;
+  let settle = 300;
+  let pretty = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (token === "-h" || token === "--help") {
+      io.stdout(HELP_TEXT);
+      throw new CliExitError(0);
+    }
+    if (!token.startsWith("-")) {
+      usageError(`too many arguments: '${token}'`);
+    }
+    const eqIdx = token.indexOf("=");
+    const flag = eqIdx >= 0 ? token.slice(0, eqIdx) : token;
+    const takeVal = (): string | undefined =>
+      eqIdx >= 0 ? token.slice(eqIdx + 1) : argv[++i];
+    const ensureNoInlineValue = (): void => {
+      if (eqIdx >= 0)
+        usageError(`option '${flag}' does not take an argument`);
+    };
+
+    switch (flag) {
+      case "--owner":
+        owner = parseValue("--owner <owner>", takeVal(), (v) => v);
+        break;
+      case "--repo":
+        repo = parseValue("--repo <repo>", takeVal(), (v) => v);
+        break;
+      case "--pr":
+        pr = parseValue("--pr <number>", takeVal(), prNumber);
+        break;
+      case "--stack":
+        ensureNoInlineValue();
+        stack = true;
+        break;
+      case "--queued-stack":
+        ensureNoInlineValue();
+        queuedStack = true;
+        break;
+      case "--stack-prs":
+        stackPrs = parseValue(
+          "--stack-prs <n,...>",
+          takeVal(),
+          stackPrList
+        );
+        break;
+      case "--interval":
+        interval = parseValue(
+          "--interval <seconds>",
+          takeVal(),
+          positiveNumber
+        );
+        break;
+      case "--sweep-interval":
+        sweepInterval = parseValue(
+          "--sweep-interval <seconds>",
+          takeVal(),
+          positiveNumber
+        );
+        break;
+      case "--timeout":
+        timeout = parseValue(
+          "--timeout <seconds>",
+          takeVal(),
+          nonNegativeNumber
+        );
+        break;
+      case "--max-query-errors":
+        maxQueryErrors = parseValue(
+          "--max-query-errors <count>",
+          takeVal(),
+          positiveInteger
+        );
+        break;
+      case "--status-only":
+        ensureNoInlineValue();
+        statusOnly = true;
+        break;
+      case "--allow-draft":
+        ensureNoInlineValue();
+        allowDraft = true;
+        break;
+      case "--settle":
+        settle = parseValue(
+          "--settle <seconds>",
+          takeVal(),
+          nonNegativeNumber
+        );
+        break;
+      case "--pretty":
+        ensureNoInlineValue();
+        pretty = true;
+        break;
+      default:
+        usageError(`unknown option '${flag}'`);
+    }
+  }
+
+  if (stack && queuedStack) {
+    usageError(
+      "option '--stack' cannot be used with option '--queued-stack'"
+    );
+  }
+  if (stackPrs !== undefined && !queuedStack) {
+    usageError("--stack-prs requires --queued-stack");
+  }
+
   return {
-    owner: raw.owner ?? null,
-    repo: raw.repo ?? null,
-    pr: raw.pr ?? null,
-    mode: raw.queuedStack ? "queued-stack" : raw.stack ? "stack" : "single",
-    stackPrs: raw.stackPrs ?? [],
-    statusOnly: raw.statusOnly,
-    pretty: raw.pretty,
+    owner,
+    repo,
+    pr,
+    mode: queuedStack ? "queued-stack" : stack ? "stack" : "single",
+    stackPrs: stackPrs ?? [],
+    statusOnly,
+    pretty,
     polling: {
-      interval: raw.interval,
-      sweepInterval: raw.sweepInterval,
-      timeout: raw.timeout,
-      maxQueryErrors: raw.maxQueryErrors,
-      allowDraft: raw.allowDraft,
-      settle: raw.settle,
+      interval,
+      sweepInterval,
+      timeout,
+      maxQueryErrors,
+      allowDraft,
+      settle,
     },
   };
 }
+
 export interface CliRuntime {
   readonly reader: T.GitHubReader;
   readonly clock: WatchClock;
@@ -186,8 +285,8 @@ export async function main(
   try {
     options = parseArgs(argv, runtime);
   } catch (error) {
-    if (!(error instanceof CommanderError)) throw error;
-    return error.exitCode === 0 ? 0 : 64;
+    if (!(error instanceof CliExitError)) throw error;
+    return error.exitCode;
   }
   const render = options.pretty ? renderPretty : renderJson;
   const emit = (verdict: T.ProgressVerdict): void =>
@@ -228,4 +327,12 @@ export async function main(
         });
   runtime.stdout(render(verdict));
   return verdict.exitCode;
+}
+
+const invoked =
+  process.argv[1] && existsSync(process.argv[1])
+    ? realpathSync(process.argv[1])
+    : null;
+if (invoked === fileURLToPath(import.meta.url)) {
+  process.exitCode = await main(process.argv.slice(2));
 }

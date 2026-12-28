@@ -1,8 +1,9 @@
-import { describe, expect, it } from "bun:test";
+import { describe, it } from "node:test";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   ChecksUnavailable,
   WatcherQueryError,
@@ -17,6 +18,7 @@ import {
   resolveReviewThreads,
 } from "./github.ts";
 import {
+  expect,
   fakeReader,
   failedCheck,
   passingCheck,
@@ -458,12 +460,16 @@ describe("context and stack discovery", () => {
 
   it("terminates when an unrelated fork opens main against main", () => {
     // Bound the subprocess so this regression reports a failure instead of hanging the suite.
-    const program = `import { orderStack } from ${JSON.stringify(import.meta.dir + "/github.ts")};
+    const here = dirname(fileURLToPath(import.meta.url));
+    const program = `import { orderStack } from ${JSON.stringify(join(here, "github.ts"))};
       console.log(JSON.stringify(orderStack(${JSON.stringify(context)}, [
         { number: 41, headRefName: "main", baseRefName: "main", isCrossRepository: true },
         { number: 42, headRefName: "feature", baseRefName: "main", isCrossRepository: false }
       ])));`;
-    const child = spawnSync(process.execPath, ["-e", program], { encoding: "utf8", timeout: 2000 });
+    const evalArgs = "bun" in process.versions
+      ? ["-e", program]
+      : ["--disable-warning=ExperimentalWarning", "--input-type=module", "-e", program];
+    const child = spawnSync(process.execPath, evalArgs, { encoding: "utf8", timeout: 4000 });
     expect(child.error).toBeUndefined();
     expect(child.status).toBe(0);
     expect(JSON.parse(child.stdout).map((item: { number: number }) => item.number)).toEqual([42]);
@@ -472,6 +478,7 @@ describe("context and stack discovery", () => {
   it("requests and parses fork identity from gh before stack discovery", () => {
     const directory = mkdtempSync(join(tmpdir(), "watch-pr-fork-"));
     try {
+      const here = dirname(fileURLToPath(import.meta.url));
       writeFileSync(join(directory, "gh"), `#!/bin/sh
 case "$*" in
   *number,headRefName,baseRefName,isCrossRepository*) ;;
@@ -479,10 +486,13 @@ case "$*" in
 esac
 printf '%s\\n' '[{"number":42,"headRefName":"feature","baseRefName":"main","isCrossRepository":true}]'
 `, { mode: 0o755 });
-      const program = `import { GhGitHubReader } from ${JSON.stringify(import.meta.dir + "/github.ts")};
+      const program = `import { GhGitHubReader } from ${JSON.stringify(join(here, "github.ts"))};
         console.log(JSON.stringify(await new GhGitHubReader().openPullRequests({ owner: "owner", repo: "repo" })));`;
-      const child = spawnSync(process.execPath, ["-e", program], {
-        encoding: "utf8", timeout: 2000,
+      const evalArgs = "bun" in process.versions
+        ? ["-e", program]
+        : ["--disable-warning=ExperimentalWarning", "--input-type=module", "-e", program];
+      const child = spawnSync(process.execPath, evalArgs, {
+        encoding: "utf8", timeout: 4000,
         env: { ...process.env, PATH: directory + ":" + process.env.PATH },
       });
       expect(child.error).toBeUndefined();

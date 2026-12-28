@@ -69,9 +69,10 @@ export function validateRepository(root = ROOT) {
   const claudePath = join(root, ".claude-plugin", "plugin.json");
   const codexPath = join(root, ".codex-plugin", "plugin.json");
   const marketplacePath = join(root, ".claude-plugin", "marketplace.json");
+  const agentsMarketplacePath = join(root, ".agents", "plugins", "marketplace.json");
   const hooksRootPath = join(root, "hooks.json");
 
-  for (const p of [pkgPath, agyPath, claudePath, codexPath, marketplacePath, hooksRootPath]) {
+  for (const p of [pkgPath, agyPath, claudePath, codexPath, marketplacePath, agentsMarketplacePath, hooksRootPath]) {
     if (!existsSync(p)) errors.push(`missing manifest: ${rel(p)}`);
   }
   if (errors.length > 0) return errors;
@@ -81,6 +82,7 @@ export function validateRepository(root = ROOT) {
   const claude = JSON.parse(readFileSync(claudePath, "utf8"));
   const codex = JSON.parse(readFileSync(codexPath, "utf8"));
   const marketplace = JSON.parse(readFileSync(marketplacePath, "utf8"));
+  const agentsMarketplace = JSON.parse(readFileSync(agentsMarketplacePath, "utf8"));
   const hooksRoot = JSON.parse(readFileSync(hooksRootPath, "utf8"));
 
   if (typeof pkg.version !== "string" || !/^\d+\.\d+\.\d+$/.test(pkg.version)) {
@@ -108,6 +110,26 @@ export function validateRepository(root = ROOT) {
       if (entry?.version !== pkg.version) {
         errors.push(
           `.claude-plugin/marketplace.json: plugins[${i}].version "${entry?.version}" != package.json version "${pkg.version}"`,
+        );
+      }
+    });
+  }
+  if (agentsMarketplace.name !== PLUGIN_NAME) {
+    errors.push(`.agents/plugins/marketplace.json: name must be "${PLUGIN_NAME}", got "${agentsMarketplace.name}"`);
+  }
+  if (!Array.isArray(agentsMarketplace.plugins) || agentsMarketplace.plugins.length === 0) {
+    errors.push(`.agents/plugins/marketplace.json: plugins must be a non-empty array`);
+  } else {
+    agentsMarketplace.plugins.forEach((entry, i) => {
+      if (entry?.name !== PLUGIN_NAME) {
+        errors.push(
+          `.agents/plugins/marketplace.json: plugins[${i}].name must be "${PLUGIN_NAME}", got "${entry?.name}"`,
+        );
+      }
+      const srcPath = entry?.source?.path;
+      if (typeof srcPath !== "string" || !srcPath.startsWith("./") || !existsSync(resolve(root, srcPath))) {
+        errors.push(
+          `.agents/plugins/marketplace.json: plugins[${i}].source.path must be a valid "./"-prefixed relative path, got ${JSON.stringify(srcPath)}`,
         );
       }
     });
@@ -163,6 +185,51 @@ export function validateRepository(root = ROOT) {
           if (fams.size < 2) {
             errors.push(`models.json tier "${tier}": list tier must span >= 2 model families`);
           }
+        }
+      }
+    }
+
+    const ROLE_KEY_RE = /^[a-z][a-z ,-]*[a-z]$/;
+    const retiredSet = new Set();
+    if (!Array.isArray(models.retired)) {
+      errors.push("models.json: retired must be an array");
+    } else {
+      for (const r of models.retired) {
+        if (typeof r !== "string" || !ROLE_KEY_RE.test(r)) {
+          errors.push(`models.json retired: invalid role key ${JSON.stringify(r)}`);
+        } else if (retiredSet.has(r)) {
+          errors.push(`models.json retired: duplicate entry "${r}"`);
+        } else {
+          retiredSet.add(r);
+        }
+      }
+    }
+
+    if (!Array.isArray(models.roles) || models.roles.length === 0) {
+      errors.push("models.json: roles must be a non-empty array");
+    } else {
+      const seenRoles = new Set();
+      const tiersObj = models.tiers && typeof models.tiers === "object" ? models.tiers : {};
+      for (const [idx, entry] of models.roles.entries()) {
+        const roleKey = entry?.role;
+        const tierKey = entry?.tier;
+        const skillName = entry?.skill;
+        if (typeof roleKey !== "string" || !ROLE_KEY_RE.test(roleKey)) {
+          errors.push(`models.json roles[${idx}]: invalid lowercase role key ${JSON.stringify(roleKey)}`);
+        } else {
+          if (seenRoles.has(roleKey)) {
+            errors.push(`models.json roles[${idx}]: duplicate role "${roleKey}"`);
+          }
+          seenRoles.add(roleKey);
+          if (retiredSet.has(roleKey)) {
+            errors.push(`models.json roles[${idx}]: active role "${roleKey}" also appears in retired`);
+          }
+        }
+        if (typeof tierKey !== "string" || !(tierKey in tiersObj)) {
+          errors.push(`models.json roles[${idx}] ("${roleKey}"): references unknown tier ${JSON.stringify(tierKey)}`);
+        }
+        if (typeof skillName !== "string" || !existsSync(join(root, "skills", skillName, "SKILL.md"))) {
+          errors.push(`models.json roles[${idx}] ("${roleKey}"): references missing skill ${JSON.stringify(skillName)}`);
         }
       }
     }
@@ -506,7 +573,7 @@ export function validateRepository(root = ROOT) {
     const full = join(root, relFile);
     if (!existsSync(full)) continue;
     const text = readFileSync(full, "utf8");
-    const staleModel = text.match(/\b(?:Opus 5\.5|Fable 5\.2)\b/);
+    const staleModel = text.match(/\b(?:Opus 5\.[56]|Sonnet 5\.[56]|Fable 5\.2|GPT 6\.[13])\b/);
     if (staleModel) {
       errors.push(`${relFile}: hardcodes specific model generation "${staleModel[0]}" in prose (keep policy prose model-agnostic)`);
     }

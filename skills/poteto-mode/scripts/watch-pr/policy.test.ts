@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, it } from "node:test";
 import { WatcherQueryError } from "./github.ts";
 import {
   applyQueueSnapshot,
@@ -14,6 +14,7 @@ import {
   selectTierMajorStackDecision,
 } from "./policy.ts";
 import {
+  expect,
   fakeReader,
   failedCheck,
   passingCheck,

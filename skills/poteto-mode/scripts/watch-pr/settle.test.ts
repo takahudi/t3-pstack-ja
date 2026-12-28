@@ -1,6 +1,7 @@
-import { describe, expect, it } from "bun:test";
+import { describe, it } from "node:test";
 import { main } from "./cli.ts";
 import {
+  expect,
   fakeReader,
   pendingCheck,
   type FakeReaderOptions,
