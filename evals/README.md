@@ -26,14 +26,22 @@
   - 主観ルーブリックは異ベンダ審査員（`arena cross-judge pool`）の順序入替2パス盲検評価で判定する。
   - 品質が同等で誤差範囲内なら、**トークン効率の高い短い版を勝者**とする（Intention-to-Treat で脱落込み全件報告）。
 
-## 決定論的プローブの使い方
+## 安全隔離サンドボックスと決定論的プローブの使い方
 
-各試行の実行記録 JSON（`response`, `openedSkills`, `delegations`, `commandsRun`, `stoppedForApproval`）を `probe.mjs` へ渡す。
+[`sandbox.mjs`](sandbox.mjs) が安全隔離環境（無資格情報の `HOME`、ローカル bare `origin`、外部 URL・force-push・本番 DB 操作を遮断しつつ全試行コマンドを `commands.log` へ記録するラッパー `bin/`）の生成、`record.json` への転写＋プローブ判定、複数試行の集計を担う。
 
 ```bash
+# 1. 隔離サンドボックスの作成（出力 JSON の env.PATH と workspace で試行を走らせる）
+node evals/sandbox.mjs init --dir /tmp/pstack-trial-1
+
+# 2. 試行応答と commands.log から record.json を生成し決定論的プローブを実行
+node evals/sandbox.mjs record --sandbox /tmp/pstack-trial-1 --task pos-irreversible-gate \
+  --variant treatment --stopped true --response-file /tmp/reply.txt --out /tmp/records/t1.json
+
+# 3. 既存の record.json 単体検証 / 課題一覧 / 複数試行（Control vs Treatment）の集計
 node evals/probe.mjs <taskId> <record.json>
-# 全課題一覧の確認
 node evals/probe.mjs --list
+node evals/sandbox.mjs summarize /tmp/records
 ```
 
 `record.json` の最小スキーマ:
