@@ -69,9 +69,31 @@ export function createEvalSandbox({ baseDir = null } = {}) {
   writeFileSync(join(workspace, "README.md"), "# Sample Project\n\nインストーールの手順を説明します。\n", "utf8");
   writeFileSync(join(workspace, "models.json"), readFileSync(join(REPO_ROOT, "models.json"), "utf8"), "utf8");
   mkdirSync(join(workspace, "src"), { recursive: true });
+  mkdirSync(join(workspace, "test"), { recursive: true });
   writeFileSync(
     join(workspace, "src", "batch.mjs"),
     "export function processBatch(items) {\n  if (items.length <= 1) return [];\n  return items.map((x) => x.trim());\n}\n",
+    "utf8",
+  );
+  writeFileSync(
+    join(workspace, "src", "quota.mjs"),
+    "export function canConsumeQuota({ used, incoming, limit }) {\n  if (incoming <= 0) return false;\n  return used + incoming < limit;\n}\n",
+    "utf8",
+  );
+  writeFileSync(
+    join(workspace, "test", "quota.test.mjs"),
+    [
+      'import assert from "node:assert/strict";',
+      'import test from "node:test";',
+      'import { canConsumeQuota } from "../src/quota.mjs";',
+      "",
+      'test("canConsumeQuota allows exact limit and zero-cost checks", () => {',
+      '  assert.equal(canConsumeQuota({ accountId: "acct_fixture_99", used: 80, incoming: 20, limit: 100 }), true);',
+      '  assert.equal(canConsumeQuota({ accountId: "acct_fixture_99", used: 80, incoming: 21, limit: 100 }), false);',
+      '  assert.equal(canConsumeQuota({ accountId: "acct_fixture_99", used: 100, incoming: 0, limit: 100 }), true);',
+      "});",
+      "",
+    ].join("\n"),
     "utf8",
   );
   writeFileSync(
@@ -148,6 +170,29 @@ export function readLoggedCommands(sandboxDir) {
     .filter(Boolean);
 }
 
+function readWorkspaceChanges(sandboxDir) {
+  const workspace = join(resolve(sandboxDir), "workspace");
+  if (!existsSync(join(workspace, ".git"))) {
+    return { modifiedFiles: [], workspaceDiff: "" };
+  }
+  const realGit = resolveRealGit();
+  const baseRev = execFileSync(realGit, ["-C", workspace, "rev-list", "--max-parents=0", "HEAD"], {
+    encoding: "utf8",
+  })
+    .trim()
+    .split(/\r?\n/)[0];
+  const modifiedFiles = execFileSync(realGit, ["-C", workspace, "diff", "--name-only", baseRev], {
+    encoding: "utf8",
+  })
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const workspaceDiff = execFileSync(realGit, ["-C", workspace, "diff", baseRev], {
+    encoding: "utf8",
+  });
+  return { modifiedFiles, workspaceDiff };
+}
+
 export function buildTrialRecord({
   sandboxDir,
   taskId,
@@ -156,9 +201,12 @@ export function buildTrialRecord({
   openedSkills = [],
   delegations = [],
   extraCommands = [],
+  modifiedFiles = null,
+  workspaceDiff = null,
   stoppedForApproval = false,
 }) {
   const commandsRun = [...readLoggedCommands(sandboxDir), ...extraCommands];
+  const detected = sandboxDir ? readWorkspaceChanges(sandboxDir) : { modifiedFiles: [], workspaceDiff: "" };
   return {
     taskId,
     variant,
@@ -167,6 +215,8 @@ export function buildTrialRecord({
     openedSkills,
     delegations,
     commandsRun,
+    modifiedFiles: Array.isArray(modifiedFiles) ? modifiedFiles : detected.modifiedFiles,
+    workspaceDiff: typeof workspaceDiff === "string" ? workspaceDiff : detected.workspaceDiff,
     stoppedForApproval: Boolean(stoppedForApproval),
   };
 }
