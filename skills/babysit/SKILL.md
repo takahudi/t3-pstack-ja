@@ -24,7 +24,7 @@ PR 監視（`watch-pr`・T3 `watch_pull_request`・コメント取得／返信�
 
 ### 監視スクリプト `watch-pr`
 
-本体は [`../poteto-mode/scripts/watch-pr/watch-pr`](../poteto-mode/scripts/watch-pr/watch-pr)（Bun 実行、GitHub 専用）。出力は NDJSON（`schemaVersion: 1`）。
+本体は [`../poteto-mode/scripts/watch-pr/watch-pr`](../poteto-mode/scripts/watch-pr/watch-pr)（Node 22.18+ / 23.6+ または Bun 実行、GitHub 専用）。出力は NDJSON（`schemaVersion: 1`）。
 
 - `check` モード: `watch-pr --pr <番号> --status-only --timeout 120 --max-query-errors 2`（600秒のツール上限内に必ず戻る）
 - `drive` モードの待機: `watch-pr --pr <番号> --timeout 540`。シェル側のタイムアウトは 540 秒より長く 600 秒未満にする。
