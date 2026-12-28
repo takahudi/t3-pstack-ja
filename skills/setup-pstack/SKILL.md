@@ -17,7 +17,7 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
   - カンマ区切りリスト（通常は実ターゲットに2ファミリ以上、ただし `arena cross-judge pool` は `inherit-parent` / `auto` 不可かつ2ベンダ以上。`single vendor: allow` 時のみ1ベンダ・1要素以上可）: `arena runners` / `arena cross-judge pool` / `interrogate reviewers`
 - 単一ベンダ環境でユーザーが明示承認した場合のみ、任意行 `single vendor: allow` を追加できる（既定は省略または `single vendor: off`）。
 - 最終行に `session hook: on` または `session hook: off`。
-- 推論オプションは `xhigh` を上限とする。モデルを問わず標準速度で動かすため、有償の高速モードである `fastMode` は書かない（プロバイダが速度オプションを列挙しないモデルにも書かない）。
+- 推論オプションは `xhigh` を上限とする。モデルを問わず標準速度・標準枠で動かすため、有償の高速・優先・拡張計算オプション（`fastMode`、`serviceTier=priority`、`ultracode=true`）は書かない（プロバイダが列挙しないオプションも書かない）。
 
 各ロールの既定ターゲットは [`models.json`](../../models.json) の `tiers` と `roles` が単一情報源である。書き出すファイルの構文見本は次のとおり。
 
