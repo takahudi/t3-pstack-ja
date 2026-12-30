@@ -43,26 +43,25 @@
   - 同一ファミリにも候補がない場合：通常の作業ロールは `target` を省略してフォールバックした事実を応答に明記する。一方、必須の独立審査・クロスジャッジでは `target` 省略で親モデルへフォールバックせず、`single vendor: allow` オプトインがなければ `BLOCKED: independent review` と報告する。
   - 有償の高速・優先・拡張計算オプション（`fastMode`、`serviceTier=priority`、`ultracode=true`）は渡さない（モデルを問わず標準速度・標準枠で動かす）。推論レベルは `xhigh` を上限とする。
 
-## 2. `delegate_task` と Worktree 分離の契約
+## 2. 委譲の判断基準・`delegate_task`・Worktree 分離の契約
 
-- **基本パラメータ**:
-  - `mode: "async"` を基本とし、それぞれ一意でリトライ時に安定した `clientRequestId` を付与し、返却された `taskId` を保持する。
-  - 稼働中の子タスクがある間は、子の完了でスレッドが自動で再開されるため、`task_status` や `sleep` によるポーリングは行わない。
-  - 子エージェントは親の会話履歴を持たないため、対象パスはすべて**絶対パス**で渡す（大きなファイル本文をプロンプトへ直接貼り付けず、ファイルパスを渡す）。
+- **委譲する3条件（儀式的な単発委譲をしない）**:
+  - 委譲は **(1) 異ベンダ／新鮮な目による独立性が必要（審査・監査・競作）、(2) 独立した書き込み境界の並列実行で壁時計時間が縮む、(3) 大量ログ・大規模探索・複数スレッド採掘など生データが親のコンテキスト窓を汚す** のいずれかを満たすときに限定する。親の文脈で一貫して扱える数ファイル規模の調査・実装・修正はインスレッドで完結させる。
+- **基本パラメータとブリーフ先頭契約**:
+  - `mode: "async"` を基本とし、一意でリトライ時に安定した `clientRequestId` を付与し `taskId` を保持する（稼働中の子がある間は完了で自動起床するためポーリングしない）。
+  - 子は親の会話履歴を持たないため、対象パスはすべて**絶対パス**で渡す（大きな本文の丸貼りはしない）。
   - ブリーフ1行目は `まず <poteto-mode ディレクトリの絶対パス>/worker.md を読んで従うこと（見つからない場合は ${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/、${CODEX_HOME:-~/.codex}/plugins/、${T3CODE_HOME:-~/.t3}/userdata/providers/antigravity/*/config/plugins/ 配下の skills/poteto-mode/worker.md を読むこと）。` とする。
 - **ターン終了時の再開保証**:
-  - 子の完了でスレッドが自動で起きるのは、稼働中の子がある間だけである。稼働中の子が1つもなくなると、このスレッドを再開できるのはユーザー、`watch_pull_request` の監視、このスレッドに紐づく `schedule_task`、`t3_background_wait` で待つシェルに限られる。
-  - ターンを終える前に、着手可能なすべての作業単位について `delegate_task` の子を起動するか、待機理由とこのスレッドを再開させる契機をタスクリストまたはトラッカーへ記録する。いずれもない着手可能な作業を残したままターンを終えない。
-  - 着手可能な作業単位がユーザー待ちだけになった状態でターンを終えたなら、それは停止である。1ラウンド完了したかのように報告せず、停止としてユーザーへ伝える。
+  - 稼働中の子が1つもなくなると、スレッドを再開できるのはユーザー、`watch_pull_request`、このスレッドに紐づく `schedule_task`、`t3_background_wait` で待つシェルに限られる。
+  - ターンを終える前に、着手可能なすべての作業単位について `delegate_task` の子を起動するか、待機理由と再開契機をタスクリストまたはトラッカーへ記録する。ユーザー待ちだけが残った状態で終える場合は、完了ではなく停止として報告する。
 - **Worktree 分離（書き込み競合の防止）**:
-  - T3 ハーネスの規約どおり、シェルやブリーフ内で子のチェックアウト（手動の `git worktree add`）は作らず、チェックアウト分離は `delegate_task` の `isolation: "worktree"` に一本化する。
-  - 親が一切ファイルを編集せず、単一の実装ワーカーだけが動く場合は `isolation: "shared"` でよい。
-  - 複数の書き込みワーカーを並列起動する場合、または親や他ワーカーと並行して動く場合は `isolation: "worktree"` を指定する。T3 は親の `HEAD` コミットから新しい worktree とブランチを作成するため、**土台となる未コミット変更は起動前に必ずコミットする**。
-  - **別コミット・PR head・未コミット変更を別 worktree で検証する場合**: 親チェックアウトの `HEAD` 以外を起点にするワーカーは、読み取り専用でも `isolation: "worktree"` で起動し、作業前に `git fetch` と `git reset --hard <ref>` で対象のコミットまたは ref へ合わせるようブリーフで指示する。未コミット変更を含めて別 worktree のワーカーに検証させる場合は、親で `git diff --binary HEAD` のパッチとスコープ内の新規未追跡ファイルを揃えて各 worktree へ反映させ、対象ファイル集合が一致していることを確認してから作業させる。
-  - **非 git ワークスペース等で `isolation: "worktree"` が使えない場合**: 同一ツリーでの並列書き込みは行わず、候補ごとに出力先ディレクトリ（`/tmp/<slug>/candidate-<n>/` 等）を物理的に分けるか、直列で実行する。
-  - T3 が管理する worktree ブランチ名は実行中に変わり得るため、`isolation: "worktree"` のワーカーには応答末尾に `pwd`・`git branch --show-current`・`git rev-parse HEAD` の出力を添えさせ、レビュー後に `git merge <branch>` で取り込む。
+  - チェックアウト分離は `delegate_task` の `isolation: "worktree"` に一本化する（手動の worktree 作成はしない）。親が一切編集せず単一ワーカーだけが動く場合のみ `isolation: "shared"` でよい。
+  - 並列ライターや親・他ワーカーと並行して動く場合は `isolation: "worktree"` を指定する。T3 は親の `HEAD` から新しい worktree とブランチを作るため、**土台の未コミット変更は起動前に必ずコミットする**。
+  - **別コミット・PR head・未コミット変更を別 worktree で検証する場合**: 親の `HEAD` 以外を起点にするワーカーは読み取り専用でも `isolation: "worktree"` で起動し、`git fetch` と `git reset --hard <ref>` で対象へ合わせるよう指示する。未コミット変更を含めて検証させる場合は、親で `git diff --binary HEAD` のパッチとスコープ内の新規未追跡ファイルを各 worktree へ反映し、対象ファイル集合の一致を確認してから作業させる。
+  - **非 git 環境**: `isolation: "worktree"` が使えない場合は、出力先ディレクトリ（`/tmp/<slug>/candidate-<n>/` 等）を物理分離するか直列で実行する。
+  - T3 管理の worktree ブランチ名は実行中に変わり得るため、`isolation: "worktree"` のワーカーには応答末尾に `pwd`・`git branch --show-current`・`git rev-parse HEAD` を添えさせ、確認後に `git merge <branch>` で取り込む。
 - **放棄・交代時の確実な停止**:
-  - ワーカーをやり直す場合や最終コミット・PR 作成へ進む前は、残存ワーカーが裏でファイルを書き換えないよう `task_cancel` を呼び、`task_status` が完了状態（`hasPendingChildRuns` なし）になることを確認してから作業ツリーを操作する。
+  - ワーカーのやり直しや最終コミット・PR 作成へ進む前は、`task_cancel` を呼び `task_status` が完了状態（`hasPendingChildRuns` なし）になることを確認してから作業ツリーを操作する。
 
 ## 3. 応答末尾の実行体制（Dispatch Ledger）
 
