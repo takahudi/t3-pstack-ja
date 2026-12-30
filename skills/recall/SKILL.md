@@ -34,33 +34,12 @@ disable-model-invocation: true
 - `t3_thread_read`: 既定は新しい順。最初から読むなら `afterPosition: -1` から `nextPosition` を辿る。`maxCharsPerItem`（上限 20000）で1項目の長さを抑える。エージェントが実際に何を実行し何に失敗したかが答えを左右する場合は、`view: "activity"` で全項目を読む。
 - 現在のスレッド・評価用やテスト用のスレッドなど明らかなノイズは読み飛ばす。
 
-### 現在の状態による検証
+### 現在の状態による検証と期間集計の罠
 
-PR の現在状態は、T3 の `list_thread_pull_requests` / `pull_request_read` が使える環境ではそれを優先し、ブランチ名からの横断検索や非 T3 環境ではフォージ CLI（`gh` 等）と git を使う。
-
-```bash
-gh pr view <番号> --json state,mergedAt,headRefName,baseRefName,url
-gh pr list --state all --head <branch> --json number,state,mergedAt,url
-git branch -a --list '*<branch>*'
-git merge-base --is-ancestor <sha> origin/<default-branch> && echo merged-into-default
-git log origin/<default-branch> --oneline --grep='Revert' --since=<開始日>
-git status --porcelain
-```
-
-### 期間成果サマリのコミット取得
-
-```bash
-EMAIL=$(git config user.email)
-git fetch origin
-git log origin/<default-branch> --no-merges --author="$EMAIL" \
-  --since='<開始日時 ISO 8601>' --until='<終了日時 ISO 8601>' \
-  --date=iso-strict --format='%h%x09%ad%x09%s'
-```
-
-- 「今週」「先月」は、タイムゾーン付きの具体的な日時範囲に解決してから実行し、報告に実際の範囲を書く。
-- `--since` / `--until` はコミッタ日時で絞る。リベースされたコミットはコミッタ日時が作成時とずれるので、`%ad`（author date）で窓内かを再確認する。
-- 既定ブランチに到達したものを「出荷済み」とする。未マージのブランチにある作業は、求められたときだけ別枠で示す。
-- 未コミットの変更は成果に含めない。
+- **現在状態で裏を取る**: スレッドの主張は T3 の PR ツール（`list_thread_pull_requests` / `pull_request_read`）またはフォージ CLI・git（ブランチ残存・既定ブランチへのマージ到達・`Revert` コミットの有無・未コミット状態）で必ず現行状態と突き合わせる。
+- **期間成果サマリのコミット集計**:
+  - 「今週」「先月」はタイムゾーン付きの ISO 8601 日時範囲に解決して報告に明記し、`origin/<default-branch>` に到達した本人の `--no-merges` コミットだけを出荷済みとする（未マージブランチは求められたときだけ別枠、未コミット変更は除外）。
+  - `git log --since/--until` はコミッタ日時で絞るため、リベースされたコミットは `%ad`（author date）で対象期間内かを必ず再確認する。
 
 ## 3. 原則
 
@@ -75,6 +54,4 @@ git log origin/<default-branch> --no-merges --author="$EMAIL" \
 
 - **出荷された中身で束ねる**: コミットを1件ずつ並べず、振る舞いやアーキテクチャの変化ごとにまとめる。フォーマット・import 整理・軽微なリネームだけのコミットは省く。
 - **機能として書き、動機を推測しない**: 何が変わったかを書く。なぜやったかはコミットや PR に書かれていない限り補わない。
-- **形**: 実際の日付範囲、ステータス更新にそのまま使える短い要約、主要な変化に限った数項目の箇条書き。
-
-どちらのモードも [`unslop`](../unslop/SKILL.md) の基準で書き、公開の場に出す前に私的な文脈を取り除く。
+- **形**: 実際の日付範囲、ステータス更新にそのまま使える短い要約、主要な変化に限った数項目の箇条書き（公開の場に出す前に私的な文脈を取り除く）。

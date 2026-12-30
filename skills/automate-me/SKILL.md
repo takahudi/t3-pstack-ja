@@ -40,7 +40,7 @@ disable-model-invocation: true
 - **粒度の手本**: [`poteto-mode`](../poteto-mode/SKILL.md) は粒度の参考として読むだけで、内容は写さない。ユーザーの規則は poteto-mode の規則とは別物である。
 - **参照で済ませる**: ユーザーが頼る他のスキルや原理文書は、抜粋を貼らずパスで参照する。
 - **主語**: 命令文では作者の名前ではなく「ユーザー」と書く。
-- **スキル作成の作法**: [`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md) の執筆原則に従い、ハーネスにスキル作成スキル（`skill-creator` など）があれば併用する。文面は [`unslop`](../unslop/SKILL.md) で推敲する。
+- **スキル作成の作法**: [`eval-and-skills.md`](../poteto-mode/playbooks/eval-and-skills.md) の執筆原則に従い、ハーネスにスキル作成スキル（`skill-creator` など）があれば併用する。
 
 ### 配置とフロントマター（規約）
 
