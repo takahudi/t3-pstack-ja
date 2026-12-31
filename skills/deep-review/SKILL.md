@@ -18,7 +18,7 @@ disable-model-invocation: true
 
 `delegate_task`・worktree・モデル解決は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 
-- モデルは `interrogate reviewers` 行から、`t3-dispatch.md` の異ベンダ審査・フォールバック・`single vendor: allow` 規約に従って**親（実装者）と異なるベンダを優先した上で異なるモデルファミリの2つ**を選ぶ（`interrogate reviewers` 内だけで異ベンダが不足する場合は `arena cross-judge pool` の異ベンダ実ターゲットから補完し、`single vendor: allow` かつ1要素リスト時は同一ターゲットを2軸それぞれに使う）。
+- モデルは `interrogate reviewers` 行から、`t3-dispatch.md` の異ベンダ審査・フォールバック・`single vendor: allow` 規約に従って**親（実装者）と異なるベンダへ絞った上で異なるモデルファミリの2つ**を選ぶ（`interrogate reviewers` 内だけで異ベンダが不足する場合は `arena cross-judge pool` の異ベンダ実ターゲットから補完する。異ベンダが1社1ファミリのみの2ベンダ環境では親と同ベンダを混ぜずその候補を2軸それぞれへ独立ブリーフで割り当て、`single vendor: allow` かつ1要素リスト時は同一ターゲットを2軸それぞれに使う）。
 - 2つの `delegate_task`（`mode: "async"`, `role: "review"`, 読み取り専用）を1回の応答で並列起動する。
 - ブリーフは `t3-dispatch.md` の `worker.md` 1行目契約に加え、`<plugin root>/agents/deep-reviewer.md` と**担当軸の参照ファイルだけ**を指定する（親の本ファイルや反対側の軸は読ませない）。
   - 軸A（正確性・セキュリティ・DevEx・機能フラグ）: `<plugin root>/skills/deep-review/references/axis-correctness.md`

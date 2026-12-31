@@ -16,7 +16,7 @@
   - **Autopilot-stack**: スタック構成を許可し、独立検証と CI グリーン（マージ可能状態）で停止して**一切自動マージしない**。リベース時の検証引き継ぎは [`shipping.md`](shipping.md) の `git patch-id` と実差分・依存境界の確認条件に従う。
 - **オーナーと独立検証の分離**:
   - 各オーナーは `${XDG_STATE_HOME:-~/.local/state}/t3-pstack-ja/` 配下の [`show-me-your-work`](../../show-me-your-work/SKILL.md) ログへ記録しながら `deslop`・テスト・PR 作成・自己検証を行う。親はオーナーのブリーフに「手順が指定するサブエージェント（`show-me-your-work` 3.2 の異ベンダ監査者など）に限って起動してよい（孫ワーカーはリーフのまま）」と明記する。
-  - コード完成時の SHA に対し、親は実装に関与していない独立ベリファイア群（[`swarm`](../../swarm/SKILL.md) 経由で `interrogate reviewers` の複数モデルファミリへラウンドロビン割り当て）で実物面の動作証明を取る。CI グリーンだけでは絶対にマージしない。
+  - コード完成時の SHA に対し、親は実装に関与していない独立ベリファイア群（[`swarm`](../../swarm/SKILL.md) 経由で `interrogate reviewers` から親と異なるベンダへ絞った複数モデルファミリへラウンドロビン割り当て。異ベンダ審査・`single vendor: allow`・`BLOCKED: independent review` は [`t3-dispatch.md`](../references/t3-dispatch.md) 準拠）で実物面の動作証明を取る。CI グリーンだけでは絶対にマージしない。
   - 既存テストの削除・`skip`・閾値緩和・検査設定の allowlist 追加など「ゲートを緩める変更」は、独立ベリファイアの裏付けと親の承認を必須とし、オペレーターの事前承認がない限り `Autopilot-full` でも自動マージせずマージ可能状態で止める。
 - **マージ直前のスマート衝突判定**: `trunk` 進行のたびに無闇なリベースはしない。マージ直前に `trunk` を fetch し、同一ファイル変更・競合・CI 定義変更があればリベース、ロックファイルのみの両側変更ならマージ結果での frozen install 成功確認、呼び出し元や依存先の変更ならマージ結果上でのテスト通過を確認してから着地させる。
 - **1時間ごとの生存・ドリフト監査**: 長時間運用時は `schedule_task`（`{type: "interval", everyMs: 3600000}`）で定期監査し、返却された `scheduledTaskId` を保持する。無応答ワーカーを副作用（push やログ追記）の有無で判定して交代させ、変化があったティックのみ [`ketchup`](../../ketchup/SKILL.md) で簡潔に報告し、終了時に `delete_scheduled_task`（`scheduledTaskId` 指定）でスケジュールを削除する。停止指示が出たら即座に全オーナーを書き込みゼロで待機させる。
