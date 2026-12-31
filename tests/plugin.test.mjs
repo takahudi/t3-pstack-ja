@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -30,12 +30,14 @@ import {
 import { bumpVersion, compareSemver, computeNextVersion, parseSemver } from "../scripts/bump-version.mjs";
 import { evaluateVersionBump, isDistributedPath } from "../scripts/check-version-bump.mjs";
 import {
+  parseCodexHookHash,
   parseTargetFilter,
   pruneVersionCache,
   runDoctor,
   runInstall,
   runUninstall,
   shouldCopyDistributedPath,
+  upsertCodexHookTrust,
 } from "../tools/install.mjs";
 import { evaluateResponse, loadSuite, stripDispatchLedger } from "../evals/probe.mjs";
 import { buildTrialRecord, createEvalSandbox, extractFromActivity, summarizeTrials } from "../evals/sandbox.mjs";
@@ -2397,4 +2399,126 @@ test("evals/sandbox.mjs extractFromActivity and record --activity-file parse mul
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("install.mjs --trust-codex-hooks is opt-in (default off) and updates Codex hook trust safely", (t) => {
+  assert.deepEqual(parseCodexHookHash("sha256:aaa/sha256:bbb"), {
+    trustedHash: "sha256:aaa",
+    trustedContentHash: "sha256:bbb",
+  });
+  assert.deepEqual(parseCodexHookHash("sha256:aaa"), {
+    trustedHash: "sha256:aaa",
+    trustedContentHash: null,
+  });
+  assert.throws(() => parseCodexHookHash(""), /currentHash/);
+  assert.throws(() => parseCodexHookHash("sha256:a/sha256:b/sha256:c"), /currentHash/);
+
+  const hookKey = "t3-pstack-ja@local-personal:hooks/codex-hooks.json:session_start:0:0";
+  const initialToml = [
+    '[hooks.state."other@local:hooks.json:0"]',
+    'trusted_hash = "sha256:keep-other"',
+    "",
+    "# BEGIN t3-pstack-ja managed block",
+    '[plugins."t3-pstack-ja@local-personal"]',
+    "enabled = true",
+    "# END t3-pstack-ja managed block",
+    "",
+  ].join("\n");
+
+  const inserted = upsertCodexHookTrust(initialToml, [
+    { key: hookKey, currentHash: "sha256:h1/sha256:c1" },
+  ]);
+  assert.ok(inserted.includes(`[hooks.state."${hookKey}"]\ntrusted_hash = "sha256:h1"\ntrusted_content_hash = "sha256:c1"`));
+  assert.ok(inserted.indexOf(`[hooks.state."${hookKey}"]`) < inserted.indexOf("# BEGIN t3-pstack-ja managed block"));
+  assert.ok(inserted.includes('trusted_hash = "sha256:keep-other"'));
+
+  const withCustomFlag = inserted.replace(
+    `[hooks.state."${hookKey}"]\n`,
+    `[hooks.state."${hookKey}"]\nenabled = false\n`,
+  );
+  const updated = upsertCodexHookTrust(withCustomFlag, [
+    { key: hookKey, currentHash: "sha256:h2/sha256:c2" },
+  ]);
+  assert.ok(updated.includes("enabled = false"));
+  assert.ok(updated.includes('trusted_hash = "sha256:h2"'));
+  assert.ok(updated.includes('trusted_content_hash = "sha256:c2"'));
+  assert.ok(!updated.includes("sha256:h1"));
+
+  const withoutContentHash = upsertCodexHookTrust(updated, [
+    { key: hookKey, currentHash: "sha256:h3" },
+  ]);
+  assert.ok(withoutContentHash.includes('trusted_hash = "sha256:h3"'));
+  assert.ok(!withoutContentHash.includes("trusted_content_hash"));
+  assert.throws(() => upsertCodexHookTrust(initialToml, []), /見つかりませんでした/);
+
+  const f = installerFixture(t);
+  let resolverCalls = 0;
+  const fakeResolver = ({ pluginId }) => {
+    resolverCalls++;
+    assert.equal(pluginId, "t3-pstack-ja@local-personal");
+    return [{ key: hookKey, currentHash: "sha256:live-h/sha256:live-c" }];
+  };
+
+  // Default off: resolver is never called and [hooks.state] is not written.
+  runInstall({ ...f.options, targetFilter: ["codex"], codexHookResolver: fakeResolver });
+  assert.equal(resolverCalls, 0);
+  assert.ok(!readFileSync(f.config, "utf8").includes("[hooks.state."));
+
+  // Dry-run with opt-in: logs intent without calling resolver or mutating config.toml.
+  const dryLines = [];
+  runInstall({
+    ...f.options,
+    dryRun: true,
+    targetFilter: ["codex"],
+    trustCodexHooks: true,
+    codexHookResolver: fakeResolver,
+    log: (line) => dryLines.push(line),
+  });
+  assert.equal(resolverCalls, 0);
+  assert.ok(dryLines.some((line) => line.includes("[dry-run] trust hooks (Codex):") && line.endsWith(f.config)));
+  assert.ok(!readFileSync(f.config, "utf8").includes("[hooks.state."));
+
+  // Opt-in enabled: resolves hashes and updates config.toml.
+  const liveLines = [];
+  runInstall({
+    ...f.options,
+    targetFilter: ["codex"],
+    trustCodexHooks: true,
+    codexHookResolver: fakeResolver,
+    log: (line) => liveLines.push(line),
+  });
+  assert.equal(resolverCalls, 1);
+  assert.ok(liveLines.some((line) => line.includes("trusted hooks (Codex): 1 hook(s)")));
+  const afterTrust = readFileSync(f.config, "utf8");
+  assert.ok(afterTrust.includes('trusted_hash = "sha256:live-h"'));
+  assert.ok(afterTrust.includes('trusted_content_hash = "sha256:live-c"'));
+
+  // Subsequent default install preserves trusted state, and uninstall cleans it up.
+  runInstall({ ...f.options, targetFilter: ["codex"], codexHookResolver: fakeResolver });
+  assert.equal(resolverCalls, 1);
+  assert.ok(readFileSync(f.config, "utf8").includes('trusted_hash = "sha256:live-h"'));
+  runUninstall({ ...f.options, targetFilter: ["codex"] });
+  assert.ok(!readFileSync(f.config, "utf8").includes("sha256:live-h"));
+
+  // Empty hook resolution fails loudly instead of silently succeeding.
+  assert.throws(
+    () => runInstall({ ...f.options, targetFilter: ["codex"], trustCodexHooks: true, codexHookResolver: () => [] }),
+    /検出されませんでした/,
+  );
+
+  // CLI rejects --trust-codex-hooks on doctor/uninstall and accepts it on dry-run update.
+  const badDoctor = spawnSync(process.execPath, [join(ROOT, "tools", "install.mjs"), "doctor", "--trust-codex-hooks"], {
+    env: { ...process.env, ...f.env },
+    encoding: "utf8",
+  });
+  assert.equal(badDoctor.status, 2);
+  assert.match(badDoctor.stderr, /only supported with install or update/);
+
+  const dryCli = spawnSync(
+    process.execPath,
+    [join(ROOT, "tools", "install.mjs"), "update", "--dry-run", "--target", "codex", "--trust-codex-hooks"],
+    { env: { ...process.env, ...f.env }, encoding: "utf8" },
+  );
+  assert.equal(dryCli.status, 0);
+  assert.match(dryCli.stdout, /\[dry-run\] trust hooks \(Codex\):/);
 });

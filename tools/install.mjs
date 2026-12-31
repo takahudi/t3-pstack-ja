@@ -3,13 +3,15 @@
 // Safely coexists with upstream t3-pstack across Antigravity, Claude Code, and Codex.
 //
 // Commands:
-//   node tools/install.mjs install   [--dry-run] [--target <kind>]
-//   node tools/install.mjs update    [--dry-run] [--target <kind>]
+//   node tools/install.mjs install   [--dry-run] [--target <kind>] [--trust-codex-hooks]
+//   node tools/install.mjs update    [--dry-run] [--target <kind>] [--trust-codex-hooks]
 //   node tools/install.mjs doctor    [--target <kind>]
 //   node tools/install.mjs uninstall [--dry-run] [--target <kind>]
 //
 // --target limits the run to antigravity | claude | codex (comma-separated or repeated).
+// --trust-codex-hooks (opt-in, default off) updates [hooks.state] in Codex config.toml after install/update.
 
+import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -342,6 +344,171 @@ function checkClaudeHealth(t) {
 // --- Codex Registration ---
 const CODEX_TOML_BEGIN = `# BEGIN ${PLUGIN_NAME} managed block`;
 const CODEX_TOML_END = `# END ${PLUGIN_NAME} managed block`;
+const CODEX_HOOKS_LIST_HELPER = `
+const { spawn } = require("node:child_process");
+const readline = require("node:readline");
+const cwd = process.argv[1];
+const codexCmd = process.argv[2] || "codex";
+const child = spawn(codexCmd, ["app-server", "--stdio"], {
+  stdio: ["pipe", "pipe", "pipe"],
+  shell: process.platform === "win32",
+});
+let stderr = "";
+child.stderr.on("data", (d) => { stderr += d.toString(); });
+let settled = false;
+const finish = (code, out, err) => {
+  if (settled) return;
+  settled = true;
+  clearTimeout(timer);
+  try { child.kill(); } catch {}
+  if (out) process.stdout.write(out);
+  if (err) process.stderr.write(err);
+  process.exit(code);
+};
+child.on("error", (err) => finish(1, "", err.message));
+const timer = setTimeout(() => finish(1, "", "codex app-server hooks/list timed out\\n" + stderr), 15000);
+const rl = readline.createInterface({ input: child.stdout });
+const send = (msg) => child.stdin.write(JSON.stringify(msg) + "\\n");
+let sentList = false;
+rl.on("line", (line) => {
+  let msg;
+  try { msg = JSON.parse(line); } catch { return; }
+  if (msg.id === 1 && !sentList) {
+    sentList = true;
+    send({ jsonrpc: "2.0", method: "initialized", params: {} });
+    send({ jsonrpc: "2.0", id: 2, method: "hooks/list", params: { cwds: [cwd] } });
+  } else if (msg.id === 2) {
+    if (msg.error) finish(1, "", JSON.stringify(msg.error));
+    else finish(0, JSON.stringify(msg.result));
+  }
+});
+child.on("exit", (code) => {
+  finish(1, "", "codex app-server exited before hooks/list response (code=" + code + ")\\n" + stderr);
+});
+send({
+  jsonrpc: "2.0",
+  id: 1,
+  method: "initialize",
+  params: { clientInfo: { name: "t3-pstack-ja-installer", version: "1.0" }, capabilities: { experimentalApi: true } },
+});
+`;
+
+export function parseCodexHookHash(currentHash) {
+  if (typeof currentHash !== "string" || !currentHash.trim()) {
+    throw new Error("Codex hooks/list から有効な currentHash を取得できませんでした");
+  }
+  const parts = currentHash.trim().split("/");
+  if (parts.length > 2 || parts.some((p) => !p)) {
+    throw new Error(`想定外の Codex hook currentHash 形式です: ${currentHash}`);
+  }
+  return {
+    trustedHash: parts[0],
+    trustedContentHash: parts[1] || null,
+  };
+}
+
+function updateTomlKey(lines, key, valueLiteral) {
+  const keyRe = new RegExp(`^\\s*${key}\\s*=`);
+  const idx = lines.findIndex((line) => keyRe.test(line));
+  if (valueLiteral === null) {
+    if (idx >= 0) lines.splice(idx, 1);
+    return;
+  }
+  const nextLine = `${key} = ${valueLiteral}`;
+  if (idx >= 0) {
+    lines[idx] = nextLine;
+  } else {
+    let insertAt = 1;
+    if (key === "trusted_content_hash") {
+      const hashIdx = lines.findIndex((line) => /^\s*trusted_hash\s*=/.test(line));
+      if (hashIdx >= 0) insertAt = hashIdx + 1;
+    }
+    lines.splice(insertAt, 0, nextLine);
+  }
+}
+
+export function upsertCodexHookTrust(tomlText, hooks) {
+  if (!Array.isArray(hooks) || hooks.length === 0) {
+    throw new Error(`信頼対象の ${PLUGIN_NAME} Codex フックが見つかりませんでした`);
+  }
+  const sections = tomlSections(tomlText || "");
+  const appended = [];
+  for (const hook of hooks) {
+    if (!hook || typeof hook.key !== "string" || !hook.key) {
+      throw new Error("Codex hooks/list のフック定義に key がありません");
+    }
+    const { trustedHash, trustedContentHash } = parseCodexHookHash(hook.currentHash);
+    const header = `[hooks.state.${JSON.stringify(hook.key)}]`;
+    const idx = sections.findIndex((section) => section.trimStart().startsWith(header));
+    if (idx >= 0) {
+      const lines = sections[idx].split(/\r?\n/);
+      updateTomlKey(lines, "trusted_hash", JSON.stringify(trustedHash));
+      updateTomlKey(lines, "trusted_content_hash", trustedContentHash ? JSON.stringify(trustedContentHash) : null);
+      sections[idx] = lines.join("\n");
+    } else {
+      const blockLines = [header, `trusted_hash = ${JSON.stringify(trustedHash)}`];
+      if (trustedContentHash) blockLines.push(`trusted_content_hash = ${JSON.stringify(trustedContentHash)}`);
+      appended.push(blockLines.join("\n"));
+    }
+  }
+  let merged = sections.join("").trimEnd();
+  if (appended.length > 0) {
+    const addition = appended.join("\n\n");
+    const markerIdx = merged.indexOf(CODEX_TOML_BEGIN);
+    if (markerIdx >= 0) {
+      const before = merged.slice(0, markerIdx).trimEnd();
+      const after = merged.slice(markerIdx);
+      merged = before ? `${before}\n\n${addition}\n\n${after}` : `${addition}\n\n${after}`;
+    } else {
+      merged = merged ? `${merged}\n\n${addition}` : addition;
+    }
+  }
+  return `${merged}\n`;
+}
+
+export function queryCodexPluginHooks({ codexHome, cwd = REPO_ROOT, pluginId, env = process.env, codexBin = "codex" }) {
+  // Codex hashes the entire distributed plugin bundle; query Codex itself instead of reimplementing its digest.
+  const res = spawnSync(process.execPath, ["-e", CODEX_HOOKS_LIST_HELPER, cwd, codexBin], {
+    env: { ...process.env, ...env, CODEX_HOME: codexHome },
+    encoding: "utf8",
+    timeout: 20000,
+  });
+  if (res.error) {
+    throw new Error(`Codex フック情報の取得に失敗しました: ${res.error.message}`);
+  }
+  if (res.status !== 0) {
+    const detail = (res.stderr || res.stdout || "").trim();
+    throw new Error(`Codex app-server hooks/list が失敗しました (exit ${res.status}): ${detail}`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(res.stdout);
+  } catch (err) {
+    throw new Error(`Codex hooks/list 応答の JSON 解析に失敗しました: ${err.message}`);
+  }
+  const byKey = new Map();
+  for (const entry of parsed?.data || []) {
+    for (const h of entry?.hooks || []) {
+      if (h?.source === "plugin" && h?.pluginId === pluginId && typeof h?.key === "string") {
+        byKey.set(h.key, h);
+      }
+    }
+  }
+  return [...byKey.values()];
+}
+
+function trustCodexPluginHooks(t, { env = process.env, resolver = queryCodexPluginHooks } = {}) {
+  const mktName = readJsonOr(t.agentsMarketplacePath, {})?.name || "local-personal";
+  const pluginId = `${PLUGIN_NAME}@${mktName}`;
+  const hooks = resolver({ codexHome: t.codexHome, cwd: REPO_ROOT, pluginId, env });
+  if (!Array.isArray(hooks) || hooks.length === 0) {
+    throw new Error(`Codex hooks/list から ${pluginId} のフックが検出されませんでした`);
+  }
+  const existing = existsSync(t.configTomlPath) ? readFileSync(t.configTomlPath, "utf8") : "";
+  const updated = upsertCodexHookTrust(existing, hooks);
+  writeFileSync(t.configTomlPath, updated, "utf8");
+  return hooks;
+}
 
 // Preserve host-written tables inside our markers; only plugin enablement is ours.
 function tomlSections(text) {
@@ -501,7 +668,14 @@ function checkInstalledVersion(t, repoVersion) {
 }
 
 // --- Public CLI Operations ---
-export function runInstall({ env = process.env, dryRun = false, log = console.log, targetFilter = null } = {}) {
+export function runInstall({
+  env = process.env,
+  dryRun = false,
+  log = console.log,
+  targetFilter = null,
+  trustCodexHooks = false,
+  codexHookResolver = queryCodexPluginHooks,
+} = {}) {
   const homes = resolveHomes(env);
   const { version, sheetPath, legacySheetPath } = homes;
   const targets = selectTargets(homes.targets, targetFilter);
@@ -520,6 +694,9 @@ export function runInstall({ env = process.env, dryRun = false, log = console.lo
   for (const t of targets) {
     if (dryRun) {
       log(`[dry-run] install (${t.label}): ${t.dest}`);
+      if (t.kind === "codex" && trustCodexHooks) {
+        log(`[dry-run] trust hooks (${t.label}): ${t.configTomlPath}`);
+      }
     } else {
       if (t.kind === "antigravity") {
         copyPluginTree(t.dest);
@@ -529,6 +706,10 @@ export function runInstall({ env = process.env, dryRun = false, log = console.lo
         registerCodex(t, version);
       }
       log(`installed (${t.label}): ${t.dest}`);
+      if (t.kind === "codex" && trustCodexHooks) {
+        const trusted = trustCodexPluginHooks(t, { env, resolver: codexHookResolver });
+        log(`trusted hooks (${t.label}): ${trusted.length} hook(s) in ${t.configTomlPath}`);
+      }
     }
     installed.push(t.dest);
   }
@@ -676,14 +857,16 @@ export function runDoctor({ env = process.env, log = console.log, targetFilter =
 
 const invoked = process.argv[1] && existsSync(process.argv[1]) ? resolve(process.argv[1]) : null;
 if (invoked === fileURLToPath(import.meta.url)) {
-  const usage = `usage: t3-pstack-ja <install|update|doctor|uninstall> [--dry-run] [--target <${TARGET_KINDS.join("|")}>]`;
+  const usage = `usage: t3-pstack-ja <install|update|doctor|uninstall> [--dry-run] [--target <${TARGET_KINDS.join("|")}>] [--trust-codex-hooks]`;
   const args = process.argv.slice(2);
   let dryRun = false;
+  let trustCodexHooks = false;
   const targetValues = [];
   const positional = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--dry-run") dryRun = true;
+    else if (a === "--trust-codex-hooks") trustCodexHooks = true;
     else if (a === "--target") {
       const v = args[i + 1];
       if (!v || v.startsWith("-")) {
@@ -709,8 +892,13 @@ if (invoked === fileURLToPath(import.meta.url)) {
   }
   const cmd = positional[0] || "doctor";
 
+  if (trustCodexHooks && cmd !== "install" && cmd !== "update") {
+    console.error(`ERROR: --trust-codex-hooks is only supported with install or update\n${usage}`);
+    process.exit(2);
+  }
+
   if (cmd === "install" || cmd === "update") {
-    runInstall({ dryRun, targetFilter });
+    runInstall({ dryRun, targetFilter, trustCodexHooks });
   } else if (cmd === "uninstall") {
     runUninstall({ dryRun, targetFilter });
   } else if (cmd === "doctor") {
