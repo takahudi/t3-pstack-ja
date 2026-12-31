@@ -1661,6 +1661,43 @@ test("validateRepository catches generic model IDs, broken bundled script paths,
     assert.ok(validateRepository(tmp).some((e) => /codex-hooks\.json: must declare Windows fallback/.test(e)));
     writeFileSync(codexHookPath, origCodexHook, "utf8");
 
+    // 5. <skill dir>/... path references and model-sheet role name drift across skills
+    const showWorkPath = join(tmp, "skills", "show-me-your-work", "SKILL.md");
+    const origShowWork = readFileSync(showWorkPath, "utf8");
+    writeFileSync(showWorkPath, origShowWork.replace("<skill dir>/scripts/log.sh", "<skill dir>/scripts/missing.sh"), "utf8");
+    assert.ok(
+      validateRepository(tmp).some((e) => /references missing <skill dir> path "skills\/show-me-your-work\/scripts\/missing\.sh"/.test(e)),
+    );
+    writeFileSync(showWorkPath, origShowWork.replace("`arena cross-judge pool` 行から", "`how explorer` 行から"), "utf8");
+    assert.ok(
+      validateRepository(tmp).some((e) => /references unknown or retired model-sheet role "how explorer"/.test(e)),
+    );
+    writeFileSync(showWorkPath, origShowWork, "utf8");
+
+    const bugPbPath = join(tmp, "skills", "poteto-mode", "playbooks", "bug-and-forensics.md");
+    const origBugPb = readFileSync(bugPbPath, "utf8");
+    writeFileSync(bugPbPath, origBugPb.replace("`bug-fix` ロール", "`unknown-role` ロール"), "utf8");
+    assert.ok(
+      validateRepository(tmp).some((e) => /references unknown or retired model-sheet role "unknown-role"/.test(e)),
+    );
+    writeFileSync(bugPbPath, origBugPb, "utf8");
+
+    const evalPbPath = join(tmp, "skills", "poteto-mode", "playbooks", "eval-and-skills.md");
+    const origEvalPb = readFileSync(evalPbPath, "utf8");
+    writeFileSync(evalPbPath, origEvalPb.replace("`arena cross-judge pool`", "`why synthesizer`"), "utf8");
+    assert.ok(
+      validateRepository(tmp).some((e) => /references retired model-sheet role "why synthesizer"/.test(e)),
+    );
+    writeFileSync(evalPbPath, origEvalPb, "utf8");
+
+    const setupSkillPath = join(tmp, "skills", "setup-pstack", "SKILL.md");
+    const origSetupSkill = readFileSync(setupSkillPath, "utf8");
+    writeFileSync(setupSkillPath, origSetupSkill.replaceAll("`hillclimb`", "`other`"), "utf8");
+    assert.ok(
+      validateRepository(tmp).some((e) => /setup-pstack\/SKILL\.md: missing documented role "hillclimb"/.test(e)),
+    );
+    writeFileSync(setupSkillPath, origSetupSkill, "utf8");
+
     assert.deepEqual(validateRepository(tmp), []);
   } finally {
     rmSync(tmp, { recursive: true, force: true });

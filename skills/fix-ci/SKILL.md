@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## 1. 規約（状態とログの情報源）
 
-使えるものを上から順に選ぶ：**(1) T3 の PR・CI ツール**（`pull_request_*`・`ci_logs`、フレーク再実行は `ci_rerun`） → **(2) `origin pr view <pr> --checks`** → **(3) `gh pr checks` / `gh run view --log-failed` / `gh run rerun --failed`**（外部 CI は `link` 先から失敗コマンドを特定）。CI 全体の合否は個別ログの印象ではなく常にチェック一覧を正とする。
+使えるものを上から順に選ぶ：**(1) T3 の PR・CI ツール**（`pull_request_*`・`ci_logs`、フレーク再実行は `ci_rerun`） → **(2) `origin pr view <pr> --checks`**（Origin フォージ CLI がある場合） → **(3) `gh pr checks` / `gh run view --log-failed` / `gh run rerun --failed`**（外部 CI は `link` 先から失敗コマンドを特定）。CI 全体の合否は個別ログの印象ではなく常にチェック一覧を正とする。
 
 ## 2. 原則
 

@@ -17,7 +17,7 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
   - カンマ区切りリスト（通常は実ターゲットに2ファミリ以上、ただし `arena cross-judge pool` は `inherit-parent` / `auto` 不可かつ2ベンダ以上。`interrogate reviewers` も `deep-review` の異ベンダ審査母集団を兼ねるため複数ベンダ環境では2ベンダ以上を含める。`single vendor: allow` 時のみ1ベンダ・1要素以上可）: `arena runners` / `arena cross-judge pool` / `interrogate reviewers`
 - 単一ベンダ環境でユーザーが明示承認した場合のみ、任意行 `single vendor: allow` を追加できる（既定は省略または `single vendor: off`）。
 - 最終行に `session hook: on` または `session hook: off`。
-- 推論オプション（`effort` / `reasoningEffort` / `thought_level`）は `none`〜`xhigh` の範囲とし、`xhigh` を上限とする。標準速度・標準枠で動かすため、有償の高速・優先・拡張計算オプションは書かない（`fastMode` は値によらず禁止、`serviceTier` は `default` 以外禁止、`ultracode` は `false` 以外禁止。プロバイダが列挙しないオプションも書かない）。
+- 推論オプション（`effort` / `reasoningEffort` / `thought_level`）は `none` / `minimal` / `low` / `medium` / `high` / `xhigh` の範囲とし、`xhigh` を上限とする。標準速度・標準枠で動かすため、有償の高速・優先・拡張計算オプションは書かない（`fastMode` は値によらず禁止、`serviceTier` は `default` 以外禁止、`ultracode` は `false` 以外禁止。プロバイダが列挙しないオプションも書かない）。
 
 各ロールの既定ターゲットは [`models.json`](../../models.json) の `tiers` と `roles` が単一情報源である。書き出すファイルの構文見本は次のとおり。
 
@@ -44,7 +44,7 @@ session hook: on
    - **単一ベンダ環境**: 1ベンダしか使えない・またはユーザーが明示希望した場合は、異ベンダ独立監査の保証が弱まるリスクを1度説明して承諾を得てから `single vendor: allow` を入れ、既定値フォールバックで他ベンダが混ざらないよう全9ロールをそのベンダで明示記述する。
    - **確認**: 9ロールの候補値（`arena runners` と `interrogate reviewers` はリスト長＝起動数・コスト、`arena cross-judge pool` は異ベンダ先頭1名のみ使用。「要選択」や落とした旧行、未指定なら `session hook: on|off` — `off` 時は単純質問等で実行体制行が出ない旨を含む）を提示して確定させる。既定値がこのマシンで動かないロールは省略せず必ず行を出力する。
 4. **機械検証（必須）**:
-   - 候補シートと、候補＋既定値に関わるプロバイダカタログ JSON（`{"providers": [...]}`、短縮一覧にないモデルは `search` 結果を合流）を一時ファイルへ書き、`node <plugin root>/skills/setup-pstack/scripts/t3-sheet.mjs --strict-headers <candidate> <catalog.json>` が終了コード `0`（`ok:`）になるまで修正する（`node` 不在時のみ目視照合しその旨を明言）。
+   - 候補シートと、候補＋既定値に関わるプロバイダカタログ JSON（`{"providers": [{"providerInstanceId": "...", "canRunChildTask": true, "canRunCrossProviderChildTask": true, "models": [{"id": "...", "options": [{"id": "effort", "values": ["high"]}]}]}]}`。各フィールドは `orchestrator_capabilities` の返却どおりに写し、短縮一覧にないモデルは `search` 結果のモデル定義を該当プロバイダの `models` 配列へ合流する）を一時ファイルへ書き、`node <plugin root>/skills/setup-pstack/scripts/t3-sheet.mjs --strict-headers <candidate> <catalog.json>` が終了コード `0`（`ok:`）になるまで修正する（`--strict-headers` は先頭2ヘッダ行に加え、複数ベンダ環境での `interrogate reviewers` の2ベンダ以上も検証する。`node` 不在時のみ目視照合しその旨を明言）。
 5. **安全な書き出し（規約）**:
    - ファイル全体を丸ごと書き出す（既存実ファイルの上書き時は確認を取る）。
    - **親プロバイダ別シートの分離保護**: 書き出し先が親プロバイダ別シートで、既存パスが共通シートへのシンボリックリンクである場合は、共通設定の巻き込み上書きを防ぐため**必ず先に `unlink` でリンクを削除してから**独立した実ファイルとして書き出す（逆に共通シートを書いた際、独立実ファイルの親プロバイダ別シートが存在する場合はそちらが優先される旨を伝え、勝手に消さない）。設定が新規セッションから有効になることを伝えて終える。

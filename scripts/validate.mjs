@@ -146,6 +146,8 @@ export function validateRepository(root = ROOT) {
   }
 
   // 2. Validate models.json via t3-sheet.mjs grammar
+  const activeRoles = new Set();
+  const retiredRoles = new Set();
   const modelsPath = join(root, "models.json");
   if (!existsSync(modelsPath)) {
     errors.push("missing models.json");
@@ -204,6 +206,7 @@ export function validateRepository(root = ROOT) {
           errors.push(`models.json retired: duplicate entry "${r}"`);
         } else {
           retiredSet.add(r);
+          retiredRoles.add(r);
         }
       }
     }
@@ -224,6 +227,7 @@ export function validateRepository(root = ROOT) {
             errors.push(`models.json roles[${idx}]: duplicate role "${roleKey}"`);
           }
           seenRoles.add(roleKey);
+          activeRoles.add(roleKey);
           if (retiredSet.has(roleKey)) {
             errors.push(`models.json roles[${idx}]: active role "${roleKey}" also appears in retired`);
           }
@@ -411,6 +415,31 @@ export function validateRepository(root = ROOT) {
           errors.push(`${rpath}: references missing poteto-mode path "${targetRel}"`);
         }
       }
+      const skillPrefixMatch = rpath.match(/^skills\/([^/]+)\//);
+      if (skillPrefixMatch) {
+        const skillBase = join("skills", skillPrefixMatch[1]);
+        for (const pm of raw.matchAll(/<skill dir>\/(scripts\/[A-Za-z0-9_./-]+|references\/[A-Za-z0-9_./-]+)/g)) {
+          const targetRel = join(skillBase, pm[1]);
+          if (!pm[1].includes("*") && !existsSync(join(root, targetRel))) {
+            errors.push(`${rpath}: references missing <skill dir> path "${targetRel}"`);
+          }
+        }
+        if (activeRoles.size > 0) {
+          for (const rm of stripped.matchAll(
+            /`([a-z][a-z ,-]*[a-z])`\s*ロール|(?:モデルシートの\s*|モデルは\s*)?`([a-z][a-z ,-]*[a-z])`\s*行から/g,
+          )) {
+            const refRole = rm[1] ?? rm[2];
+            if (!activeRoles.has(refRole)) {
+              errors.push(`${rpath}: references unknown or retired model-sheet role "${refRole}"`);
+            }
+          }
+        }
+        for (const retiredRole of retiredRoles) {
+          if (stripped.includes(`\`${retiredRole}\``)) {
+            errors.push(`${rpath}: references retired model-sheet role "${retiredRole}"`);
+          }
+        }
+      }
     }
   }
 
@@ -584,6 +613,19 @@ export function validateRepository(root = ROOT) {
   }
 
   // 7. Validate cross-skill contract consistency & runtime parity
+  if (activeRoles.size > 0) {
+    for (const roleDoc of ["skills/poteto-mode/references/t3-dispatch.md", "skills/setup-pstack/SKILL.md"]) {
+      const full = join(root, roleDoc);
+      if (!existsSync(full)) continue;
+      const text = readFileSync(full, "utf8");
+      for (const roleKey of activeRoles) {
+        if (!text.includes(`\`${roleKey}\``)) {
+          errors.push(`${roleDoc}: missing documented role "${roleKey}" from models.json`);
+        }
+      }
+    }
+  }
+
   const modelAgnosticProseFiles = [
     "skills/poteto-mode/SKILL.md",
     "skills/poteto-mode/references/t3-dispatch.md",
