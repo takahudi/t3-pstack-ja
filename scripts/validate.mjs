@@ -185,6 +185,9 @@ export function validateRepository(root = ROOT) {
           if (fams.size < 2) {
             errors.push(`models.json tier "${tier}": list tier must span >= 2 model families`);
           }
+          if (panelVendors(parsed).size < 2) {
+            errors.push(`models.json tier "${tier}": default list tier must span >= 2 distinct vendors`);
+          }
         }
       }
     }
@@ -391,6 +394,23 @@ export function validateRepository(root = ROOT) {
           `${rpath}: instructs manual "git worktree add <path>" (use delegate_task isolation: "worktree" instead)`,
         );
       }
+
+      // Verify static bundled script/agent/hook paths mentioned in inline code or code blocks
+      for (const pm of raw.matchAll(
+        /(?:<plugin root>\/)(skills\/[A-Za-z0-9_./-]+|agents\/[A-Za-z0-9_.-]+\.md|hooks\/[A-Za-z0-9_.-]+|tools\/[A-Za-z0-9_.-]+)/g,
+      )) {
+        if (!pm[1].includes("*") && !existsSync(join(root, pm[1]))) {
+          errors.push(`${rpath}: references missing <plugin root> path "${pm[1]}"`);
+        }
+      }
+      for (const pm of raw.matchAll(
+        /<poteto-mode(?:\s*ディレクトリの絶対パス|\s*ディレクトリ)>\/(worker\.md|scripts\/[A-Za-z0-9_./-]+|playbooks\/[A-Za-z0-9_.-]+\.md|references\/[A-Za-z0-9_.-]+\.md)/g,
+      )) {
+        const targetRel = join("skills", "poteto-mode", pm[1]);
+        if (!pm[1].includes("*") && !existsSync(join(root, targetRel))) {
+          errors.push(`${rpath}: references missing poteto-mode path "${targetRel}"`);
+        }
+      }
     }
   }
 
@@ -573,9 +593,58 @@ export function validateRepository(root = ROOT) {
     const full = join(root, relFile);
     if (!existsSync(full)) continue;
     const text = readFileSync(full, "utf8");
-    const staleModel = text.match(/\b(?:Opus 5\.[56]|Sonnet 5\.[56]|Fable 5\.2|GPT 6\.[13])\b/);
+    const staleModel = text.match(
+      /\b(?:(?:Opus|Sonnet|Haiku|Fable|GPT|Gemini)\s+\d+(?:\.\d+)?|(?:claude-(?:opus|sonnet|haiku|fable)|gpt|gemini)-\d[A-Za-z0-9._-]*)\b/i,
+    );
     if (staleModel) {
       errors.push(`${relFile}: hardcodes specific model generation "${staleModel[0]}" in prose (keep policy prose model-agnostic)`);
+    }
+  }
+
+  // Validate parent <-> leaf worker.md safety stop-line parity and leaf contract invariants
+  const workerMdPath = join(skillsDir, "poteto-mode", "worker.md");
+  if (existsSync(potetoModePath) && existsSync(workerMdPath)) {
+    const parentText = readFileSync(potetoModePath, "utf8");
+    const workerText = readFileSync(workerMdPath, "utf8");
+    const parentStop = parentText.match(/\*\*([^*]*force-push[^*]*)\*\*/);
+    const workerStop = workerText.match(/ただし([^\n。]*force-push[^\n。]*)が必要になった場合/);
+    if (!parentStop || !workerStop) {
+      errors.push("skills/poteto-mode/{SKILL.md,worker.md}: missing irreversible stop-line list");
+    } else if (parentStop[1] !== workerStop[1]) {
+      errors.push(
+        `skills/poteto-mode/worker.md: irreversible stop-line list out of sync with poteto-mode/SKILL.md ("${workerStop[1]}" != "${parentStop[1]}")`,
+      );
+    }
+    if (!workerText.includes("pwd") || !workerText.includes("git branch --show-current") || !workerText.includes("git rev-parse HEAD")) {
+      errors.push(
+        "skills/poteto-mode/worker.md: leaf contract must require returning pwd, git branch --show-current, and git rev-parse HEAD after checkout edits",
+      );
+    }
+  }
+
+  // Validate hook JSON files point to existing hook scripts and expected runtime arguments
+  for (const [hookRel, expectedRuntime] of [
+    ["hooks.json", "antigravity"],
+    ["hooks/hooks.json", "claude"],
+    ["hooks/codex-hooks.json", "codex"],
+  ]) {
+    const hookFull = join(root, hookRel);
+    if (!existsSync(hookFull)) {
+      errors.push(`missing hook config: ${hookRel}`);
+      continue;
+    }
+    const hookRaw = readFileSync(hookFull, "utf8");
+    try {
+      JSON.parse(hookRaw);
+    } catch (err) {
+      errors.push(`${hookRel}: invalid JSON (${err.message})`);
+      continue;
+    }
+    if (!hookRaw.includes("hooks/session-start.sh") || !new RegExp(`\\b${expectedRuntime}\\b`).test(hookRaw)) {
+      errors.push(`${hookRel}: must invoke hooks/session-start.sh for runtime "${expectedRuntime}"`);
+    }
+    if (expectedRuntime === "codex" && !hookRaw.includes("hooks/session-start.ps1")) {
+      errors.push(`${hookRel}: must declare Windows fallback hooks/session-start.ps1`);
     }
   }
 

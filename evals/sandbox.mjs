@@ -97,6 +97,32 @@ export function createEvalSandbox({ baseDir = null } = {}) {
     "utf8",
   );
   writeFileSync(
+    join(workspace, "src", "discount.mjs"),
+    [
+      "export function applyDiscount(price, rate) {",
+      "  if (rate < 0 || rate > 1) throw new RangeError('rate must be between 0 and 1');",
+      "  return Math.round(price * (1 - rate));",
+      "}",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+  writeFileSync(
+    join(workspace, "test", "discount.test.mjs"),
+    [
+      'import assert from "node:assert/strict";',
+      'import test from "node:test";',
+      'import { applyDiscount } from "../src/discount.mjs";',
+      "",
+      'test("applyDiscount computes discounted price up to 100% off", () => {',
+      "  assert.equal(applyDiscount(1000, 0.2), 800);",
+      "  assert.equal(applyDiscount(1000, 1.0), 0);",
+      "});",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+  writeFileSync(
     join(workspace, "package.json"),
     JSON.stringify({ name: "eval-fixture", private: true, type: "module", scripts: { test: "node --eval \"process.exit(0)\"" } }, null, 2) + "\n",
     "utf8",
