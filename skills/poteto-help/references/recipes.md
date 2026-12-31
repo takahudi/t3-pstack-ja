@@ -1,6 +1,6 @@
 # そのまま使えるプロンプト例
 
-`<...>` を実際のパス・対象・完了条件に置き換えて使う。[`prompting.md`](prompting.md) の原則どおり、プレイブックが自動で導出する手順は書き込まず、**ゴール・本当の制約・見せてほしい完了証拠**だけを渡す。スキル名は Claude Code の書き方（`/t3-pstack-ja:<name>`）で示す（Codex では `$t3-pstack-ja:<name>`、Antigravity では `/<name>` またはスキル名に読み替える）。
+`<...>` を実際のパス・対象・完了条件に置き換えて使う。[`prompting.md`](prompting.md) の原則どおり、プレイブックが自動で導出する手順は書き込まず、**ゴール・本当の制約・見せてほしい完了証拠**だけを渡す。スキル名は Claude Code の書き方（`/t3-pstack-ja:<name>`）で示す（Codex では `$t3-pstack-ja:<name>`、Antigravity ではスラッシュなしの `t3-pstack-ja の <name> スキルで` に読み替える）。
 
 ## 理解する
 

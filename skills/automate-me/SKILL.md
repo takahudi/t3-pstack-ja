@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## 0. 既存スキルの確認
 
-プロジェクトとユーザーのスキルディレクトリ（`.claude/skills`、`.agents/skills` と各ユーザー階層）を再帰的に探し、ユーザーのハンドルに一致する `*-mode/SKILL.md` を見つける。個人用カテゴリ（`<skills dir>/<handle>/`）の下にあることもある。
+プロジェクト（`.claude/skills`、`.agents/skills`）とユーザー階層（`~/.claude/skills`、`~/.agents/skills`、`~/.gemini/config/skills`）を再帰的に探し、ユーザーのハンドルに一致する `*-mode/SKILL.md` を見つける。個人用カテゴリ（`<skills dir>/<handle>/`）の下にあることもある。
 
 見つかったら、ユーザーが既に「更新して」と言っていない限り、「既存を更新（既定）」か「作り直す（まれなので理由を聞く）」かを確認する。
 
@@ -29,10 +29,7 @@ disable-model-invocation: true
 
 ## 2. ユーザーに短く聞く
 
-採掘ではまだ表に出ていない意図を拾えない。ただし質問攻めにしない。
-
-- 構造化された選択式の質問を1〜2問（ハーネスに質問ツールがあればそれを使い、なければ番号付き選択肢を本文に書く）。広く「どの領域が大事か」を聞き、選ばれた領域について具体的な選択肢で追う。
-- 最後に、選択肢から漏れたものを拾う自由記述の質問を1つ。
+採掘ではまだ表に出ていない意図を拾えないことがある。ただし質問攻めや定型アンケートの押し付けはしない。履歴から十分な証拠が取れていない判断軸だけに絞り、質問ツールまたは簡潔な質問（1〜2問程度）で確認し、漏れているこだわりがあれば自由に添えてもらう。
 
 ## 3. 起草する
 
@@ -44,7 +41,7 @@ disable-model-invocation: true
 
 ### 配置とフロントマター（規約）
 
-- **パス**: 既存スキルのカテゴリを保つ。新規なら、ユーザーが個人用を望めばユーザー階層のスキルディレクトリ（`~/.claude/skills`、`~/.agents/skills`、または Antigravity のユーザー設定配下スキルディレクトリ）に置き、チーム共有リポジトリへ置く場合は個人用カテゴリが既にあれば `<skills dir>/<handle>/<handle>-mode/SKILL.md`、なければ `<skills dir>/<handle>-mode/SKILL.md` に置く（`<skills dir>` は Claude Code なら `.claude/skills`、それ以外は `.agents/skills`）。
+- **パス**: 既存スキルのカテゴリを保つ。新規なら、ユーザーが個人用を望めばユーザー階層のスキルディレクトリ（Claude Code: `${CLAUDE_CONFIG_DIR:-~/.claude}/skills`、Codex: `~/.agents/skills`、Antigravity: `~/.gemini/config/skills`。更新で上書きされるプラグインキャッシュ配下には置かない）に置き、チーム共有リポジトリへ置く場合は個人用カテゴリが既にあれば `<skills dir>/<handle>/<handle>-mode/SKILL.md`、なければ `<skills dir>/<handle>-mode/SKILL.md` に置く（`<skills dir>` は Claude Code なら `.claude/skills`、Codex / Antigravity は `.agents/skills`）。
 - **`name`**: ディレクトリ名（`<handle>-mode`）と一致させる。
 - **`description`**: 1つの YAML スカラーにし、句読点や折り返しが必要なら引用符か `>-` を使う。発火条件はユーザーの名前・`/<handle>-mode`・「その人のスタイルで作業する」とし、「コードを書く」「PR をレビューする」のような汎用語で発火させない。
 - **暗黙呼び出しの抑止**: `disable-model-invocation: true` を既定にする。Codex はフロントマターの同キーを読まないため、Codex でも使う環境では同スキル配下に `agents/openai.yaml`（`policy.allow_implicit_invocation: false`）も併せて出力する。ユーザーが全ターンに適用したいと明言したときだけ両方とも外す。

@@ -35,22 +35,24 @@
 - **ファミリ名**: モデル ID の最後の `/` 以降における先頭セグメント（`claude`, `gpt`, `gemini`, `grok` 等）。ただし `claude-fable-*` はパネル多様性判定において独立ファミリ `claude-fable` として扱う。
 - **異ベンダ審査の制約**（`arena` クロスジャッジ・`deep-review` 出荷前独立ゲート・`show-me-your-work` 監査）:
   - 審査員・必須独立レビュアーには `inherit-parent` / `auto` を使わず必ず実ターゲットを選ぶ。
-  - 既定では親（実装者）モデルと**同一ベンダ**のモデルを選ばない（このベンダ判定では `claude-fable-*` も Claude と同一ベンダとみなす）。`deep-review` のように複数名を選ぶ場合も、親と異なるベンダを先に絞ってから異なるファミリを選ぶ。
+  - 既定では親（実装者）モデルと**同一ベンダ**のモデルを選ばない（このベンダ判定では `claude-fable-*` も Claude と同一ベンダとみなす）。`deep-review` のように複数名を選ぶ場合も、親と異なるベンダを先に絞ってから異なるファミリを選ぶ（`interrogate reviewers` 内だけで異ベンダが不足する場合は、同一シートまたは既定値の `arena cross-judge pool` にある異ベンダ実ターゲットから補完する）。
   - モデルシートに `single vendor: allow` が明示設定されている環境のみ、異ベンダ不在で停止せず同一ベンダ内で可能な限り別モデルまたは別推論設定＋独立ブリーフ／別 worktree で実行してよい。この場合、**最終報告の冒頭に「単一ベンダ構成（異ベンダ独立保証なし）」と必ず明記する**。
 - **ターゲット拒否時のフォールバックとオプション制約**:
-  - 同じ不正ターゲットは再送しない。
+  - 有効なターゲットは `canRunChildTask: true` かつ `canRunCrossProviderChildTask !== false` のプロバイダが列挙するモデルに限る。同じ不正ターゲットは再送しない。
   - `orchestrator_capabilities`（必要なら `search` 引数）から同一ファミリの利用可能ターゲットへ切り替える。
   - 同一ファミリにも候補がない場合：通常の作業ロールは `target` を省略してフォールバックした事実を応答に明記する。一方、必須の独立審査・クロスジャッジでは `target` 省略で親モデルへフォールバックせず、`single vendor: allow` オプトインがなければ `BLOCKED: independent review` と報告する。
-  - 有償の高速・優先・拡張計算オプション（`fastMode`、`serviceTier=priority`、`ultracode=true`）は渡さない（モデルを問わず標準速度・標準枠で動かす）。推論レベルは `xhigh` を上限とする。
+  - 有償の高速・優先・拡張計算オプションは渡さない（`fastMode` は値によらず禁止、`serviceTier` は `default` 以外禁止、`ultracode` は `false` 以外禁止。モデルを問わず標準速度・標準枠で動かす）。推論レベル（`effort` / `reasoningEffort` / `thought_level`）は `none`〜`xhigh` の範囲とし、`xhigh` を上限とする。
 
-## 2. 委譲の判断基準・`delegate_task`・Worktree 分離の契約
+## 2. T3 ツール解決・委譲基準・Worktree 分離の契約
 
+- **T3 遅延ロードツールの解決（不在と早合点しない）**:
+  - T3 の個別ツール（`pull_request_*`・`watch_pull_request`・`ci_logs`・`html_preview`・`html_render`・`preview_*`・`device_*`・`t3_thread_*`・`t3_worktree_*`・`schedule_task`・`request_secret` 等）は初期ツール宣言に露出していなくても、まず `tool_search` でスキーマを引き `tool_call`（MCP 非露出時は `T3_ACP_MCP_NODE` による `acp-mcp-call`）で呼ぶ。`tool_search` でも見つからない場合のみ非対応環境としてフォールバックする。
 - **委譲する3条件（儀式的な単発委譲をしない）**:
   - 委譲は **(1) 異ベンダ／新鮮な目による独立性が必要（審査・監査・競作）、(2) 独立した書き込み境界の並列実行で壁時計時間が縮む、(3) 大量ログ・大規模探索・複数スレッド採掘など生データが親のコンテキスト窓を汚す** のいずれかを満たすときに限定する。親の文脈で一貫して扱える数ファイル規模の調査・実装・修正はインスレッドで完結させる。
 - **基本パラメータとブリーフ先頭契約**:
   - `mode: "async"` を基本とし、一意でリトライ時に安定した `clientRequestId` を付与し `taskId` を保持する（稼働中の子がある間は完了で自動起床するためポーリングしない）。
   - 子は親の会話履歴を持たないため、対象パスはすべて**絶対パス**で渡す（大きな本文の丸貼りはしない）。
-  - ブリーフ1行目は `まず <poteto-mode ディレクトリの絶対パス>/worker.md を読んで従うこと（見つからない場合は ${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/、${CODEX_HOME:-~/.codex}/plugins/、${T3CODE_HOME:-~/.t3}/userdata/providers/antigravity/*/config/plugins/ 配下の skills/poteto-mode/worker.md を読むこと）。` とする。
+  - ブリーフ1行目は `まず <poteto-mode ディレクトリの絶対パス>/worker.md を読んで従うこと（別マシン環境などで見つからない場合は ${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/marketplaces/t3-pstack-ja/、${CODEX_HOME:-~/.codex}/plugins/marketplaces/t3-pstack-ja/、${T3CODE_HOME:-~/.t3}/userdata/providers/antigravity/*/config/plugins/t3-pstack-ja/ 配下の skills/poteto-mode/worker.md を読むこと）。` とする。
 - **ターン終了時の再開保証**:
   - 稼働中の子が1つもなくなると、スレッドを再開できるのはユーザー、`watch_pull_request`、このスレッドに紐づく `schedule_task`、`t3_background_wait` で待つシェルに限られる。
   - ターンを終える前に、着手可能なすべての作業単位について `delegate_task` の子を起動するか、待機理由と再開契機をタスクリストまたはトラッカーへ記録する。ユーザー待ちだけが残った状態で終える場合は、完了ではなく停止として報告する。
@@ -65,7 +67,7 @@
 
 ## 3. 応答末尾の実行体制（Dispatch Ledger）
 
-`t3-pstack-ja` の適用と担当モデルの割当を毎ターン可視化するため、親スレッドがターンを終える応答の末尾に例外なく毎回置く（単純質問・局所修正・待機や途中経過で終えるターン・本文でモデル名に触れた場合も省略せず、他の末尾セクションより後に置く）。
+`t3-pstack-ja` の適用と担当モデルの割当を毎ターン可視化するため、親スレッドがターンを終える応答の末尾に毎回置く（単純質問・局所修正・待機や途中経過で終えるターン・本文でモデル名に触れた場合も省略せず、他の末尾セクションより後に置く。ただし JSON・コード・文面のみの生出力を直接求められた場合や、`poteto-mode` を対象外とするリポジトリ規約がある場合はそちらを優先して省略する）。
 
 - **対象**: このターンで起動した委譲・稼働中の委譲・結果を受け取り報告する委譲。
 - **対象が0件のとき**: `実行体制: インスレッド（<理由>）` を1行記す。
