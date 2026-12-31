@@ -1,23 +1,25 @@
 #!/bin/sh
 set -eu
 
+user_home="${HOME:-${USERPROFILE:-}}"
 reply_head=
 reply_tail=
 case "${1:-}" in
   claude)
-    home_sheet="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/t3-pstack-ja-models.md"
+    home_sheet="${CLAUDE_CONFIG_DIR:-$user_home/.claude}/t3-pstack-ja-models.md"
     reader="${CLAUDE_PLUGIN_ROOT}/skills/setup-pstack/scripts/read-sheet.sh"
     context="${CLAUDE_PLUGIN_ROOT}/hooks/session-start-context.md"
     ;;
   codex)
-    home_sheet="${CODEX_HOME:-$HOME/.codex}/t3-pstack-ja-models.md"
+    home_sheet="${CODEX_HOME:-$user_home/.codex}/t3-pstack-ja-models.md"
     reader="${CLAUDE_PLUGIN_ROOT}/skills/setup-pstack/scripts/read-sheet.sh"
     context="${CLAUDE_PLUGIN_ROOT}/hooks/session-start-context.md"
     ;;
   antigravity)
-    home_sheet="$HOME/.gemini/config/t3-pstack-ja-models.md"
-    reader="${PLUGIN_ROOT}/skills/setup-pstack/scripts/read-sheet.sh"
-    context="${PLUGIN_ROOT}/hooks/session-start-context.md"
+    plugin_root="${PLUGIN_ROOT:-.}"
+    home_sheet="$user_home/.gemini/config/t3-pstack-ja-models.md"
+    reader="${plugin_root}/skills/setup-pstack/scripts/read-sheet.sh"
+    context="${plugin_root}/hooks/session-start-context.md"
     reply_head='{"injectSteps":[{"systemMessage":{"systemMessage":'
     reply_tail='}}]}'
     ;;
@@ -30,7 +32,7 @@ esac
 # The parent provider's own sheet replaces the shared one as a whole.
 sheet=$home_sheet
 if [ -z "$sheet" ] || [ ! -f "$sheet" ]; then
-  sheet="${XDG_CONFIG_HOME:-$HOME/.config}/t3-pstack-ja/models.md"
+  sheet="${XDG_CONFIG_HOME:-$user_home/.config}/t3-pstack-ja/models.md"
 fi
 
 if ! { [ -n "$sheet" ] && [ -f "$sheet" ] && [ -r "$sheet" ] && normalized=$(sh "$reader" "$sheet"); }; then
@@ -44,11 +46,16 @@ if [ -n "${T3CODE_THREAD_ID:-}" ] || [ -n "${T3_ACP_MCP_ENDPOINT:-}" ] ||
   t3=true
 fi
 case "${GEMINI_HOME:-}" in
-  */providers/antigravity/*) t3=true ;;
+  */providers/antigravity/*|*\\providers\\antigravity\\*) t3=true ;;
+esac
+
+subagent=false
+case "${T3CODE_THREAD_ID:-}" in
+  thread:delegated-task:*|thread:subagent:*) subagent=true ;;
 esac
 
 off=false
-if ! $t3 || printf '%s\n' "$normalized" | grep -qx 'session hook: off'; then
+if ! $t3 || $subagent || printf '%s\n' "$normalized" | grep -qx 'session hook: off'; then
   off=true
 fi
 

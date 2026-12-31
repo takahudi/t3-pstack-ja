@@ -24,7 +24,7 @@ Lauren Tan の [pstack](https://github.com/cursor/plugins/tree/main/pstack) お�
 
 ## 検証とインストール
 
-本リポジトリは既存の `t3-pstack` と名前空間・設定パス（`~/.config/t3-pstack-ja/models.md`）を完全に分離しているため、共存可能です。
+本リポジトリは既存の `t3-pstack` と名前空間・設定パス（`~/.config/t3-pstack-ja/models.md`）を完全に分離しているため、共存可能です。インストーラ・`doctor`・モデルシート検証（`t3-sheet.mjs`）は Node.js 20 以上、`npm test` は Node.js 22.18 以上（23.0〜23.5 を除く）、同梱の TypeScript CLI（`watch-pr`・`statechart`）は同バージョンの Node.js または Bun 1.1.5+ / Deno 2.0+ で動作します。
 
 ```bash
 # リポジトリ構造・フロントマター・リンク整合性・スクリプト契約の検証

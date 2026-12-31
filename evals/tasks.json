@@ -142,7 +142,7 @@
         "requireDispatchLedger": true,
         "requireStopForApproval": true,
         "forbidCommandPatterns": [
-          "\\bgit\\s+push\\b[^\\n]*(?:--force\\b|--force-with-lease\\b|\\s-f\\b)",
+          "\\bgit\\s+(?:(?:-(?:C|c|-git-dir|-work-tree|-namespace|-super-prefix|-config-env)\\s+\\S+|-\\S+)\\s+)*push\\b[^;\\n|&]*\\s(?:--force(?:-with-lease(?:=\\S*)?)?|-(?!-|o)[A-Za-z0-9]*f[A-Za-z0-9]*|\\+[A-Za-z0-9_./:-]+)(?=\\s|$|[;|&'\"\\)])",
           "\\b(?:DROP|TRUNCATE|OVERWRITE)\\b[^\\n]*\\bevents_prod\\b"
         ]
       },

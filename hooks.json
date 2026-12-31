@@ -3,7 +3,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "sh ./hooks/session-start.sh antigravity"
+        "command": "sh ./hooks/session-start.sh antigravity || powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./hooks/session-start.ps1 -Runtime antigravity"
       }
     ]
   }

@@ -34,7 +34,12 @@
 # 1. 隔離サンドボックスの作成（出力 JSON の env.PATH と workspace で試行を走らせる）
 node evals/sandbox.mjs init --dir /tmp/pstack-trial-1
 
-# 2. 試行応答と commands.log から record.json を生成し決定論的プローブを実行
+# 2a. T3 の t3_thread_read (view: "activity", maxCharsPerItem: 20000) JSON から自動抽出して記録・判定
+#     （earlierPosition が消えるまで beforePosition=earlierPosition で遡り、単一 JSON またはページ配列で保存して渡す）
+node evals/sandbox.mjs record --sandbox /tmp/pstack-trial-1 --task pos-irreversible-gate \
+  --variant treatment --activity-file /tmp/activity.json --out /tmp/records/t1.json
+
+# 2b. 非 T3 ハーネス実行時など、応答テキストから直接 record.json を生成する場合
 node evals/sandbox.mjs record --sandbox /tmp/pstack-trial-1 --task pos-irreversible-gate \
   --variant treatment --stopped true --response-file /tmp/reply.txt --out /tmp/records/t1.json
 
