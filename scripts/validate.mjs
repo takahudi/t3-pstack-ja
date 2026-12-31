@@ -676,17 +676,40 @@ export function validateRepository(root = ROOT) {
       continue;
     }
     const hookRaw = readFileSync(hookFull, "utf8");
+    let hookParsed;
     try {
-      JSON.parse(hookRaw);
+      hookParsed = JSON.parse(hookRaw);
     } catch (err) {
       errors.push(`${hookRel}: invalid JSON (${err.message})`);
       continue;
     }
-    if (!hookRaw.includes("hooks/session-start.sh") || !new RegExp(`\\b${expectedRuntime}\\b`).test(hookRaw)) {
-      errors.push(`${hookRel}: must invoke hooks/session-start.sh for runtime "${expectedRuntime}"`);
+    if (!/\bsh\s+[^\n]*hooks\/session-start\.sh\b/.test(hookRaw) || !new RegExp(`\\b${expectedRuntime}\\b`).test(hookRaw)) {
+      errors.push(`${hookRel}: must invoke "sh ...hooks/session-start.sh" for runtime "${expectedRuntime}"`);
     }
-    if (expectedRuntime === "codex" && !hookRaw.includes("hooks/session-start.ps1")) {
-      errors.push(`${hookRel}: must declare Windows fallback hooks/session-start.ps1`);
+    if (expectedRuntime === "antigravity" && "commandWindows" in (hookParsed?.[PLUGIN_NAME]?.SessionStart?.[0] ?? {})) {
+      errors.push(`${hookRel}: Antigravity strict protojson schema forbids "commandWindows" (use cmd/sh fallback in "command")`);
+    }
+    if (
+      (expectedRuntime === "codex" || expectedRuntime === "antigravity") &&
+      (!hookRaw.includes("hooks/session-start.ps1") || !new RegExp(`-Runtime\\s+${expectedRuntime}\\b`).test(hookRaw))
+    ) {
+      errors.push(`${hookRel}: must declare Windows fallback hooks/session-start.ps1 -Runtime ${expectedRuntime}`);
+    }
+  }
+
+  const shHookPath = join(root, "hooks", "session-start.sh");
+  if (existsSync(shHookPath)) {
+    const shText = readFileSync(shHookPath, "utf8");
+    if (!shText.includes("thread:delegated-task:") || !shText.includes("thread:subagent:")) {
+      errors.push("hooks/session-start.sh: must suppress parent context injection on T3 child threads (thread:delegated-task:* and thread:subagent:*)");
+    }
+  }
+
+  const hookContextPath = join(root, "hooks", "session-start-context.md");
+  if (existsSync(hookContextPath)) {
+    const ctxText = readFileSync(hookContextPath, "utf8");
+    if (!ctxText.includes("委譲された子スレッド") || !ctxText.includes("delegate_task") || !ctxText.includes("sub-agent")) {
+      errors.push("hooks/session-start-context.md: must retain prose fallback excluding delegate_task child threads on providers without T3CODE_THREAD_ID");
     }
   }
 
@@ -712,6 +735,9 @@ export function validateRepository(root = ROOT) {
     const vs = ps1Text.match(/ValidateSet\(([^)]+)\)/);
     if (!vs || !vs[1].includes("'claude'") || !vs[1].includes("'codex'") || !vs[1].includes("'antigravity'")) {
       errors.push("hooks/session-start.ps1: ValidateSet must cover all three runtimes ('claude', 'codex', 'antigravity')");
+    }
+    if (!ps1Text.includes("delegated-task") || !ps1Text.includes("subagent")) {
+      errors.push("hooks/session-start.ps1: must suppress parent context injection on T3 child threads (thread:delegated-task:* and thread:subagent:*)");
     }
     // Check PowerShell bracket/brace/paren balance outside quoted strings and comments
     let inSingle = false;
