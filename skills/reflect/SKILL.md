@@ -15,7 +15,7 @@ disable-model-invocation: true
    - **採用案**: 問題・編集案・対象スキル・編集先の絶対パス
    - **見送り**: 見送った理由
    - **構造化候補**: 散文ではなく Lint・スクリプト・チェックで強制すべき候補（[`correct`](../correct/SKILL.md) の領分）
-3. **編集先の保護**: インストール済みプラグインの `plugins/cache/` 配下は更新で上書きされるため**決して直接編集しない**。プロジェクトまたはユーザーのスキルディレクトリ（`.claude/skills/`、`.agents/skills/` および各ユーザー階層）を編集先として承認前に示し、プラグイン由来スキルは承認後にローカルへコピーしてから編集する（プラグインのソースリポジトリ自体で作業中の場合を除く）。
+3. **編集先の保護**: インストール済みプラグインの配布ディレクトリ（`plugins/cache/`、`plugins/marketplaces/`、および `~/.t3/userdata/providers/antigravity/*/config/plugins/` 配下）は更新で上書きされるため**決して直接編集しない**。プロジェクト（`.claude/skills/`、`.agents/skills/`）またはユーザー階層（`${CLAUDE_CONFIG_DIR:-~/.claude}/skills/`、`~/.agents/skills/`、`~/.gemini/config/skills/`）のスキルディレクトリを編集先として承認前に示し、プラグイン由来スキルは承認後にローカルへコピーしてから編集する（プラグインのソースリポジトリ自体で作業中の場合を除く）。
 
 ## 教訓の選別原理
 

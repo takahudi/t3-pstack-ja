@@ -19,7 +19,8 @@ test "$(git rev-parse HEAD)" = "$(git rev-parse origin/<headRefName>)"
 
 ORIGINAL_HEAD=$(git rev-parse HEAD)
 ORIGINAL_TREE=$(git rev-parse 'HEAD^{tree}')
-git branch "backup/<headRefName>-pre-restack" "$ORIGINAL_HEAD"
+BACKUP_BRANCH="backup/<headRefName>-pre-restack-${ORIGINAL_HEAD:0:7}"
+git branch "$BACKUP_BRANCH" "$ORIGINAL_HEAD"
 BASE=$(git merge-base "origin/<baseRefName>" HEAD)
 
 # 履歴を巻き戻し、論理単位ごとにコミットを積み直した後に検証する
@@ -32,7 +33,7 @@ git status --porcelain                                  # 空であること
 
 - ツリーが一致しなければ決して push せず、`git reset --hard "$ORIGINAL_HEAD"` で戻してやり直す。
 - 中間コミットの健全性は `GIT_SEQUENCE_EDITOR=: git rebase --exec '<build or test command>' "$BASE"` で確かめる。
-- push は `git push --force-with-lease=<headRefName>:"$ORIGINAL_HEAD" origin HEAD:<headRefName>` を使う。**他者のコミットを含むブランチや共有ブランチでは force-push 前に必ずユーザーの確認を取る。** フックは明示指示なしに迂回しない。
+- push は `git push --force-with-lease=<headRefName>:"$ORIGINAL_HEAD" origin HEAD:<headRefName>` を使う。**他者のコミットを含むブランチや共有ブランチでは force-push 前に必ずユーザーの確認を取る。** push 完了（または中止・復元）後にローカルの `"$BACKUP_BRANCH"` を `git branch -D` で片付ける。フックは明示指示なしに迂回しない。
 
 ## 2. 原則：コミット構成とレビュー案内
 

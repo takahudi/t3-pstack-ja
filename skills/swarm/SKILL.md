@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: "N 個のワーカーを並列に展開し、全員の結果を回収して1つの報告にまとめる。独立スライスの網羅検証、同一課題のレース、探索に使う。/swarm、「スウォームで」、または並列カバレッジ・レース・総当たり検証で使用する。"
+description: "N 個のワーカーを T3 の delegate_task で並列に展開し、全員の結果を回収して1つの報告にまとめる。独立スライスの網羅検証、同一課題のレース、探索に使う。/t3-pstack-ja:swarm、「スウォームで」、または並列カバレッジ・レース・総当たり検証で使用する。"
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 独立した仕事を直列に回すと時間がかかり、1つのコンテキストに全部の生データが溜まる。並列ワーカーに分けて、親は判定と集約だけを持つ。
 
-`delegate_task`・worktree 分離・モデルシートの解決とフォールバックは [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。設計 → 展開 → 集約 → 報告の順に進める。
+`delegate_task`・worktree 分離・モデルシートの解決とフォールバックは [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う（Antigravity ハーネスのネイティブ `swarm` メッセージボード機能は使わず、必ず T3 の `delegate_task` で起動する）。設計 → 展開 → 集約 → 報告の順に進める。
 
 ## A. 設計（Frame）
 

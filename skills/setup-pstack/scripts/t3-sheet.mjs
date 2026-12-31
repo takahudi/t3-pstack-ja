@@ -148,7 +148,7 @@ export function parseSheet(markdown) {
 // A `retired` role's line is one a released sheet still carries and no skill
 // reads, so it passes unchecked until setup-pstack drops it.
 // With no catalog, as in the installer's doctor, grammar and entry policies are checked.
-export function checkSheet(sheet, { roles, defaults, catalog, retired = [] }) {
+export function checkSheet(sheet, { roles, defaults, catalog, retired = [], strictVendors = false }) {
   const problems = [];
   const byRole = new Map(roles.flatMap((r) => [[r.role, r], ...(r.alias ? [[r.alias, r]] : [])]));
   const seen = new Set();
@@ -220,6 +220,11 @@ export function checkSheet(sheet, { roles, defaults, catalog, retired = [] }) {
         if (families.size < 2) {
           problems.push(
             `${key}: a panel needs at least two model families among its targets (inherit-parent does not count), got ${[...families].join(", ") || "none"} (or opt in explicitly with "single vendor: allow")`,
+          );
+        } else if (strictVendors && role.role === "interrogate reviewers" && panelVendors(runnable).size < 2) {
+          const vendors = panelVendors(runnable);
+          problems.push(
+            `${key}: interrogate reviewers also serves deep-review cross-vendor gating and needs at least two distinct vendors among its targets (claude-fable counts as claude), got ${[...vendors].join(", ") || "none"} (or opt in explicitly with "single vendor: allow")`,
           );
         }
       }
@@ -303,6 +308,7 @@ if (invoked === fileURLToPath(import.meta.url)) {
       defaults: tiers,
       catalog: JSON.parse(readFileSync(catalogPath, "utf8")),
       retired,
+      strictVendors: strictHeaders,
     }),
   ];
   for (const problem of problems) console.log(problem);

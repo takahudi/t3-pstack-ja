@@ -12,13 +12,13 @@ disable-model-invocation: true
 
 ## 1. 範囲の確定
 
-ユーザーが指定した対象（PR 番号・ブランチ・ファイル）、未指定ならベースブランチとのマージベースから作業ツリーまでを対象とする。本文や差分をプロンプトに丸貼りせず、**リポジトリの絶対パスと差分取得コマンド**（`git -C <repo> diff $(git -C <repo> merge-base <base> HEAD)` 等）を渡して必要なファイルだけを自分で読ませる。
+ユーザーが指定した対象（PR 番号・ブランチ・ファイル）、未指定ならベースブランチとのマージベースから作業ツリーまでを対象とする。本文や差分をプロンプトに丸貼りせず、**リポジトリの絶対パス・マージベース SHA・差分および未追跡ファイル確認コマンド**（`git -C <repo> diff <merge-base>` と、作業ツリー対象時は新規未追跡ファイルを漏らさない `git -C <repo> status --short`）を渡して必要なファイルだけを自分で読ませる。
 
 ## 2. 2軸の並列起動（規約）
 
 `delegate_task`・worktree・モデル解決は [`../poteto-mode/references/t3-dispatch.md`](../poteto-mode/references/t3-dispatch.md) に従う。
 
-- モデルは `interrogate reviewers` 行から、`t3-dispatch.md` の異ベンダ審査・フォールバック・`single vendor: allow` 規約に従って**親（実装者）と異なるベンダを優先した上で異なるモデルファミリの2つ**を選ぶ（`single vendor: allow` かつ1要素リスト時は同一ターゲットを2軸それぞれに使う）。
+- モデルは `interrogate reviewers` 行から、`t3-dispatch.md` の異ベンダ審査・フォールバック・`single vendor: allow` 規約に従って**親（実装者）と異なるベンダを優先した上で異なるモデルファミリの2つ**を選ぶ（`interrogate reviewers` 内だけで異ベンダが不足する場合は `arena cross-judge pool` の異ベンダ実ターゲットから補完し、`single vendor: allow` かつ1要素リスト時は同一ターゲットを2軸それぞれに使う）。
 - 2つの `delegate_task`（`mode: "async"`, `role: "review"`, 読み取り専用）を1回の応答で並列起動する。
 - ブリーフは `t3-dispatch.md` の `worker.md` 1行目契約に加え、`<plugin root>/agents/deep-reviewer.md` と**担当軸の参照ファイルだけ**を指定する（親の本ファイルや反対側の軸は読ませない）。
   - 軸A（正確性・セキュリティ・DevEx・機能フラグ）: `<plugin root>/skills/deep-review/references/axis-correctness.md`

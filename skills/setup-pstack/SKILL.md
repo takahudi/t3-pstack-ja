@@ -14,10 +14,10 @@ description: "t3-pstack-ja がロールごとに使う T3 プロバイダ・モ�
 - 先頭のコメント行に `# defaults: 3` と `# budget: <large|medium|small> (<effort>)` を必ず含める。`<effort>` はラベルに対応する `xhigh` / `high` / `medium`。
 - ロール行は `<role>: <value>` の1行1ロール。ロール名は [`models.json`](../../models.json) の `roles[].role` と完全一致する次の9つだけを使う（小文字・コロンの後は半角スペース1つ・インデントや装飾なし）。
   - 単一エントリ: `feature, refactoring` / `bug-fix` / `perf-issue` / `hillclimb` / `judgment and prose` / `swarm workers`
-  - カンマ区切りリスト（通常は実ターゲットに2ファミリ以上、ただし `arena cross-judge pool` は `inherit-parent` / `auto` 不可かつ2ベンダ以上。`single vendor: allow` 時のみ1ベンダ・1要素以上可）: `arena runners` / `arena cross-judge pool` / `interrogate reviewers`
+  - カンマ区切りリスト（通常は実ターゲットに2ファミリ以上、ただし `arena cross-judge pool` は `inherit-parent` / `auto` 不可かつ2ベンダ以上。`interrogate reviewers` も `deep-review` の異ベンダ審査母集団を兼ねるため複数ベンダ環境では2ベンダ以上を含める。`single vendor: allow` 時のみ1ベンダ・1要素以上可）: `arena runners` / `arena cross-judge pool` / `interrogate reviewers`
 - 単一ベンダ環境でユーザーが明示承認した場合のみ、任意行 `single vendor: allow` を追加できる（既定は省略または `single vendor: off`）。
 - 最終行に `session hook: on` または `session hook: off`。
-- 推論オプションは `xhigh` を上限とする。モデルを問わず標準速度・標準枠で動かすため、有償の高速・優先・拡張計算オプション（`fastMode`、`serviceTier=priority`、`ultracode=true`）は書かない（プロバイダが列挙しないオプションも書かない）。
+- 推論オプション（`effort` / `reasoningEffort` / `thought_level`）は `none`〜`xhigh` の範囲とし、`xhigh` を上限とする。標準速度・標準枠で動かすため、有償の高速・優先・拡張計算オプションは書かない（`fastMode` は値によらず禁止、`serviceTier` は `default` 以外禁止、`ultracode` は `false` 以外禁止。プロバイダが列挙しないオプションも書かない）。
 
 各ロールの既定ターゲットは [`models.json`](../../models.json) の `tiers` と `roles` が単一情報源である。書き出すファイルの構文見本は次のとおり。
 
@@ -35,7 +35,7 @@ session hook: on
 
 ユーザーの依頼で既に指定されている項目（「予算を small にして」「このロールを変えて」等）はそのまま反映し、未確定の選択点だけを簡潔に確認する。
 
-1. **カタログ検出**: `orchestrator_capabilities`（必要なら `search` 引数で個別モデルを補完、非露出時は `acp-mcp-call`）を呼び、`canRunChildTask: true` のプロバイダが列挙するモデルとオプション値（`effort` / `reasoningEffort` / `thought_level`）だけを有効集合とする（`inherit-parent` / `auto` は `arena cross-judge pool` とリストロール単独指定を除き常に有効）。未確認ターゲットは書かない。
+1. **カタログ検出**: `orchestrator_capabilities`（必要なら `search` 引数で個別モデルを補完、非露出時は `acp-mcp-call`）を呼び、`canRunChildTask: true` かつ `canRunCrossProviderChildTask !== false` のプロバイダが列挙するモデルとオプション値（`effort` / `reasoningEffort` / `thought_level`）だけを有効集合とする（`inherit-parent` / `auto` は `arena cross-judge pool` とリストロール単独指定を除き常に有効）。未確認ターゲットは書かない。
 2. **書き出し先と初期値の決定**:
    - **書き出し先**: 共通シート（既定）か、今の親プロバイダ用の上書きシート（既にシンボリックリンクでない独立実ファイルがあればこちらを既定）。
    - **初期値の優先順**: (1) 上書きシート作成時の既存親プロバイダ別実ファイル → (2) 共通シート `~/.config/t3-pstack-ja/models.md` → (3) どちらも不在で旧 `~/.config/t3-pstack/models.md` がある場合は**引き継ぐか1度だけ確認**し、現行9ロールかつ有効な値のみ非破壊で取り込む（旧ファイルは一切変更・削除しない） → (4) `models.json` 既定値。廃止ロール（`models.json` の `retired`）や非互換行は落としてユーザーへ示す。

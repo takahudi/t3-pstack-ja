@@ -83,18 +83,33 @@ else
 fi
 
 # PR state by branch, fetched once as [{number, state, head}] with a lowercase
-# state. Origin when its CLI can read this repo's PRs, otherwise gh. Empty when
-# neither can.
+# state. Origin when its CLI can read this repo's PRs, otherwise gh. We query
+# all open PRs (any author, so teammate/bot PRs stay protected) plus authored
+# history. If jq is missing or neither CLI can query PRs, mark pr_query_ok=0 so
+# unknown PR state never falls into the `safe` deletion bucket.
 prs=$(mktemp)
-if command -v origin >/dev/null 2>&1 \
-	&& raw=$(origin pr list --author "@me" --state all --limit 1000 \
-		--json number,status,headRef 2>/dev/null); then
-	printf '%s' "$raw" | jq '[.[] | {number, state: .status, head: .headRef}]' > "$prs" 2>/dev/null
-elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
-	--json number,state,headRefName 2>/dev/null); then
-	printf '%s' "$raw" | jq '[.[] | {number, state: (.state | ascii_downcase), head: .headRefName}]' > "$prs" 2>/dev/null
+pr_query_ok=0
+if command -v jq >/dev/null 2>&1; then
+	if command -v origin >/dev/null 2>&1 \
+		&& raw_open=$(origin pr list --state open --limit 1000 --json number,status,headRef 2>/dev/null) \
+		&& raw_all=$(origin pr list --state all --limit 1000 --json number,status,headRef 2>/dev/null); then
+		if printf '%s\n%s\n' "$raw_open" "$raw_all" \
+			| jq -s 'add | unique_by(.number) | sort_by(.number) | reverse | [.[] | {number, state: (.status | ascii_downcase), head: .headRef}]' > "$prs" 2>/dev/null; then
+			pr_query_ok=1
+		fi
+	elif command -v gh >/dev/null 2>&1 \
+		&& raw_open=$(gh pr list --state open --limit 1000 --json number,state,headRefName 2>/dev/null) \
+		&& raw_mine=$(gh pr list --author "@me" --state all --limit 1000 --json number,state,headRefName 2>/dev/null); then
+		if printf '%s\n%s\n' "$raw_open" "$raw_mine" \
+			| jq -s 'add | unique_by(.number) | sort_by(.number) | reverse | [.[] | {number, state: (.state | ascii_downcase), head: .headRefName}]' > "$prs" 2>/dev/null; then
+			pr_query_ok=1
+		fi
+	fi
 fi
-[ -s "$prs" ] || echo "[]" > "$prs"
+if [ "$pr_query_ok" -eq 0 ]; then
+	echo "warn: could not query PR list (need origin/gh auth and jq); PR column is '?' and no worktree is marked safe" >&2
+	echo "[]" > "$prs"
+fi
 
 # T3 keeps chats in threads, not files, so LAST_CHAT stays empty and the
 # playbook checks each thread's worktreePath instead.
@@ -150,10 +165,14 @@ git worktree list --porcelain | awk '/^worktree /{print substr($0, 10)}' | while
 
 	# PRs come newest first, so a newer closed or merged PR for the branch
 	# would hide an older one that is still open. An open record wins.
-	pr=$([ -n "$branch" ] && jq -r --arg b "$branch" '[.[] | select(.head==$b)]
-		| (map(select(.state=="open" or .state=="draft")) + .)[0] // empty
-		| "#\(.number)/\(.state)"' "$prs" 2>/dev/null)
-	[ -z "$pr" ] && pr="-"
+	if [ "$pr_query_ok" -eq 0 ]; then
+		pr="?"
+	else
+		pr=$([ -n "$branch" ] && jq -r --arg b "$branch" '[.[] | select(.head==$b)]
+			| (map(select(.state=="open" or .state=="draft")) + .)[0] // empty
+			| "#\(.number)/\(.state)"' "$prs" 2>/dev/null)
+		[ -z "$pr" ] && pr="-"
+	fi
 
 	# Most recent chat whose transcript operated in this worktree. Match path
 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
@@ -168,7 +187,7 @@ git worktree list --porcelain | awk '/^worktree /{print substr($0, 10)}' | while
 
 	case "$dirty" in wip:*|unknown*) bucket=hold-wip ;; scratch:*) bucket=hold-scratch ;;
 	*reflog:*) bucket=hold-reflog ;; *ignored:*) bucket=hold-ignored ;; *)
-		case "$pr" in */open|*/draft) bucket=hold-open-pr ;; *)
+		case "$pr" in */open|*/draft) bucket=hold-open-pr ;; "?") bucket=review ;; *)
 			if [ "$recent" = yes ]; then bucket=verify-recent-chat
 			elif [ "$merged" = YES ] || [ "$pr" != "-" ]; then bucket=safe
 			else bucket=review; fi ;;

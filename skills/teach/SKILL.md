@@ -21,5 +21,4 @@ disable-model-invocation: true
 
 ## 3. T3 HTML 出力と検品の規約
 
-1. **自己完結・作業ツリー保護**: `<style>` と `<script>` はインライン化して外部 CDN に依存させず、一時ファイルを書く場合はリポジトリ外（スクラッチ領域等）に置く。
-2. **描画検品**: `html_render` の仕様（テーマ CSS 変数・外枠なし・可変幅・高さ上限）に合わせ、先に `html_preview` で文字の重なり・切れ・コントラスト・コンソールエラーがないことを確認してから `html_render` する。チャット本文では HTML の内容を言い直さず、次に深掘りできる糸口だけを短く添える。
+[`naruhodo`](../naruhodo/SKILL.md) 第3節の T3 HTML 描画・目視検品規約（インライン自己完結・作業ツリー保護・`html_preview` の `contentHeight` とエラー確認後の `html_render`）に従う。チャット本文では HTML の中身を言い直さず、次に深掘りできる糸口だけを短く添える。
