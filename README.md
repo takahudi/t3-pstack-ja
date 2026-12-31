@@ -42,6 +42,9 @@ node tools/install.mjs uninstall
 # 特定プロバイダだけに適用（antigravity / claude / codex、カンマ区切り・複数指定可）
 node tools/install.mjs update --target antigravity
 node tools/install.mjs doctor --target claude,codex
+
+# Codex のフック信頼ハッシュ（~/.codex/config.toml の [hooks.state]）も自動で更新する場合（既定オフ）
+node tools/install.mjs update --target codex --trust-codex-hooks
 ```
 
 `doctor` はインストール済みの版とリポジトリの版を比較し、ズレがあれば `update` を促します。あわせて共通モデルシートと、存在する親プロバイダ別シートの文法を検査します。
